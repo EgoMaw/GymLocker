@@ -1,0 +1,10 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+local linters = new Mapping {
+    ["csharpier"] = Builtins.csharpier
+    ["dotnet_format"] = Builtins.dotnet_format
+    ["roslynator"] = Builtins.roslynator
+}
+
+steps = linters

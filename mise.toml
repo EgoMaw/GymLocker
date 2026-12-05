@@ -1,6 +1,8 @@
 [tools]
 dotnet = "11"
 "dotnet:csharp-ls" = "latest"
+"dotnet:csharpier" = "latest"
+"dotnet:roslynator.dotnet.cli" = "latest"
 
 [bootstrap.packages]
 "dnf:libICE" = "latest"
