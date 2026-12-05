@@ -52,6 +52,8 @@ csharpier format .                                          # or: hk fix --all
 
 ## Code Conventions & Common Patterns
 
+- **UI and user-facing text:** before building or changing UI or any text the user sees, read `DESIGN.md`. For UI or copy changes, propose options (current vs. draft) and wait for the user's pick before editing.
+- **Comments:** short, and only where the code can't explain itself: non-obvious intent, or a constraint from outside the code (e.g. the Camoufox/Playwright pin). Never restate what the code does. If code needs a comment because it is complex or convoluted, the comment also carries a `TODO: rethink/simplify …`.
 - **Formatting:** CSharpier is the only formatter (`hk.pkl`). `.editorconfig` sets LF, 4-space C# and 2-space XML/AXAML indents, file-scoped namespaces, and `using` outside the namespace.
 - **Build settings:** implicit usings are on, so write no `using System…` lines.
 - **Analyzers:** `AnalysisLevel=latest-recommended`, and nullable warnings are errors. Watch for:
@@ -77,7 +79,7 @@ csharpier format .                                          # or: hk fix --all
 
 ## Important Files
 
-- `src/GymLocker/GymLocker.csproj` `<Product>`: the app's display name (still being decided). Code reads it as `AppInfo.Name`, XAML as `{Binding AppName}`; it also names the config/data folders. Never hard-code the name in user-facing text. In the UI the browser is called **CamouBrowser** and the resolver workers are **link resolvers**.
+- `src/GymLocker/GymLocker.csproj` `<Product>`: the app's display name (still being decided). Code reads it as `AppInfo.Name`, XAML as `{Binding AppName}`; it also names the config/data folders. UI naming rules (app name, CamouBrowser, link resolvers) are in `DESIGN.md` › Copy.
 - `src/GymLocker/App.axaml.cs`: composition root. It wires `MainWindow`, `DialogService`, `MainViewModel` and `Settings.Load()`.
 - `src/GymLocker/Core/BrowserSetup.cs`: Camoufox pin (version, URL, SHA-256) and `CheckAsync`. The browser is either the user's `browser_path` from `config.json` (used exactly as given) or our own install. Nothing else is searched. The version comes from `version.json` next to the binary, falling back to `camoufox-bin --version`. Any version other than the pin is `Untested`: usable, but flagged.
 - `src/GymLocker/ViewModels/MainViewModel.Setup.cs`: first-launch readiness (browser, aria2, unzip tool, disk space) and the background setup download. Nothing downloads until the user clicks Download; Add waits for a running setup.
@@ -96,12 +98,6 @@ csharpier format .                                          # or: hk fix --all
 - **Version pins:** `Microsoft.Playwright` **1.62.0** goes with Camoufox **156.0.1-beta.36**. Playwright 1.65 fails at `NewPage` with `setDownloadOptions … legacyInterceptor`, and ffgrab's Firefox 159 build gets a 403 on `/go`. Bump both together, and rerun `spikes/Resolve` first.
 - **fuckingfast limits:** keep `ConnectionsPerFile` at 1, since the host sends a broken `Content-Range` for split ranges, and speed comes from `ConcurrentFiles`. Never add `--lowest-speed-limit` to aria2.
 - **aria2's RPC** rejects chunked bodies. Send a sized `StringContent`, and use `system.multicall` for statuses.
-- **Git:**
-  - Commit as you go.
-  - `*PLAN*.md` files are local scratch and gitignored.
-  - Throwaway work lives on branches, such as `prototype/ui`, kept in a separate worktree.
-  - Use `gio trash`, not `rm`.
-  - Local `mise.toml` may set `HK = 0`, which turns the hk hooks off. That line is not committed.
 
 ## Testing & QA
 
