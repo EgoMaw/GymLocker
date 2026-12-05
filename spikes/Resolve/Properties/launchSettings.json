@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "Resolve (bare Camoufox)": {
+      "commandName": "Project",
+      "commandLineArgs": "$(HOME)/.cache/camoufox/browsers/official/156.0.1-beta.36-72637885/camoufox-bin https://fuckingfast.co/v8jb5nm593lc"
+    }
+  }
+}

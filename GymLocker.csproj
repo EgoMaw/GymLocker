@@ -1,0 +1,7 @@
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+    <Compile Remove="spikes\**" />
+    <None Remove="spikes\**" />
+    <Compile Remove="Tests\**" />
+    <None Remove="Tests\**" />
+    <!-- Pinned to Camoufox 156.0.1-beta.36 (Core/BrowserSetup.cs): 1.65 speaks a Juggler protocol that build rejects. -->
+    <PackageReference Include="Microsoft.Playwright" Version="1.62.0" />

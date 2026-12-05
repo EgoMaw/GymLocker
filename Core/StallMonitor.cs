@@ -1,0 +1,50 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace GymLocker.Core;
+
+/// Flags a download running far slower than its peers, so it can get a fresh link
+/// (fuckingfast has fast and slow CDN edges). Deliberately conservative: it only acts when
+/// a clearly healthy peer proves the line can do better.
+public sealed class StallMonitor(double floorBps)
+{
+    public double FloorBps { get; set; } = floorBps;
+    private const double WindowS = 45;
+    private const double MinActiveS = 40;
+    private const double RelativeFloor = 0.30;
+    public const int MaxReresolves = 3;
+
+    private readonly Dictionary<string, Queue<(double T, long Bytes)>> _samples = new();
+
+    public void Record(string gid, long completed, double now)
+    {
+        if (!_samples.TryGetValue(gid, out var buf)) _samples[gid] = buf = new();
+        buf.Enqueue((now, completed));
+        while (now - buf.Peek().T > WindowS) buf.Dequeue();
+    }
+
+    public void Forget(string gid) => _samples.Remove(gid);
+
+    private double? AvgSpeed(string gid)
+    {
+        if (!_samples.TryGetValue(gid, out var buf) || buf.Count < 4) return null;
+        var (t0, b0) = buf.Peek();
+        var (t1, b1) = buf.Last();
+        var elapsed = t1 - t0;
+        return elapsed < MinActiveS ? null : (b1 - b0) / elapsed;
+    }
+
+    /// The slowest active gid worth swapping and its average speed, or null.
+    public (string Gid, double Bps)? Stalled(IEnumerable<string> activeGids, IReadOnlyDictionary<string, int> swaps)
+    {
+        var speeds = activeGids.Select(g => (g, v: AvgSpeed(g))).Where(x => x.v is not null)
+            .Select(x => (x.g, v: x.v!.Value)).ToList();
+        if (speeds.Count < 2) return null;
+        var peak = speeds.Max(x => x.v);
+        if (peak < FloorBps * 2) return null;
+        var worst = speeds
+            .Where(x => swaps.GetValueOrDefault(x.g) < MaxReresolves && x.v < FloorBps && x.v < peak * RelativeFloor)
+            .OrderBy(x => x.v).ToList();
+        return worst.Count == 0 ? null : (worst[0].g, worst[0].v);
+    }
+}
