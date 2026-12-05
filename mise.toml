@@ -1,0 +1,8 @@
+[tools]
+dotnet = "11"
+
+[bootstrap.packages]
+"dnf:libICE" = "latest"
+"dnf:libSM" = "latest"
+"dnf:libgdiplus" = "latest"
+"dnf:fontconfig" = "latest"
