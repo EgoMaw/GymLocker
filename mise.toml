@@ -8,3 +8,16 @@ dotnet = "11"
 "dnf:libSM" = "latest"
 "dnf:libgdiplus" = "latest"
 "dnf:fontconfig" = "latest"
+
+[tasks.publish]
+description = "Self-contained linux-x64 build, packed as publish/GymLocker-linux-x64.tar.gz"
+run = """
+set -euo pipefail
+out=publish/GymLocker-linux-x64
+dotnet publish src/GymLocker -c Release -r linux-x64 --self-contained \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none \
+  -o "$out"
+# The Playwright driver can't go inside the single file: .playwright/ must ship next to the binary.
+tar -czf publish/GymLocker-linux-x64.tar.gz -C publish --exclude='*.ps1' GymLocker-linux-x64
+echo "Packed publish/GymLocker-linux-x64.tar.gz"
+"""
