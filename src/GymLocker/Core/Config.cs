@@ -9,26 +9,17 @@ public static class AppInfo
     public const string RepoUrl = "https://github.com/EgoMaw/GymLocker";
     public const string IssuesUrl = RepoUrl + "/issues/new";
 
+    // .NET maps these per OS: Linux $XDG_CONFIG_HOME / $XDG_DATA_HOME (or ~/.config, ~/.local/share),
+    // Windows %APPDATA% / %LOCALAPPDATA%, macOS ~/Library/Application Support.
     public static string ConfigDir { get; } =
         Path.Combine(
-            Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } c
-                ? c
-                : Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                    ".config"
-                ),
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "GymLocker"
         );
 
     public static string DataDir { get; } =
         Path.Combine(
-            Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } d
-                ? d
-                : Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                    ".local",
-                    "share"
-                ),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "GymLocker"
         );
 
@@ -54,28 +45,13 @@ public sealed class Settings
     public string Destination { get; set; } = DefaultDestination();
 
     /// <summary>
-    /// <c>~/Games</c> if it exists, else the XDG download folder, else <c>~/Downloads</c>.
+    /// <c>~/Games</c> if it exists, else <c>~/Downloads</c>.
     /// </summary>
     private static string DefaultDestination()
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var games = Path.Combine(home, "Games");
-        if (Directory.Exists(games))
-            return games;
-        try
-        {
-            // user-dirs.dirs line: XDG_DOWNLOAD_DIR="$HOME/Downloads"
-            var line = File.ReadLines(Path.Combine(AppInfo.ConfigDir, "..", "user-dirs.dirs"))
-                .FirstOrDefault(l => l.StartsWith("XDG_DOWNLOAD_DIR=", StringComparison.Ordinal));
-            if (line is not null)
-                return Path.GetFullPath(
-                    line["XDG_DOWNLOAD_DIR=".Length..]
-                        .Trim('"')
-                        .Replace("$HOME", home, StringComparison.Ordinal)
-                );
-        }
-        catch (IOException) { }
-        return Path.Combine(home, "Downloads");
+        return Directory.Exists(games) ? games : Path.Combine(home, "Downloads");
     }
 
     // fuckingfast.co answers bounded range requests with a broken Content-Range, so 1 is the only
