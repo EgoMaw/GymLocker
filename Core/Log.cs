@@ -6,7 +6,8 @@ namespace GymLocker.Core;
 public static class Log
 {
     private const long MaxBytes = 1_000_000;
-    private static readonly object Gate = new();
+    private static readonly Lock Gate = new();
+    private static StreamWriter? _writer;
 
     public static string FilePath => Path.Combine(AppInfo.LogDir, "gymlocker.log");
 
@@ -19,16 +20,27 @@ public static class Log
 
     private static void Write(string level, string msg)
     {
-        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {level,-5}  {msg}\n";
-        Console.Error.Write(line);
+        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {level,-5}  {msg}";
+#if DEBUG
+        Console.Error.WriteLine(line);
+#endif
         lock (Gate)
         {
             try
             {
-                Directory.CreateDirectory(AppInfo.LogDir);
-                var info = new FileInfo(FilePath);
-                if (info.Exists && info.Length > MaxBytes) File.Move(FilePath, FilePath + ".1", true);
-                File.AppendAllText(FilePath, line);
+                if (_writer is null)
+                {
+                    Directory.CreateDirectory(AppInfo.LogDir);
+                    _writer = Open();
+                }
+                else if (_writer.BaseStream.Length > MaxBytes)
+                {
+                    _writer.Dispose();
+                    _writer = null; // stays null if the reopen below fails, so the next line retries
+                    File.Move(FilePath, FilePath + ".1", true);
+                    _writer = Open();
+                }
+                _writer.WriteLine(line);
             }
             catch (IOException)
             {
@@ -37,11 +49,20 @@ public static class Log
         }
     }
 
+    private static StreamWriter Open() =>
+        new(new FileStream(FilePath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true };
+
     public static string Tail(int lines = 50)
     {
         try
         {
-            lock (Gate) return string.Join('\n', File.ReadLines(FilePath).TakeLast(lines));
+            lock (Gate)
+            {
+                using var reader = new StreamReader(new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+                var all = new List<string>();
+                while (reader.ReadLine() is { } line) all.Add(line);
+                return string.Join('\n', all.TakeLast(lines));
+            }
         }
         catch (IOException)
         {

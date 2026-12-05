@@ -39,6 +39,7 @@ public sealed partial class Scheduler : IAsyncDisposable
     private readonly string _browser;
     private readonly List<Job> _jobs = [];
     private readonly Dictionary<int, Job> _byId = [];
+    private int _publishedKey;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly SemaphoreSlim _engineLock = new(1, 1);
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -152,7 +153,7 @@ public sealed partial class Scheduler : IAsyncDisposable
         }
         finally { _engineLock.Release(); }
         Log.Info($"Add into {batch.Folder}: {result.Queued} new, {result.Requeued} re-queued, {result.Skipped} already listed");
-        Publish();
+        await PublishAsync();
         return result;
     }
 
@@ -199,7 +200,7 @@ public sealed partial class Scheduler : IAsyncDisposable
             finally { _gate.Release(); }
         }
         finally { _engineLock.Release(); }
-        Publish();
+        await PublishAsync();
     }
 
     /// Stops every unfinished file. Partial files stay, so the same links resume later.
@@ -218,7 +219,7 @@ public sealed partial class Scheduler : IAsyncDisposable
             while (e.Fresh.Reader.TryRead(out _)) { }
             while (e.Reresolve.Reader.TryRead(out _)) { }
         });
-        Publish();
+        await PublishAsync();
     }
 
     /// Removes finished, failed and cancelled rows.
@@ -231,7 +232,7 @@ public sealed partial class Scheduler : IAsyncDisposable
             _jobs.RemoveAll(j => j.Terminal && j.Batch.Settled);
         }
         finally { _gate.Release(); }
-        Publish();
+        await PublishAsync();
     }
 
     private Job? Find(int id) => _byId.GetValueOrDefault(id);
@@ -253,13 +254,31 @@ public sealed partial class Scheduler : IAsyncDisposable
     // ------------------------------------------------------------------ snapshot
 
     /// Never call while holding the gate: it takes it to read a consistent job list.
-    private void Publish()
+    /// Skips the snapshot when nothing the UI shows has changed since the last one.
+    private async Task PublishAsync()
     {
         if (Changed is null) return;
         Snapshot snap;
-        _gate.Wait();
+        await _gate.WaitAsync();
         try
         {
+            var key = new HashCode();
+            key.Add(_engine is not null);
+            key.Add(_paused);
+            foreach (var j in _jobs)
+            {
+                key.Add(j.Id);
+                key.Add(j.State);
+                key.Add(j.Status);
+                key.Add(j.FileName);
+                key.Add(j.Completed);
+                key.Add(j.Speed);
+                key.Add(j.Batch.ExtractStatus);
+            }
+            var hash = key.ToHashCode();
+            if (hash == _publishedKey) return;
+            _publishedKey = hash;
+
             var views = _jobs.Select(j => j.View()).ToList();
             snap = new(views, _engine is not null, _paused,
                 views.Sum(v => v.Speed), _settings.PeakSpeedBps, views.Sum(v => v.Completed),

@@ -25,6 +25,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private readonly IUi _ui;
     private readonly Dictionary<int, JobViewModel> _rows = new();
     private readonly Dictionary<Batch, BatchViewModel> _batches = new();
+    private readonly HashSet<int> _activeIds = [];
     private Scheduler? _scheduler;
 
     public Settings Settings { get; }
@@ -271,9 +272,18 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     // ------------------------------------------------------------------ snapshot
 
+    /// Per-game totals gathered in the same pass as the rows.
+    private sealed class GameTally
+    {
+        public int Count, Done, Failed, Stopped;
+        public double ProgressSum;
+        public long Completed;
+    }
+
     private void Apply(Snapshot s)
     {
-        var seen = new HashSet<int>();
+        var seen = new HashSet<int>(s.Jobs.Count);
+        var tallies = new Dictionary<Batch, GameTally>();
         foreach (var v in s.Jobs)
         {
             seen.Add(v.Id);
@@ -283,35 +293,41 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 AllJobs.Add(row);
             }
             row.Update(v);
-            var inActive = ActiveJobs.Contains(row);
-            if (row.IsActive && !inActive) ActiveJobs.Add(row);
-            else if (!row.IsActive && inActive) ActiveJobs.Remove(row);
+            if (row.IsActive && _activeIds.Add(v.Id)) ActiveJobs.Add(row);
+            else if (!row.IsActive && _activeIds.Remove(v.Id)) ActiveJobs.Remove(row);
+
+            if (!tallies.TryGetValue(v.Batch, out var t)) tallies[v.Batch] = t = new GameTally();
+            t.Count++;
+            t.Completed += v.Completed;
+            t.ProgressSum += row.Progress;
+            switch (v.State)
+            {
+                case JobState.Done: t.Done++; break;
+                case JobState.Error: t.Failed++; break;
+                case JobState.Cancelled: t.Stopped++; break;
+            }
         }
         foreach (var gone in _rows.Keys.Where(id => !seen.Contains(id)).ToList())
         {
             AllJobs.Remove(_rows[gone]);
-            ActiveJobs.Remove(_rows[gone]);
+            if (_activeIds.Remove(gone)) ActiveJobs.Remove(_rows[gone]);
             _rows.Remove(gone);
         }
 
-        foreach (var group in s.Jobs.GroupBy(j => j.Batch))
+        foreach (var (batch, t) in tallies)
         {
-            if (!_batches.TryGetValue(group.Key, out var game))
+            if (!_batches.TryGetValue(batch, out var game))
             {
-                _batches[group.Key] = game = new BatchViewModel(group.Key);
+                _batches[batch] = game = new BatchViewModel(batch);
                 Games.Add(game);
             }
-            var list = group.ToList();
-            var done = list.Count(j => j.State == JobState.Done);
-            var failed = list.Count(j => j.State == JobState.Error);
-            var stopped = list.Count(j => j.State == JobState.Cancelled);
-            game.Progress = list.Average(j => j.Total > 0 ? 100.0 * j.Completed / j.Total : j.State == JobState.Done ? 100 : 0);
-            game.Summary = $"{done}/{list.Count} files" + (failed > 0 ? $" · {failed} failed" : "")
-                + (stopped > 0 ? $" · {stopped} stopped" : "") + $" · {Format.Bytes(list.Sum(j => j.Completed))}";
-            game.HasFailed = failed + stopped > 0;
-            game.Extract = group.Key.ExtractStatus ?? (group.Key.AutoExtract ? "Unzips when finished" : "");
+            game.Progress = t.ProgressSum / t.Count;
+            game.Summary = $"{t.Done}/{t.Count} files" + (t.Failed > 0 ? $" · {t.Failed} failed" : "")
+                + (t.Stopped > 0 ? $" · {t.Stopped} stopped" : "") + $" · {Format.Bytes(t.Completed)}";
+            game.HasFailed = t.Failed + t.Stopped > 0;
+            game.Extract = batch.ExtractStatus ?? (batch.AutoExtract ? "Unzips when finished" : "");
         }
-        foreach (var gone in _batches.Keys.Where(b => s.Jobs.All(j => j.Batch != b)).ToList())
+        foreach (var gone in _batches.Keys.Where(b => !tallies.ContainsKey(b)).ToList())
         {
             Games.Remove(_batches[gone]);
             _batches.Remove(gone);

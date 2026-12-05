@@ -106,7 +106,7 @@ public sealed partial class Scheduler
             if (!again) job.Status = "Resolving…";
         }
         finally { _gate.Release(); }
-        Publish();
+        await PublishAsync();
 
         string? signed = null, name = null, error = null;
         try
@@ -137,7 +137,7 @@ public sealed partial class Scheduler
             }
         }
         finally { _gate.Release(); }
-        Publish();
+        await PublishAsync();
     }
 
     private void Fail(Job job, string error)

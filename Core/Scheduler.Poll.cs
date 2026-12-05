@@ -30,7 +30,7 @@ public sealed partial class Scheduler
                 }
                 finally { _gate.Release(); }
                 if (idle) await StopEngineAsync();
-                Publish();
+                await PublishAsync();
             }
         }
         catch (OperationCanceledException) { }
@@ -153,7 +153,7 @@ public sealed partial class Scheduler
             var name = Path.GetFileName(sets[i]);
             var prefix = $"Extracting [{i + 1}/{sets.Count}] {name}";
             batch.ExtractStatus = prefix;
-            Publish();
+            await PublishAsync();
             try
             {
                 await Extractor.ExtractAsync(tool, sets[i], batch.Folder, pct =>
@@ -175,6 +175,6 @@ public sealed partial class Scheduler
         Notice?.Invoke(fail == 0 ? NoticeKind.Success : NoticeKind.Error, fail == 0
             ? $"{batch.Name}: unzipped and ready to install."
             : $"{batch.Name}: {fail} archive set(s) failed to unzip. You can unzip the .rar files by hand.");
-        Publish();
+        await PublishAsync();
     }
 }
