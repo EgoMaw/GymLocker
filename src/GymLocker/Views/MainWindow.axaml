@@ -58,9 +58,11 @@
 
             <StackPanel Spacing="8">
               <TextBlock Classes="section" Text="Save to" FontSize="18" />
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                 <TextBox Text="{Binding Destination}" />
                 <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseCommand}" />
+                <Button Grid.Column="2" Content="Open" Command="{Binding OpenSaveToCommand}"
+                        ToolTip.Tip="Open this folder in your file manager." />
               </Grid>
               <TextBox Text="{Binding Subfolder}" PlaceholderText="Game folder (named after the game)"
                        ToolTip.Tip="The folder made inside the place above. Adding the same game again reuses it, so downloads resume." />

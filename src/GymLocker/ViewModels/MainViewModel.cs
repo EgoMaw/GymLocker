@@ -19,7 +19,7 @@ public interface IUi
     Task<string?> PickFileAsync(string title, string? start);
     void Toast(NoticeKind kind, string message);
     Task OpenAsync(string pathOrUrl);
-    Task ShowHelpAsync();
+    Task ShowHelpAsync(IReadOnlyList<(string Label, string Path)> folders);
 }
 
 public partial class MainViewModel : ViewModelBase, IAsyncDisposable
@@ -69,21 +69,25 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         get => Settings.ConnectionsPerFile;
         set => Settings.ConnectionsPerFile = value;
     }
+
     public int Concurrent
     {
         get => Settings.ConcurrentFiles;
         set => Settings.ConcurrentFiles = value;
     }
+
     public int Resolvers
     {
         get => Settings.ResolverWorkers;
         set => Settings.ResolverWorkers = value;
     }
+
     public bool AutoReresolve
     {
         get => Settings.AutoReresolve;
         set => Settings.AutoReresolve = value;
     }
+
     public bool AutoExtract
     {
         get => Settings.AutoExtract;
@@ -93,6 +97,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             OnPropertyChanged();
         }
     }
+
     public bool DeleteAfter
     {
         get => Settings.DeleteArchivesAfter;
@@ -205,6 +210,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             );
             return;
         }
+
         FetchNote = "Fetching…";
         Log.Info($"Fetching links from {url}");
         try
@@ -251,6 +257,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             );
             return;
         }
+
         if (string.IsNullOrWhiteSpace(Destination))
         {
             await _ui.InfoAsync("No folder", "Choose where to save the game.");
@@ -268,6 +275,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             await _ui.InfoAsync("Can't use that folder", e.Message);
             return;
         }
+
         Settings.Destination = Destination.Trim();
         Settings.Save(); // also saved on close; saving here keeps the folder choice if the app crashes mid-download
 
@@ -301,6 +309,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             );
             return;
         }
+
         FitGirlUrl = LinksText = Subfolder = FetchNote = "";
         SourceTab = 0;
         OnFirstGameAdded();
@@ -370,7 +379,42 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private Task OpenFolderAsync(BatchViewModel game) => _ui.OpenAsync(game.Folder);
 
     [RelayCommand]
-    private Task HelpAsync() => _ui.ShowHelpAsync();
+    private Task OpenSaveToAsync() => OpenCreatingAsync(ExpandHome(Destination.Trim()));
+
+    [RelayCommand]
+    private Task HelpAsync() => _ui.ShowHelpAsync(Folders());
+
+    /// <summary>
+    /// Every folder the app reads or writes, for the Help dialog's open buttons.
+    /// </summary>
+    private static List<(string Label, string Path)> Folders()
+    {
+        var folders = new List<(string, string)>
+        {
+            ("Settings and Queue", AppInfo.ConfigDir),
+            ("Logs", AppInfo.LogDir),
+            ("App Data", AppInfo.DataDir),
+        };
+        return folders;
+    }
+
+    /// <summary>
+    /// Our folders may not exist yet (no log written, nothing downloaded): make them, then open.
+    /// </summary>
+    private Task OpenCreatingAsync(string dir)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+        }
+        catch (Exception e)
+            when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return _ui.InfoAsync("Can't open that folder", e.Message);
+        }
+
+        return _ui.OpenAsync(dir);
+    }
 
     [RelayCommand]
     private async Task SpeedTestAsync()
@@ -420,6 +464,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             Done,
             Failed,
             Stopped;
+
         public double ProgressSum;
         public long Completed;
     }
@@ -436,6 +481,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 _rows[v.Id] = row = new JobViewModel(v.Id);
                 AllJobs.Add(row);
             }
+
             row.Update(v);
             if (row.IsActive && _activeIds.Add(v.Id))
                 ActiveJobs.Add(row);
@@ -460,6 +506,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                     break;
             }
         }
+
         foreach (var gone in _rows.Keys.Where(id => !seen.Contains(id)).ToList())
         {
             AllJobs.Remove(_rows[gone]);
@@ -475,6 +522,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 _batches[batch] = game = new BatchViewModel(batch);
                 Games.Add(game);
             }
+
             game.Progress = t.ProgressSum / t.Count;
             game.Summary =
                 $"{t.Done}/{t.Count} files"
@@ -484,6 +532,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             game.HasFailed = t.Failed + t.Stopped > 0;
             game.Extract = batch.ExtractStatus ?? (batch.AutoExtract ? "Unzips when finished" : "");
         }
+
         foreach (var gone in _batches.Keys.Where(b => !tallies.ContainsKey(b)).ToList())
         {
             Games.Remove(_batches[gone]);

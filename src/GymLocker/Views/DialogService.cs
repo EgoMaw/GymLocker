@@ -29,7 +29,8 @@ public sealed class DialogService(Window owner) : IUi
     public Task ErrorReportAsync(string doing, string message, string details) =>
         new ErrorReportDialog(doing, message, details).ShowDialog(owner);
 
-    public Task ShowHelpAsync() => new HelpDialog().ShowDialog(owner);
+    public Task ShowHelpAsync(IReadOnlyList<(string Label, string Path)> folders) =>
+        new HelpDialog(folders).ShowDialog(owner);
 
     public async Task<string?> PickFileAsync(string title, string? start)
     {
