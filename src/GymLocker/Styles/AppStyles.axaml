@@ -45,12 +45,18 @@
     <Setter Property="Opacity" Value="0.7" />
   </Style>
 
+  <Style Selector="TextBlock.caption.error">
+    <Setter Property="Foreground" Value="{DynamicResource StateFailedBrush}" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
   <!-- A virtualizing list of cards that looks like a plain stack: no selection or hover highlight. -->
   <Style Selector="ListBox.cards">
     <Setter Property="Background" Value="Transparent" />
     <Style Selector="^ ListBoxItem">
       <Setter Property="Padding" Value="0,0,0,6" />
       <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
     <Style Selector="^ ListBoxItem:pointerover /template/ ContentPresenter, ^ ListBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />

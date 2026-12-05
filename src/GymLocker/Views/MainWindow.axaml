@@ -174,28 +174,45 @@
             <ListBox Classes="cards" ItemsSource="{Binding ActiveJobs}">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:JobViewModel">
-                  <Border Padding="12,10" Classes="card">
-                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto"
-                          RowSpacing="4">
-                      <TextBlock Text="{Binding FileName}" FontWeight="SemiBold"
-                                 TextTrimming="CharacterEllipsis"
-                                 ToolTip.Tip="{Binding FileName}" />
-                      <StackPanel Grid.Column="1" Grid.RowSpan="3" Orientation="Horizontal"
-                                  Spacing="4" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <Button Content="Pause" IsVisible="{Binding CanPause}"
+                  <!-- name | bar (fills) | percent + rate | pause/resume. Rows stretch with the window. -->
+                  <Border Padding="14,10" Classes="card" ToolTip.Tip="{Binding FileName}">
+                    <Grid ColumnDefinitions="220,*,120,Auto" ColumnSpacing="16">
+                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
+                        <Ellipse Width="9" Height="9" VerticalAlignment="Center"
+                                 Fill="{Binding State, Converter={x:Static v:Converters.StateBrush}}" />
+                        <TextBlock Grid.Column="1" Text="{Binding ShortName}" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="caption" TextTrimming="CharacterEllipsis">
+                          <Run Text="{Binding Game}" /><Run Text=" · " /><Run Text="{Binding Status}" />
+                        </TextBlock>
+                      </Grid>
+
+                      <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                        <ProgressBar Value="{Binding Progress}" Maximum="100" MinHeight="6" Height="6"
+                                     CornerRadius="3" IsIndeterminate="{Binding IsResolving}"
+                                     Foreground="{Binding State, Converter={x:Static v:Converters.StateBrush}}" />
+                        <TextBlock Classes="caption" Text="{Binding SizeText}" TextTrimming="CharacterEllipsis"
+                                   Classes.error="{Binding IsError}" />
+                      </StackPanel>
+
+                      <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <TextBlock Text="{Binding Percent}" FontSize="16" FontWeight="SemiBold"
+                                   HorizontalAlignment="Right" />
+                        <TextBlock Classes="caption" Text="{Binding RateText}" HorizontalAlignment="Right" />
+                      </StackPanel>
+
+                      <Panel Grid.Column="3" Width="34" VerticalAlignment="Center">
+                        <Button Content="❚❚" Padding="0" Width="34" Height="30" FontSize="12"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                IsVisible="{Binding CanPause}" ToolTip.Tip="Pause"
                                 Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).PauseCommand}"
                                 CommandParameter="{Binding}" />
-                        <Button Content="Resume" IsVisible="{Binding CanResume}"
+                        <Button Content="▶" Padding="0" Width="34" Height="30" FontSize="12"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                IsVisible="{Binding CanResume}" ToolTip.Tip="Resume"
                                 Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ResumeCommand}"
                                 CommandParameter="{Binding}" />
-                      </StackPanel>
-                      <ProgressBar Grid.Row="1" Value="{Binding Progress}" Maximum="100"
-                                   Foreground="{Binding State, Converter={x:Static v:Converters.StateBrush}}" />
-                      <TextBlock Grid.Row="2" FontSize="11" Opacity="0.75"
-                                 TextTrimming="CharacterEllipsis">
-                        <Run Text="{Binding Status}" /><Run Text="   " />
-                        <Run Text="{Binding Details}" />
-                      </TextBlock>
+                      </Panel>
                     </Grid>
                   </Border>
                 </DataTemplate>
