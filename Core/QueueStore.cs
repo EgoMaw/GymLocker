@@ -53,4 +53,4 @@ internal static class QueueStore
 
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(List<QueueStore.BatchRecord>))]
-internal partial class QueueJson : JsonSerializerContext;
+internal sealed partial class QueueJson : JsonSerializerContext;

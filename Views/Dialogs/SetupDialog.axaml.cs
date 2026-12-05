@@ -4,19 +4,16 @@ using GymLocker.Core;
 
 namespace GymLocker.Views.Dialogs;
 
-/// Progress for the first-run browser download. Closing or Cancel cancels `Token`.
+/// Progress for the first-run browser download. Cancel or closing the window raises `CancelRequested`.
 public partial class SetupDialog : Window
 {
-    private readonly CancellationTokenSource _cts = new();
-
     public SetupDialog()
     {
         InitializeComponent();
-        Closing += (_, _) => _cts.Cancel();
-        Closed += (_, _) => _cts.Dispose();
+        Closing += (_, _) => CancelRequested?.Invoke();
     }
 
-    public CancellationToken Token => _cts.Token;
+    public event Action? CancelRequested;
 
     public IProgress<(long Done, long Total)> Progress => new Progress<(long Done, long Total)>(p =>
     {
@@ -26,5 +23,5 @@ public partial class SetupDialog : Window
         Count.Text = p.Total > 0 ? $"{Format.Bytes(p.Done)} of {Format.Bytes(p.Total)}" : Format.Bytes(p.Done);
     });
 
-    private void OnCancel(object? sender, RoutedEventArgs e) => _cts.Cancel();
+    private void OnCancel(object? sender, RoutedEventArgs e) => CancelRequested?.Invoke();
 }

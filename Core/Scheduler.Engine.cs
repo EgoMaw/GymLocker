@@ -56,6 +56,7 @@ public sealed partial class Scheduler
             foreach (var r in e.Resolvers) await r.DisposeAsync();
             await e.Aria2.DisposeAsync();
             e.Playwright.Dispose();
+            e.Dispose();
             _paused = false;
             Log.Info("Engine stopped");
         }

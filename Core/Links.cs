@@ -114,7 +114,7 @@ public static partial class Links
         var frag = hash >= 0 ? url[(hash + 1)..] : url;
         var m = PartNumber().Match(frag);
         return m.Success
-            ? (frag[..m.Index].ToLowerInvariant(), int.Parse(m.Groups[1].Value))
+            ? (frag[..m.Index].ToLowerInvariant(), int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))
             : (frag.ToLowerInvariant(), 0);
     }
 

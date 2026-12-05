@@ -15,11 +15,13 @@ public static partial class Extractor
     [GeneratedRegex(@"(\d{1,3})%")]
     private static partial Regex Percent();
 
+    private static readonly string[] SystemTools = ["unrar", "rar", "7z", "bsdtar"];
+
     public static string? FindTool()
     {
         var bundled = Path.Combine(AppInfo.VendorDir, "unrar");
         if (File.Exists(bundled)) return bundled;
-        return new[] { "unrar", "rar", "7z", "bsdtar" }.Select(Tools.Which).FirstOrDefault(p => p is not null);
+        return SystemTools.Select(Tools.Which).FirstOrDefault(p => p is not null);
     }
 
     /// First volume of every RAR set in the folder (a .rar without .partNN is its own set).
@@ -54,7 +56,7 @@ public static partial class Extractor
             tail += new string(buf, 0, n);
             foreach (Match m in Percent().Matches(tail))
             {
-                var pct = int.Parse(m.Groups[1].Value);
+                var pct = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
                 if (pct <= 100 && pct != last) progress?.Invoke(last = pct);
             }
             tail = tail.Length > 64 ? tail[^64..] : tail;

@@ -85,7 +85,7 @@ public sealed class Resolver(IPlaywright playwright, string executable) : IAsync
         });
         page.Response += (_, resp) =>
         {
-            if (resp.Url.TrimEnd('/').EndsWith("/go") && resp.Url.Contains("/f/")
+            if (resp.Url.TrimEnd('/').EndsWith("/go", StringComparison.Ordinal) && resp.Url.Contains("/f/", StringComparison.Ordinal)
                 && resp.Headers.TryGetValue("hx-redirect", out var hx))
                 signed = hx;
         };

@@ -95,6 +95,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         Settings.Save();
         if (_scheduler is not null) await _scheduler.DisposeAsync();
+        GC.SuppressFinalize(this);
     }
 
     private async Task<Scheduler?> SchedulerAsync()

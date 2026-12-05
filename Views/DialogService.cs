@@ -27,12 +27,14 @@ public sealed class DialogService(Window owner) : IUi
     /// Modal progress while `install` runs. Returns false when it failed or was cancelled.
     public async Task<bool> RunSetupAsync(Func<IProgress<(long Done, long Total)>, CancellationToken, Task> install)
     {
+        using var cts = new CancellationTokenSource();
         var dialog = new SetupDialog();
+        dialog.CancelRequested += cts.Cancel;
         var shown = dialog.ShowDialog(owner);
         var ok = false;
         try
         {
-            await install(dialog.Progress, dialog.Token);
+            await install(dialog.Progress, cts.Token);
             ok = true;
         }
         catch (OperationCanceledException) { }
@@ -70,7 +72,7 @@ public sealed class DialogService(Window owner) : IUi
     public static async Task OpenAsync(TopLevel from, string pathOrUrl)
     {
         if (from.Launcher is not { } l) return;
-        if (Uri.TryCreate(pathOrUrl, UriKind.Absolute, out var uri) && uri.Scheme.StartsWith("http"))
+        if (Uri.TryCreate(pathOrUrl, UriKind.Absolute, out var uri) && uri.Scheme.StartsWith("http", StringComparison.Ordinal))
             await l.LaunchUriAsync(uri);
         else
             await l.LaunchDirectoryInfoAsync(new DirectoryInfo(pathOrUrl));

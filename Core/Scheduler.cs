@@ -87,7 +87,7 @@ public sealed partial class Scheduler : IAsyncDisposable
         public JobView View() => new(Id, Batch, FileName, State, Status, Total, Completed, Speed, Error);
     }
 
-    private sealed class Engine(Aria2 aria2, IPlaywright playwright, int permits)
+    private sealed class Engine(Aria2 aria2, IPlaywright playwright, int permits) : IDisposable
     {
         public readonly Aria2 Aria2 = aria2;
         public readonly IPlaywright Playwright = playwright;
@@ -98,6 +98,12 @@ public sealed partial class Scheduler : IAsyncDisposable
         public readonly StallMonitor Stall = new(0);
         public List<Task> Workers = [];
         public List<Resolver> Resolvers = [];
+
+        public void Dispose()
+        {
+            Permits.Dispose();
+            Stop.Dispose();
+        }
     }
 
     // ------------------------------------------------------------------ commands
