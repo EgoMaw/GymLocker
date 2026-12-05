@@ -16,6 +16,8 @@ public sealed class DialogService(Window owner) : IUi
     {
         Position = NotificationPosition.BottomRight,
         MaxItems = 3,
+        // Sit above the bottom button bar (Pause all, Cancel all) instead of over it.
+        Margin = new Avalonia.Thickness(0, 0, 12, 72),
     };
 
     public async Task<bool> ConfirmAsync(string title, string message) =>
