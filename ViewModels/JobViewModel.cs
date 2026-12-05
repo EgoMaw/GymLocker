@@ -10,6 +10,7 @@ public partial class JobViewModel(int id) : ViewModelBase
 
     [ObservableProperty] public partial string FileName { get; set; } = "";
     [ObservableProperty] public partial string Game { get; set; } = "";
+    public Batch? Batch { get; private set; }
     [ObservableProperty] public partial string Status { get; set; } = "";
     [ObservableProperty] public partial string Details { get; set; } = "";
     [ObservableProperty] public partial double Progress { get; set; }
@@ -23,6 +24,7 @@ public partial class JobViewModel(int id) : ViewModelBase
 
     public void Update(JobView v)
     {
+        Batch = v.Batch;
         FileName = v.FileName;
         Game = v.Batch.Name;
         State = v.State;

@@ -85,13 +85,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     // ------------------------------------------------------------------ startup / shutdown
 
-    /// First run: install the browser before anything needs it.
+    /// First run: install the browser, then bring back the saved download list.
     public async Task StartAsync()
     {
         Log.Info($"{Log.Environment} starting");
         Peak = $"peak {Format.Speed(Settings.PeakSpeedBps)}";
-        if (BrowserSetup.FindExecutable() is null)
-            await _ui.RunSetupAsync((p, ct) => BrowserSetup.InstallAsync(p, ct));
+        if (await SchedulerAsync() is { RestoredUnfinished: > 0 } s)
+            _ui.Toast(NoticeKind.Info,
+                $"{s.RestoredUnfinished} file(s) didn't finish last time. Use Resume on a game, or add its links again.");
     }
 
     public async ValueTask DisposeAsync()
@@ -185,7 +186,11 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         if (await SchedulerAsync() is not { } scheduler) return;
         try
         {
-            await scheduler.AddBatchAsync(urls, new Batch(Path.GetFileName(folder), folder, AutoExtract, DeleteAfter));
+            var r = await scheduler.AddBatchAsync(urls, new Batch(Path.GetFileName(folder), folder, AutoExtract, DeleteAfter));
+            if (r.Skipped > 0)
+                _ui.Toast(NoticeKind.Info, r.Queued + r.Requeued == 0
+                    ? "All of those links are already in the list."
+                    : $"{r.Skipped} link(s) were already in the list and were skipped.");
         }
         catch (Exception e) when (e is Aria2Exception or IOException or System.Net.Http.HttpRequestException or Microsoft.Playwright.PlaywrightException)
         {
@@ -233,7 +238,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private async Task RetryFailedAsync(BatchViewModel game)
     {
         if (_scheduler is null) return;
-        foreach (var j in AllJobs.Where(j => j.CanRetry && j.Game == game.Name).ToList()) await _scheduler.RetryAsync(j.Id);
+        foreach (var j in AllJobs.Where(j => j.CanRetry && j.Batch == game.Batch).ToList()) await _scheduler.RetryAsync(j.Id);
     }
 
     [RelayCommand]
@@ -304,9 +309,11 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             var list = group.ToList();
             var done = list.Count(j => j.State == JobState.Done);
             var failed = list.Count(j => j.State == JobState.Error);
+            var stopped = list.Count(j => j.State == JobState.Cancelled);
             game.Progress = list.Average(j => j.Total > 0 ? 100.0 * j.Completed / j.Total : j.State == JobState.Done ? 100 : 0);
-            game.Summary = $"{done}/{list.Count} files" + (failed > 0 ? $" · {failed} failed" : "") + $" · {Format.Bytes(list.Sum(j => j.Completed))}";
-            game.HasFailed = failed > 0;
+            game.Summary = $"{done}/{list.Count} files" + (failed > 0 ? $" · {failed} failed" : "")
+                + (stopped > 0 ? $" · {stopped} stopped" : "") + $" · {Format.Bytes(list.Sum(j => j.Completed))}";
+            game.HasFailed = failed + stopped > 0;
             game.Extract = group.Key.ExtractStatus ?? (group.Key.AutoExtract ? "Unzips when finished" : "");
         }
         foreach (var gone in _batches.Keys.Where(b => s.Jobs.All(j => j.Batch != b)).ToList())

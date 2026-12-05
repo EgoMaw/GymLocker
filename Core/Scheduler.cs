@@ -54,14 +54,20 @@ public sealed class Scheduler : IAsyncDisposable
     private bool _paused;
     private double _lastSwapAt = double.NegativeInfinity;
     private int _nextId;
+    private int _savedSignature;
 
     public event Action<Snapshot>? Changed;
     public event Action<NoticeKind, string>? Notice;
+
+    /// Files from the saved queue that were unfinished when the app last closed.
+    public int RestoredUnfinished { get; }
 
     public Scheduler(Settings settings, string browserExecutable)
     {
         _settings = settings;
         _browser = browserExecutable;
+        RestoredUnfinished = Restore();
+        _savedSignature = Signature();
         _loop = Task.Run(LoopAsync);
     }
 
@@ -99,26 +105,73 @@ public sealed class Scheduler : IAsyncDisposable
     }
 
     // ------------------------------------------------------------------ commands
+    public sealed record AddResult(int Queued, int Requeued, int Skipped);
 
-    /// Queues a batch of file links into `folder`. Starts the engine when idle; throws if aria2 can't start.
-    public async Task AddBatchAsync(IReadOnlyList<string> urls, Batch batch)
+    /// Queues a game's links. A folder already in the list reuses that game; a link already in
+    /// the list is skipped, or re-queued if it failed or was stopped, so nothing downloads twice.
+    /// Starts the engine when there is work; throws if aria2 can't start.
+    public async Task<AddResult> AddBatchAsync(IReadOnlyList<string> urls, Batch batch)
     {
-        var jobs = urls.Select((u, i) => new Job(Interlocked.Increment(ref _nextId), u, batch, Links.GuessName(u, i))).ToList();
+        AddResult result;
         await _engineLock.WaitAsync();
         try
         {
-            var engine = _engine ?? await StartEngineAsync(jobs.Count);
+            List<Job> fresh, again;
             await _gate.WaitAsync();
             try
             {
-                _jobs.AddRange(jobs);
-                foreach (var j in jobs) engine.Fresh.Writer.TryWrite(j);
+                batch = _jobs.Select(j => j.Batch).FirstOrDefault(b => SameFolder(b.Folder, batch.Folder)) ?? batch;
+                var known = _jobs.ToDictionary(j => Links.FileId(j.Url));
+                fresh = [];
+                again = [];
+                var skipped = 0;
+                foreach (var (u, i) in urls.Select((u, i) => (u, i)))
+                {
+                    var id = Links.FileId(u);
+                    if (!known.TryGetValue(id, out var existing))
+                    {
+                        var job = new Job(Interlocked.Increment(ref _nextId), u, batch, Links.GuessName(u, i));
+                        known[id] = job;
+                        fresh.Add(job);
+                    }
+                    else if (existing.State is JobState.Error or JobState.Cancelled) again.Add(existing);
+                    else skipped++;
+                }
+                result = new(fresh.Count, again.Count, skipped);
             }
             finally { _gate.Release(); }
+
+            if (fresh.Count + again.Count > 0)
+            {
+                var engine = _engine ?? await StartEngineAsync(fresh.Count + again.Count);
+                await _gate.WaitAsync();
+                try
+                {
+                    _jobs.AddRange(fresh);
+                    foreach (var j in fresh) engine.Fresh.Writer.TryWrite(j);
+                    foreach (var j in again) Requeue(engine, j);
+                }
+                finally { _gate.Release(); }
+            }
         }
         finally { _engineLock.Release(); }
-        Log.Info($"Queued {jobs.Count} file(s) into {batch.Folder}");
+        Log.Info($"Add into {batch.Folder}: {result.Queued} new, {result.Requeued} re-queued, {result.Skipped} already listed");
         Publish();
+        return result;
+    }
+
+    private static bool SameFolder(string a, string b) =>
+        Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar) == Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar);
+
+    private static void Requeue(Engine engine, Job job)
+    {
+        job.State = JobState.Queued;
+        job.Status = "Queued";
+        job.Error = null;
+        job.Retries = 0;
+        job.Batch.Settled = false;
+        job.Batch.ExtractStatus = null;
+        engine.Fresh.Writer.TryWrite(job);
     }
 
     public Task PauseAllAsync() => WithEngine(async e => { await e.Aria2.PauseAllAsync(); _paused = true; });
@@ -145,13 +198,7 @@ public sealed class Scheduler : IAsyncDisposable
             try
             {
                 if (Find(id) is not { State: JobState.Error or JobState.Cancelled } job) return;
-                job.State = JobState.Queued;
-                job.Status = "Queued";
-                job.Error = null;
-                job.Retries = 0;
-                job.Batch.Settled = false;
-                job.Batch.ExtractStatus = null;
-                engine.Fresh.Writer.TryWrite(job);
+                Requeue(engine, job);
             }
             finally { _gate.Release(); }
         }
@@ -371,6 +418,11 @@ public sealed class Scheduler : IAsyncDisposable
                 {
                     if (_engine is { } e) await PollAsync(e);
                     SettleBatches();
+                    if (Signature() is var sig && sig != _savedSignature)
+                    {
+                        _savedSignature = sig;
+                        Save();
+                    }
                     idle = _engine is not null && _jobs.All(j => j.Terminal);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
@@ -543,12 +595,66 @@ public sealed class Scheduler : IAsyncDisposable
         Changed.Invoke(snap);
     }
 
+    // ------------------------------------------------------------------ persistence
+
+    /// Changes whenever something worth saving changes (not on every byte of progress).
+    private int Signature()
+    {
+        var h = new HashCode();
+        foreach (var j in _jobs)
+        {
+            h.Add(j.Id);
+            h.Add(j.State == JobState.Done);
+            h.Add(j.FileName);
+            h.Add(j.Batch.Settled);
+            h.Add(j.Batch.ExtractStatus);
+        }
+        return h.ToHashCode();
+    }
+
+    /// Call while holding the gate (or before the loop starts).
+    private void Save() => QueueStore.Save(_jobs.GroupBy(j => j.Batch).Select(g => new QueueStore.BatchRecord(
+        g.Key.Name, g.Key.Folder, g.Key.AutoExtract, g.Key.DeleteAfter, g.Key.Settled, g.Key.ExtractStatus,
+        g.Select(j => new QueueStore.JobRecord(j.Url, j.FileName, j.State == JobState.Done, j.Total)).ToList())).ToList());
+
+    private int Restore()
+    {
+        var unfinished = 0;
+        foreach (var b in QueueStore.Load())
+        {
+            var batch = new Batch(b.Name, b.Folder, b.AutoExtract, b.DeleteAfter) { Settled = b.Settled, ExtractStatus = b.ExtractStatus };
+            foreach (var r in b.Jobs)
+            {
+                var job = new Job(++_nextId, r.Url, batch, r.FileName) { Total = r.Total };
+                if (r.Done)
+                {
+                    job.State = JobState.Done;
+                    job.Status = "Done";
+                    job.Completed = r.Total;
+                }
+                else
+                {
+                    job.State = JobState.Cancelled;
+                    job.Status = "Stopped";
+                    unfinished++;
+                }
+                _jobs.Add(job);
+            }
+        }
+        if (_jobs.Count > 0) Log.Info($"Restored {_jobs.Count} file(s), {unfinished} unfinished");
+        return unfinished;
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _life.CancelAsync();
         try { await _loop; } catch (OperationCanceledException) { }
         await _gate.WaitAsync();
-        try { foreach (var j in _jobs) j.State = j.Terminal ? j.State : JobState.Cancelled; }
+        try
+        {
+            foreach (var j in _jobs) j.State = j.Terminal ? j.State : JobState.Cancelled;
+            Save();
+        }
         finally { _gate.Release(); }
         await StopEngineAsync();
     }
