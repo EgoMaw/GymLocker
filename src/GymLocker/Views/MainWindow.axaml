@@ -85,10 +85,19 @@
                           HorizontalAlignment="Stretch" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                   <StackPanel Spacing="4">
-                    <TextBlock Classes="label" Text="Connections per file"
-                               ToolTip.Tip="Leave at 1: fuckingfast.co breaks split downloads with a range error. Only for other hosts." />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock Classes="label" Text="Connections per file" VerticalAlignment="Center" />
+                      <TextBlock Text="⚠" FontSize="12" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource StateBusyBrush}" Background="Transparent">
+                        <ToolTip.Tip>
+                          <TextBlock MaxWidth="260" TextWrapping="Wrap"
+                                     Text="Keep at 1. fuckingfast.co sends bad range headers, so split downloads fail. Raise Files at once for speed." />
+                        </ToolTip.Tip>
+                      </TextBlock>
+                    </StackPanel>
                     <ComboBox ItemsSource="{Binding ConnectionChoices}"
-                              SelectedItem="{Binding Connections}" HorizontalAlignment="Stretch" />
+                              SelectedItem="{Binding Connections}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="Keep at 1 for fuckingfast.co." />
                   </StackPanel>
                   <StackPanel Grid.Column="1" Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="4">
