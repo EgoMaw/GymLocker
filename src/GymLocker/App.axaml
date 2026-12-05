@@ -1,14 +1,16 @@
-<Application xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="GymLocker.App"
-             RequestedThemeVariant="Default">
-    <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+<Application
+  xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  x:Class="GymLocker.App"
+  RequestedThemeVariant="Default"
+>
+  <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
-    <Application.Styles>
-        <Fluent2Theme />
-        <StyleInclude Source="/Styles/AppStyles.axaml" />
-    </Application.Styles>
-    <Application.Resources>
-        <x:Double x:Key="TextControlPlaceholderOpacity">0.4</x:Double>
-    </Application.Resources>
+  <Application.Styles>
+    <Fluent2Theme />
+    <StyleInclude Source="/Styles/AppStyles.axaml" />
+  </Application.Styles>
+  <Application.Resources>
+    <x:Double x:Key="TextControlPlaceholderOpacity">0.4</x:Double>
+  </Application.Resources>
 </Application>

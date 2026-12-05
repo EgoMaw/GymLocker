@@ -18,7 +18,8 @@ internal static class QueueStore
         bool DeleteAfter,
         bool Settled,
         string? ExtractStatus,
-        List<JobRecord> Jobs
+        List<JobRecord> Jobs,
+        string? Hook = null
     );
 
     public static string FilePath => Path.Combine(AppInfo.ConfigDir, "queue.json");

@@ -23,6 +23,16 @@ public sealed class DialogService(Window owner) : IUi
     public async Task<bool> ConfirmAsync(string title, string message) =>
         await new MessageDialog(title, message, question: true).ShowDialog<bool?>(owner) == true;
 
+    public async Task<(bool Ok, bool Checked)> ConfirmAsync(
+        string title,
+        string message,
+        string checkbox
+    )
+    {
+        var dialog = new MessageDialog(title, message, question: true, checkbox);
+        return (await dialog.ShowDialog<bool?>(owner) == true, dialog.OptionChecked);
+    }
+
     public Task InfoAsync(string title, string message) =>
         new MessageDialog(title, message, question: false).ShowDialog(owner);
 

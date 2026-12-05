@@ -13,6 +13,7 @@ namespace GymLocker.ViewModels;
 public interface IUi
 {
     Task<bool> ConfirmAsync(string title, string message);
+    Task<(bool Ok, bool Checked)> ConfirmAsync(string title, string message, string checkbox);
     Task InfoAsync(string title, string message);
     Task ErrorReportAsync(string doing, string message, string details);
     Task<string?> PickFolderAsync(string start);
@@ -52,7 +53,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public partial string LinksText { get; set; } = "";
 
     [ObservableProperty]
-    public partial string Destination { get; set; } = "";
+    public partial string Destination { get; set; }
 
     [ObservableProperty]
     public partial string Subfolder { get; set; } = "";
@@ -103,6 +104,26 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         get => Settings.DeleteArchivesAfter;
         set => Settings.DeleteArchivesAfter = value;
     }
+
+    public string? DefaultHook
+    {
+        get => Settings.DefaultHook;
+        set
+        {
+            Settings.DefaultHook = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            OnPropertyChanged();
+        }
+    }
+
+    [RelayCommand]
+    private async Task BrowseHookAsync()
+    {
+        if (await _ui.PickFileAsync("Choose a program to run when done", DefaultHook) is { } path)
+            DefaultHook = path;
+    }
+
+    [RelayCommand]
+    private void ClearHook() => DefaultHook = null;
 
     // ------------------------------------------------------------------ dashboard
 
@@ -285,7 +306,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         {
             var r = await scheduler.AddBatchAsync(
                 urls,
-                new Batch(Path.GetFileName(folder), folder, AutoExtract, DeleteAfter)
+                new Batch(Path.GetFileName(folder), folder, AutoExtract, DeleteAfter, DefaultHook)
             );
             Log.Info(
                 $"Added {Path.GetFileName(folder)}: {r.Queued} new, {r.Requeued} re-queued, {r.Skipped} already listed, {skipped} bad line(s)"
@@ -377,6 +398,30 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     [RelayCommand]
     private Task OpenFolderAsync(BatchViewModel game) => _ui.OpenAsync(game.Folder);
+
+    [RelayCommand]
+    private async Task RemoveGameAsync(BatchViewModel game)
+    {
+        if (_scheduler is null)
+            return;
+        var (ok, delete) = await _ui.ConfirmAsync(
+            $"Remove \"{game.Name}\"?",
+            "Downloads for this game stop. The unzipped game is never touched.",
+            "Also delete the downloaded .rar files"
+        );
+        if (ok)
+            await _scheduler.RemoveBatchAsync(game.Batch, delete);
+    }
+
+    [RelayCommand]
+    private async Task PickGameHookAsync(BatchViewModel game)
+    {
+        if (
+            await _ui.PickFileAsync("Choose a program to run when done", game.Batch.Hook) is
+            { } path
+        )
+            game.Hook = path;
+    }
 
     [RelayCommand]
     private Task OpenSaveToAsync() => OpenCreatingAsync(ExpandHome(Destination.Trim()));

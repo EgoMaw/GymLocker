@@ -81,6 +81,26 @@ public class QueueTests
     }
 
     [Fact]
+    public async Task RemovingAGameDeletesOnlyItsArchivesAndKeepsTheOthers()
+    {
+        var keep = Game("Hades", ("a", true)) with { Hook = "/bin/true" };
+        var gone = Game("Elden", ("c", false));
+        Directory.CreateDirectory(gone.Folder);
+        foreach (var f in new[] { "c.rar", "c.rar.aria2", "Game.exe" })
+            File.WriteAllText(Path.Combine(gone.Folder, f), "x");
+        QueueStore.Save([keep, gone]);
+
+        var (scheduler, snap) = await StartAsync();
+        var elden = snap.Jobs.First(j => j.Batch.Name == "Elden").Batch;
+        await scheduler.RemoveBatchAsync(elden, deleteFiles: true);
+        await scheduler.DisposeAsync();
+
+        Assert.Equal(["Game.exe"], Directory.GetFiles(gone.Folder).Select(Path.GetFileName));
+        var left = Assert.Single(QueueStore.Load());
+        Assert.Equal(("Hades", "/bin/true"), (left.Name, left.Hook));
+    }
+
+    [Fact]
     public void ADamagedQueueFileStartsEmptyInsteadOfCrashing()
     {
         Directory.CreateDirectory(AppInfo.ConfigDir);

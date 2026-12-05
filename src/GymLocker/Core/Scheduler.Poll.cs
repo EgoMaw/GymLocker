@@ -168,11 +168,15 @@ public sealed partial class Scheduler
                     : $"{batch.Name}: {done} downloaded, {failed} failed. Retry the failed ones."
             );
             if (extract)
-                _extracting = _extracting.ContinueWith(_ => ExtractAsync(batch)).Unwrap();
+                _extracting = _extracting
+                    .ContinueWith(_ => ExtractAsync(batch, failed == 0))
+                    .Unwrap();
+            else if (failed == 0)
+                StartHook(batch, "off");
         }
     }
 
-    private async Task ExtractAsync(Batch batch)
+    private async Task ExtractAsync(Batch batch, bool allDownloaded)
     {
         var tool = Extractor.FindTool();
         if (tool is null)
@@ -180,7 +184,7 @@ public sealed partial class Scheduler
         var sets = Extractor.FirstVolumes(batch.Folder);
         int ok = 0,
             fail = 0;
-        for (var i = 0; i < sets.Count; i++)
+        for (var i = 0; i < sets.Count && !batch.Removed; i++)
         {
             var name = Path.GetFileName(sets[i]);
             var prefix = $"Extracting [{i + 1}/{sets.Count}] {name}";
@@ -222,5 +226,13 @@ public sealed partial class Scheduler
                 : $"{batch.Name}: {fail} archive set(s) failed to unzip. You can unzip the .rar files by hand."
         );
         await PublishAsync();
+        if (allDownloaded && !batch.Removed)
+            StartHook(batch, fail == 0 ? "ok" : "failed");
+    }
+
+    private void StartHook(Batch batch, string unzip)
+    {
+        if (batch.Hook is { } path)
+            Hook.Start(batch, path, unzip, (kind, text) => Notice?.Invoke(kind, text));
     }
 }

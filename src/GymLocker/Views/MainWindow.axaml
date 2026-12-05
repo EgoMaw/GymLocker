@@ -1,12 +1,15 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:GymLocker.ViewModels"
-        xmlns:v="using:GymLocker.Views"
-        x:Class="GymLocker.Views.MainWindow"
-        x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        MinWidth="980" MinHeight="640"
-        Title="{Binding AppName}">
+<Window
+  xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:GymLocker.ViewModels"
+  xmlns:v="using:GymLocker.Views"
+  x:Class="GymLocker.Views.MainWindow"
+  x:DataType="vm:MainViewModel"
+  Icon="/Assets/avalonia-logo.ico"
+  MinWidth="980"
+  MinHeight="640"
+  Title="{Binding AppName}"
+>
   <Window.Styles>
     <!-- Four stat tiles get cramped on a narrow right pane: two per row instead. -->
     <ContainerQuery Name="dashboard" Query="max-width:620">
@@ -23,34 +26,62 @@
       <ColumnDefinition Width="*" MinWidth="480" />
     </Grid.ColumnDefinitions>
     <!-- left: add a game. No numbered steps: the form resets after each add, so several games can be queued. -->
-    <Border BorderThickness="0,0,1,0" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
+    <Border
+      BorderThickness="0,0,1,0"
+      BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"
+    >
       <DockPanel>
-        <Button DockPanel.Dock="Bottom" Margin="20" Content="{Binding AddLabel}" Classes="accent"
-                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,12"
-                FontSize="15" FontWeight="SemiBold" Command="{Binding AddCommand}"
-                ToolTip.Tip="Queues this game. You can add more games while others download." />
+        <Button
+          DockPanel.Dock="Bottom"
+          Margin="20"
+          Content="{Binding AddLabel}"
+          Classes="accent"
+          HorizontalAlignment="Stretch"
+          HorizontalContentAlignment="Center"
+          Padding="0,12"
+          FontSize="15"
+          FontWeight="SemiBold"
+          Command="{Binding AddCommand}"
+          ToolTip.Tip="Queues this game. You can add more games while others download."
+        />
         <ScrollViewer>
           <StackPanel Spacing="20" Margin="20,20,20,0">
             <StackPanel Spacing="8">
               <TextBlock Classes="section" Text="Source" FontSize="18" />
               <TabControl SelectedIndex="{Binding SourceTab}" Padding="0">
-                <TabItem Header="FitGirl page" FontSize="13"
-                         ToolTip.Tip="{Binding AppName, StringFormat='Paste a FitGirl game page and {0} copies every download link for you.'}">
+                <TabItem
+                  Header="FitGirl page"
+                  FontSize="13"
+                  ToolTip.Tip="{Binding AppName, StringFormat='Paste a FitGirl game page and {0} copies every download link for you.'}"
+                >
                   <StackPanel Spacing="6" Margin="0,8,0,0">
-                    <TextBox Text="{Binding FitGirlUrl}"
-                             PlaceholderText="Paste a FitGirl game page address" />
+                    <TextBox
+                      Text="{Binding FitGirlUrl}"
+                      PlaceholderText="Paste a FitGirl game page address"
+                    />
                     <Button Content="Fetch links" Command="{Binding FetchCommand}" />
                   </StackPanel>
                 </TabItem>
-                <TabItem Header="Links" FontSize="13" ToolTip.Tip="fuckingfast.co links, one per line.">
+                <TabItem
+                  Header="Links"
+                  FontSize="13"
+                  ToolTip.Tip="fuckingfast.co links, one per line."
+                >
                   <!-- One link per line, never wrapped: scroll sideways instead of cutting names mid-line. -->
-                  <TextBox Text="{Binding LinksText}" AcceptsReturn="True" Height="220"
-                           Margin="0,8,0,0"
-                           FontFamily="monospace" FontSize="11" LineHeight="18" Padding="10,8"
-                           TextWrapping="NoWrap"
-                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                           ScrollViewer.VerticalScrollBarVisibility="Auto"
-                           PlaceholderText="https://fuckingfast.co/…" />
+                  <TextBox
+                    Text="{Binding LinksText}"
+                    AcceptsReturn="True"
+                    Height="220"
+                    Margin="0,8,0,0"
+                    FontFamily="monospace"
+                    FontSize="11"
+                    LineHeight="18"
+                    Padding="10,8"
+                    TextWrapping="NoWrap"
+                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                    PlaceholderText="https://fuckingfast.co/…"
+                  />
                 </TabItem>
               </TabControl>
               <TextBlock Classes="caption" Text="{Binding FetchNote}" />
@@ -61,17 +92,40 @@
               <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                 <TextBox Text="{Binding Destination}" />
                 <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseCommand}" />
-                <Button Grid.Column="2" Content="Open" Command="{Binding OpenSaveToCommand}"
-                        ToolTip.Tip="Open this folder in your file manager." />
+                <Button
+                  Grid.Column="2"
+                  Content="Open"
+                  Command="{Binding OpenSaveToCommand}"
+                  ToolTip.Tip="Open this folder in your file manager."
+                />
               </Grid>
-              <TextBox Text="{Binding Subfolder}" PlaceholderText="Game folder (named after the game)"
-                       ToolTip.Tip="The folder made inside the place above. Adding the same game again reuses it, so downloads resume." />
-              <CheckBox Content="Unzip when finished" IsChecked="{Binding AutoExtract}"
-                        ToolTip.Tip="Unpacks the .rar files when every part is in, leaving a ready-to-install folder." />
-              <CheckBox Content="Then delete the .rar files" IsChecked="{Binding DeleteAfter}"
-                        Margin="24,0,0,0"
-                        IsEnabled="{Binding AutoExtract}"
-                        ToolTip.Tip="Saves disk space. Off by default, so you keep the archives until the game installs." />
+              <TextBox
+                Text="{Binding Subfolder}"
+                PlaceholderText="Game folder (named after the game)"
+                ToolTip.Tip="The folder made inside the place above. Adding the same game again reuses it, so downloads resume."
+              />
+              <CheckBox
+                Content="Unzip when finished"
+                IsChecked="{Binding AutoExtract}"
+                ToolTip.Tip="Unpacks the .rar files when every part is in, leaving a ready-to-install folder."
+              />
+              <CheckBox
+                Content="Then delete the .rar files"
+                IsChecked="{Binding DeleteAfter}"
+                Margin="24,0,0,0"
+                IsEnabled="{Binding AutoExtract}"
+                ToolTip.Tip="Saves disk space. Off by default, so you keep the archives until the game installs."
+              />
+              <TextBlock Classes="label" Text="Run when done" />
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                <TextBox
+                  Text="{Binding DefaultHook}"
+                  PlaceholderText="No program"
+                  ToolTip.Tip="Runs this program once every file is downloaded. It gets the game folder."
+                />
+                <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseHookCommand}" />
+                <Button Grid.Column="2" Content="Clear" Command="{Binding ClearHookCommand}" />
+              </Grid>
             </StackPanel>
 
             <Expander HorizontalAlignment="Stretch">
@@ -79,25 +133,46 @@
                 <TextBlock Classes="section" Text="Speed" />
               </Expander.Header>
               <StackPanel Spacing="8">
-                <TextBlock Classes="label" Text="Files at once"
-                           ToolTip.Tip="Your main speed control: each file is one connection. 4 is a good start; try 2 and 8 and keep the fastest." />
-                <ComboBox ItemsSource="{Binding ConcurrentChoices}" SelectedItem="{Binding Concurrent}"
-                          HorizontalAlignment="Stretch" />
+                <TextBlock
+                  Classes="label"
+                  Text="Files at once"
+                  ToolTip.Tip="Your main speed control: each file is one connection. 4 is a good start; try 2 and 8 and keep the fastest."
+                />
+                <ComboBox
+                  ItemsSource="{Binding ConcurrentChoices}"
+                  SelectedItem="{Binding Concurrent}"
+                  HorizontalAlignment="Stretch"
+                />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                   <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                      <TextBlock Classes="label" Text="Connections per file" VerticalAlignment="Center" />
-                      <TextBlock Text="⚠" FontSize="12" VerticalAlignment="Center"
-                                 Foreground="{DynamicResource StateBusyBrush}" Background="Transparent">
+                      <TextBlock
+                        Classes="label"
+                        Text="Connections per file"
+                        VerticalAlignment="Center"
+                      />
+                      <TextBlock
+                        Text="⚠"
+                        FontSize="12"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource StateBusyBrush}"
+                        Background="Transparent"
+                      >
                         <ToolTip.Tip>
-                          <TextBlock MaxWidth="260" TextWrapping="Wrap"
-                                     Text="Keep at 1. fuckingfast.co sends bad range headers, so split downloads fail. Raise Files at once for speed." />
+                          <TextBlock
+                            MaxWidth="260"
+                            TextWrapping="Wrap"
+                            Text="Keep at 1. fuckingfast.co sends bad range headers, so split downloads fail. Raise Files at once for speed."
+                          />
                         </ToolTip.Tip>
                       </TextBlock>
                     </StackPanel>
-                    <ComboBox ItemsSource="{Binding ConnectionChoices}"
-                              SelectedItem="{Binding Connections}" HorizontalAlignment="Stretch"
-                              ToolTip.Tip="Keep at 1 for fuckingfast.co." />
+                    <ComboBox
+                      ItemsSource="{Binding ConnectionChoices}"
+                      SelectedItem="{Binding Connections}"
+                      HorizontalAlignment="Stretch"
+                      ToolTip.Tip="Keep at 1 for fuckingfast.co."
+                    />
                   </StackPanel>
                   <StackPanel Grid.Column="1" Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="4">
@@ -105,23 +180,37 @@
                       <Button Content="?" Padding="6,0" FontSize="11" ToolTip.Tip="What's this?">
                         <Button.Flyout>
                           <Flyout>
-                            <TextBlock MaxWidth="280" TextWrapping="Wrap"
-                                       Text="{Binding AppName, StringFormat='Each resolver runs CamouBrowser to open the download page and get the real download link. More resolvers start files sooner, but each can use about 1 GB of memory. {0} lowers this automatically when memory is short. 2 suits most PCs.'}" />
+                            <TextBlock
+                              MaxWidth="280"
+                              TextWrapping="Wrap"
+                              Text="{Binding AppName, StringFormat='Each resolver runs CamouBrowser to open the download page and get the real download link. More resolvers start files sooner, but each can use about 1 GB of memory. {0} lowers this automatically when memory is short. 2 suits most PCs.'}"
+                            />
                           </Flyout>
                         </Button.Flyout>
                       </Button>
                     </StackPanel>
-                    <ComboBox ItemsSource="{Binding ResolverChoices}"
-                              SelectedItem="{Binding Resolvers}" HorizontalAlignment="Stretch" />
+                    <ComboBox
+                      ItemsSource="{Binding ResolverChoices}"
+                      SelectedItem="{Binding Resolvers}"
+                      HorizontalAlignment="Stretch"
+                    />
                   </StackPanel>
                 </Grid>
-                <CheckBox Content="Swap slow files to a faster server"
-                          IsChecked="{Binding AutoReresolve}"
-                          ToolTip.Tip="If one file is stuck on a slow server, it gets a fresh link and carries on where it stopped." />
-                <TextBlock Classes="caption" Text="These apply from the next time downloads start."
-                           TextWrapping="Wrap" />
-                <Button Content="{Binding SpeedTestLabel}" Command="{Binding SpeedTestCommand}"
-                        ToolTip.Tip="15-second download from Cloudflare: shows whether a slow download is the host or your line." />
+                <CheckBox
+                  Content="Swap slow files to a faster server"
+                  IsChecked="{Binding AutoReresolve}"
+                  ToolTip.Tip="If one file is stuck on a slow server, it gets a fresh link and carries on where it stopped."
+                />
+                <TextBlock
+                  Classes="caption"
+                  Text="These apply from the next time downloads start."
+                  TextWrapping="Wrap"
+                />
+                <Button
+                  Content="{Binding SpeedTestLabel}"
+                  Command="{Binding SpeedTestCommand}"
+                  ToolTip.Tip="15-second download from Cloudflare: shows whether a slow download is the host or your line."
+                />
               </StackPanel>
             </Expander>
           </StackPanel>
@@ -166,14 +255,24 @@
       <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,12,0,0">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <Button Content="Help" Command="{Binding HelpCommand}" />
-          <Button Content="Setup" Command="{Binding OpenSetupCommand}"
-                  ToolTip.Tip="Hidden browser, aria2, unzip tool and disk space." />
+          <Button
+            Content="Setup"
+            Command="{Binding OpenSetupCommand}"
+            ToolTip.Tip="Hidden browser, aria2, unzip tool and disk space."
+          />
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
           <Button Content="Clear finished" Command="{Binding ClearFinishedCommand}" />
-          <Button Content="{Binding Paused, Converter={x:Static v:Converters.PauseLabel}}"
-                  Command="{Binding PauseAllCommand}" IsEnabled="{Binding Running}" />
-          <Button Content="Cancel all" Command="{Binding CancelAllCommand}" IsEnabled="{Binding Running}" />
+          <Button
+            Content="{Binding Paused, Converter={x:Static v:Converters.PauseLabel}}"
+            Command="{Binding PauseAllCommand}"
+            IsEnabled="{Binding Running}"
+          />
+          <Button
+            Content="Cancel all"
+            Command="{Binding CancelAllCommand}"
+            IsEnabled="{Binding Running}"
+          />
         </StackPanel>
       </Grid>
 
@@ -186,40 +285,95 @@
                   <!-- name | bar (fills) | percent + rate | pause/resume. Rows stretch with the window. -->
                   <Border Padding="14,10" Classes="card" ToolTip.Tip="{Binding FileName}">
                     <Grid ColumnDefinitions="220,*,120,Auto" ColumnSpacing="16">
-                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
-                        <Ellipse Width="9" Height="9" VerticalAlignment="Center"
-                                 Fill="{Binding State, Converter={x:Static v:Converters.StateBrush}}" />
-                        <TextBlock Grid.Column="1" Text="{Binding ShortName}" FontWeight="SemiBold"
-                                   TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="caption" TextTrimming="CharacterEllipsis">
+                      <Grid
+                        ColumnDefinitions="Auto,*"
+                        RowDefinitions="Auto,Auto"
+                        ColumnSpacing="10"
+                      >
+                        <Ellipse
+                          Width="9"
+                          Height="9"
+                          VerticalAlignment="Center"
+                          Fill="{Binding State, Converter={x:Static v:Converters.StateBrush}}"
+                        />
+                        <TextBlock
+                          Grid.Column="1"
+                          Text="{Binding ShortName}"
+                          FontWeight="SemiBold"
+                          TextTrimming="CharacterEllipsis"
+                        />
+                        <TextBlock
+                          Grid.Row="1"
+                          Grid.Column="1"
+                          Classes="caption"
+                          TextTrimming="CharacterEllipsis"
+                        >
                           <Run Text="{Binding Game}" /><Run Text=" · " /><Run Text="{Binding Status}" />
                         </TextBlock>
                       </Grid>
 
                       <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-                        <ProgressBar Value="{Binding Progress}" Maximum="100" MinHeight="6" Height="6"
-                                     CornerRadius="3" IsIndeterminate="{Binding IsResolving}"
-                                     Foreground="{Binding State, Converter={x:Static v:Converters.StateBrush}}" />
-                        <TextBlock Classes="caption" Text="{Binding SizeText}" TextTrimming="CharacterEllipsis" />
+                        <ProgressBar
+                          Value="{Binding Progress}"
+                          Maximum="100"
+                          MinHeight="6"
+                          Height="6"
+                          CornerRadius="3"
+                          IsIndeterminate="{Binding IsResolving}"
+                          Foreground="{Binding State, Converter={x:Static v:Converters.StateBrush}}"
+                        />
+                        <TextBlock
+                          Classes="caption"
+                          Text="{Binding SizeText}"
+                          TextTrimming="CharacterEllipsis"
+                        />
                       </StackPanel>
 
-                      <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <TextBlock Text="{Binding Percent}" FontSize="16" FontWeight="SemiBold"
-                                   HorizontalAlignment="Right" />
-                        <TextBlock Classes="caption" Text="{Binding RateText}" HorizontalAlignment="Right" />
+                      <StackPanel
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
+                      >
+                        <TextBlock
+                          Text="{Binding Percent}"
+                          FontSize="16"
+                          FontWeight="SemiBold"
+                          HorizontalAlignment="Right"
+                        />
+                        <TextBlock
+                          Classes="caption"
+                          Text="{Binding RateText}"
+                          HorizontalAlignment="Right"
+                        />
                       </StackPanel>
 
                       <Panel Grid.Column="3" Width="34" VerticalAlignment="Center">
-                        <Button Content="❚❚" Padding="0" Width="34" Height="30" FontSize="12"
-                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                                IsVisible="{Binding CanPause}" ToolTip.Tip="Pause"
-                                Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).PauseCommand}"
-                                CommandParameter="{Binding}" />
-                        <Button Content="▶" Padding="0" Width="34" Height="30" FontSize="12"
-                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                                IsVisible="{Binding CanResume}" ToolTip.Tip="Resume"
-                                Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ResumeCommand}"
-                                CommandParameter="{Binding}" />
+                        <Button
+                          Content="❚❚"
+                          Padding="0"
+                          Width="34"
+                          Height="30"
+                          FontSize="12"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center"
+                          IsVisible="{Binding CanPause}"
+                          ToolTip.Tip="Pause"
+                          Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).PauseCommand}"
+                          CommandParameter="{Binding}"
+                        />
+                        <Button
+                          Content="▶"
+                          Padding="0"
+                          Width="34"
+                          Height="30"
+                          FontSize="12"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center"
+                          IsVisible="{Binding CanResume}"
+                          ToolTip.Tip="Resume"
+                          Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ResumeCommand}"
+                          CommandParameter="{Binding}"
+                        />
                       </Panel>
                     </Grid>
                   </Border>
@@ -233,17 +387,35 @@
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:JobViewModel">
                   <Grid ColumnDefinitions="Auto,*,180,Auto" ColumnSpacing="10" Height="28">
-                    <Ellipse Width="8" Height="8"
-                             Fill="{Binding State, Converter={x:Static v:Converters.StateBrush}}" />
-                    <TextBlock Grid.Column="1" Text="{Binding FileName}"
-                               TextTrimming="CharacterEllipsis" FontSize="12"
-                               VerticalAlignment="Center" ToolTip.Tip="{Binding Details}" />
-                    <TextBlock Grid.Column="2" Text="{Binding Status}" FontSize="12" Opacity="0.75"
-                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <Button Grid.Column="3" Content="Retry" IsVisible="{Binding CanRetry}"
-                            Padding="8,2"
-                            Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).RetryCommand}"
-                            CommandParameter="{Binding}" />
+                    <Ellipse
+                      Width="8"
+                      Height="8"
+                      Fill="{Binding State, Converter={x:Static v:Converters.StateBrush}}"
+                    />
+                    <TextBlock
+                      Grid.Column="1"
+                      Text="{Binding FileName}"
+                      TextTrimming="CharacterEllipsis"
+                      FontSize="12"
+                      VerticalAlignment="Center"
+                      ToolTip.Tip="{Binding Details}"
+                    />
+                    <TextBlock
+                      Grid.Column="2"
+                      Text="{Binding Status}"
+                      FontSize="12"
+                      Opacity="0.75"
+                      VerticalAlignment="Center"
+                      TextTrimming="CharacterEllipsis"
+                    />
+                    <Button
+                      Grid.Column="3"
+                      Content="Retry"
+                      IsVisible="{Binding CanRetry}"
+                      Padding="8,2"
+                      Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).RetryCommand}"
+                      CommandParameter="{Binding}"
+                    />
                   </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>
@@ -255,28 +427,77 @@
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:BatchViewModel">
                   <Border Padding="14" Classes="card">
-                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto"
-                          RowSpacing="6">
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
                       <StackPanel>
-                        <TextBlock Text="{Binding Name}" FontSize="16"
-                                   FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
                         <TextBlock Classes="caption" Text="{Binding Folder}" />
                       </StackPanel>
-                      <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="6"
-                                  VerticalAlignment="Top">
-                        <Button Content="Resume / retry" IsVisible="{Binding HasFailed}"
-                                Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).RetryFailedCommand}"
-                                CommandParameter="{Binding}" />
-                        <Button Content="Open folder"
-                                Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).OpenFolderCommand}"
-                                CommandParameter="{Binding}" />
+                      <StackPanel
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Top"
+                      >
+                        <Button
+                          Content="Resume / retry"
+                          IsVisible="{Binding HasFailed}"
+                          Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).RetryFailedCommand}"
+                          CommandParameter="{Binding}"
+                        />
+                        <Button
+                          Content="Hook…"
+                          ToolTip.Tip="Choose the program this game runs when done."
+                          Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).PickGameHookCommand}"
+                          CommandParameter="{Binding}"
+                        />
+                        <Button
+                          Content="Open folder"
+                          Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).OpenFolderCommand}"
+                          CommandParameter="{Binding}"
+                        />
+                        <Button
+                          Content="Remove"
+                          Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).RemoveGameCommand}"
+                          CommandParameter="{Binding}"
+                        />
                       </StackPanel>
-                      <ProgressBar Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2"
-                                   Value="{Binding Progress}" Maximum="100" />
-                      <Grid Grid.Column="0" Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Summary}" FontSize="12" />
-                        <TextBlock Grid.Column="1" Text="{Binding Extract}" FontSize="12"
-                                   Opacity="0.75" />
+                      <ProgressBar
+                        Grid.Column="0"
+                        Grid.Row="1"
+                        Grid.ColumnSpan="2"
+                        Value="{Binding Progress}"
+                        Maximum="100"
+                      />
+                      <Grid
+                        Grid.Column="0"
+                        Grid.Row="2"
+                        Grid.ColumnSpan="2"
+                        ColumnDefinitions="*,Auto"
+                      >
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <TextBlock Text="{Binding Summary}" FontSize="12" />
+                          <TextBlock
+                            Text="{Binding HookName}"
+                            FontSize="12"
+                            Opacity="0.75"
+                            IsVisible="{Binding Hook, Converter={x:Static ObjectConverters.IsNotNull}}"
+                          />
+                          <Button
+                            Content="✕"
+                            Padding="4,0"
+                            FontSize="10"
+                            ToolTip.Tip="Don't run a program for this game."
+                            IsVisible="{Binding Hook, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Command="{Binding ClearHookCommand}"
+                          />
+                        </StackPanel>
+                        <TextBlock
+                          Grid.Column="1"
+                          Text="{Binding Extract}"
+                          FontSize="12"
+                          Opacity="0.75"
+                        />
                       </Grid>
                     </Grid>
                   </Border>
@@ -286,58 +507,110 @@
           </TabItem>
         </TabControl>
 
-        <TextBlock IsVisible="{Binding Empty}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                   Opacity="0.55"
-                   TextAlignment="Center" Text="Nothing downloading yet.&#10;Add a game on the left." />
+        <TextBlock
+          IsVisible="{Binding Empty}"
+          HorizontalAlignment="Center"
+          VerticalAlignment="Center"
+          Opacity="0.55"
+          TextAlignment="Center"
+          Text="Nothing downloading yet.&#10;Add a game on the left."
+        />
 
         <!-- Welcome + readiness checklist. Covers the tabs on first run, when the browser isn't ready,
              or when opened from Setup. Nothing downloads until the user clicks Download. -->
-        <Border IsVisible="{Binding WelcomeOpen}" Padding="8,4,0,0"
-                Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+        <Border
+          IsVisible="{Binding WelcomeOpen}"
+          Padding="8,4,0,0"
+          Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+        >
           <ScrollViewer>
             <StackPanel Spacing="20" Margin="0,0,12,0">
               <StackPanel Spacing="6">
-                <TextBlock Text="{Binding AppName, StringFormat='Welcome to {0}'}" FontSize="24" FontWeight="SemiBold" />
-                <TextBlock TextWrapping="Wrap" Opacity="0.75"
-                           Text="{Binding AppName, StringFormat='Paste a FitGirl game page on the left, pick a folder, and hit Add. {0} handles the rest.'}" />
+                <TextBlock
+                  Text="{Binding AppName, StringFormat='Welcome to {0}'}"
+                  FontSize="24"
+                  FontWeight="SemiBold"
+                />
+                <TextBlock
+                  TextWrapping="Wrap"
+                  Opacity="0.75"
+                  Text="{Binding AppName, StringFormat='Paste a FitGirl game page on the left, pick a folder, and hit Add. {0} handles the rest.'}"
+                />
               </StackPanel>
 
-              <Border Classes="card" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                      ClipToBounds="True">
+              <Border
+                Classes="card"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                ClipToBounds="True"
+              >
                 <StackPanel>
                   <!-- header: title + recheck -->
                   <Grid ColumnDefinitions="*,Auto" Margin="18,12,10,12">
                     <TextBlock Classes="section" Text="Quick setup" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Content="Recheck" Command="{Binding RecheckCommand}"
-                            Classes="subtle" Padding="10,4" />
+                    <Button
+                      Grid.Column="1"
+                      Content="Recheck"
+                      Command="{Binding RecheckCommand}"
+                      Classes="subtle"
+                      Padding="10,4"
+                    />
                   </Grid>
                   <Border Classes="divider" />
 
                   <!-- CamouBrowser: the only row with actions -->
-                  <Grid Classes="check-row" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                  <Grid
+                    Classes="check-row"
+                    ColumnDefinitions="Auto,*"
+                    RowDefinitions="Auto,Auto,Auto"
+                    RowSpacing="8"
+                  >
                     <Panel Grid.RowSpan="3" Classes="badge">
                       <Ellipse Fill="{Binding BrowserRow, Converter={x:Static v:Converters.RowBrush}}" />
-                      <TextBlock Text="{Binding BrowserRow, Converter={x:Static v:Converters.RowGlyph}}"
-                                 Foreground="{Binding BrowserRow, Converter={x:Static v:Converters.RowBrush}}" />
+                      <TextBlock
+                        Text="{Binding BrowserRow, Converter={x:Static v:Converters.RowGlyph}}"
+                        Foreground="{Binding BrowserRow, Converter={x:Static v:Converters.RowBrush}}"
+                      />
                     </Panel>
                     <StackPanel Grid.Column="1" Spacing="2">
                       <TextBlock Text="CamouBrowser" FontWeight="SemiBold" />
                       <TextBlock Text="{Binding BrowserText}" TextWrapping="Wrap" Classes="label" />
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4" IsVisible="{Binding SetupRunning}">
-                      <ProgressBar Value="{Binding SetupProgress}" Maximum="100" Height="6" MinHeight="6"
-                                   CornerRadius="3" IsIndeterminate="{Binding !SetupProgressKnown}" />
+                    <StackPanel
+                      Grid.Row="1"
+                      Grid.Column="1"
+                      Spacing="4"
+                      IsVisible="{Binding SetupRunning}"
+                    >
+                      <ProgressBar
+                        Value="{Binding SetupProgress}"
+                        Maximum="100"
+                        Height="6"
+                        MinHeight="6"
+                        CornerRadius="3"
+                        IsIndeterminate="{Binding !SetupProgressKnown}"
+                      />
                       <TextBlock Classes="caption" Text="{Binding SetupProgressText}" />
                     </StackPanel>
                     <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                      <Button Classes="accent" Content="Download (1.3 GB)" Command="{Binding DownloadBrowserCommand}"
-                              IsVisible="{Binding !SetupRunning}"
-                              ToolTip.Tip="{Binding AppName, StringFormat='A one-time download of the version {0} is tested with.'}" />
-                      <Button Content="I already have it…" Command="{Binding PickBrowserCommand}"
-                              IsVisible="{Binding !SetupRunning}"
-                              ToolTip.Tip="Already have CamouBrowser? Find its camoufox-bin file." />
-                      <Button Content="Cancel" Command="{Binding CancelSetupCommand}"
-                              IsVisible="{Binding SetupRunning}" />
+                      <Button
+                        Classes="accent"
+                        Content="Download (1.3 GB)"
+                        Command="{Binding DownloadBrowserCommand}"
+                        IsVisible="{Binding !SetupRunning}"
+                        ToolTip.Tip="{Binding AppName, StringFormat='A one-time download of the version {0} is tested with.'}"
+                      />
+                      <Button
+                        Content="I already have it…"
+                        Command="{Binding PickBrowserCommand}"
+                        IsVisible="{Binding !SetupRunning}"
+                        ToolTip.Tip="Already have CamouBrowser? Find its camoufox-bin file."
+                      />
+                      <Button
+                        Content="Cancel"
+                        Command="{Binding CancelSetupCommand}"
+                        IsVisible="{Binding SetupRunning}"
+                      />
                     </StackPanel>
                   </Grid>
                   <Border Classes="divider" />
@@ -345,8 +618,10 @@
                   <Grid Classes="check-row" ColumnDefinitions="Auto,*">
                     <Panel Classes="badge">
                       <Ellipse Fill="{Binding Aria2Row, Converter={x:Static v:Converters.RowBrush}}" />
-                      <TextBlock Text="{Binding Aria2Row, Converter={x:Static v:Converters.RowGlyph}}"
-                                 Foreground="{Binding Aria2Row, Converter={x:Static v:Converters.RowBrush}}" />
+                      <TextBlock
+                        Text="{Binding Aria2Row, Converter={x:Static v:Converters.RowGlyph}}"
+                        Foreground="{Binding Aria2Row, Converter={x:Static v:Converters.RowBrush}}"
+                      />
                     </Panel>
                     <StackPanel Grid.Column="1" Spacing="2">
                       <TextBlock Text="aria2" FontWeight="SemiBold" />
@@ -358,14 +633,21 @@
                   <Grid Classes="check-row" ColumnDefinitions="Auto,*">
                     <Panel Classes="badge">
                       <Ellipse Fill="{Binding UnzipRow, Converter={x:Static v:Converters.RowBrush}}" />
-                      <TextBlock Text="{Binding UnzipRow, Converter={x:Static v:Converters.RowGlyph}}"
-                                 Foreground="{Binding UnzipRow, Converter={x:Static v:Converters.RowBrush}}" />
+                      <TextBlock
+                        Text="{Binding UnzipRow, Converter={x:Static v:Converters.RowGlyph}}"
+                        Foreground="{Binding UnzipRow, Converter={x:Static v:Converters.RowBrush}}"
+                      />
                     </Panel>
                     <StackPanel Grid.Column="1" Spacing="2">
                       <TextBlock Text="Unzip" FontWeight="SemiBold" />
                       <TextBlock Text="{Binding UnzipText}" TextWrapping="Wrap" Classes="label" />
-                      <SelectableTextBlock IsVisible="{Binding UnzipMissing}" Margin="0,4,0,0"
-                                           Text="{Binding UnzipInstallCommand}" FontFamily="monospace" FontSize="12" />
+                      <SelectableTextBlock
+                        IsVisible="{Binding UnzipMissing}"
+                        Margin="0,4,0,0"
+                        Text="{Binding UnzipInstallCommand}"
+                        FontFamily="monospace"
+                        FontSize="12"
+                      />
                     </StackPanel>
                   </Grid>
                   <Border Classes="divider" />
@@ -373,8 +655,10 @@
                   <Grid Classes="check-row" ColumnDefinitions="Auto,*">
                     <Panel Classes="badge">
                       <Ellipse Fill="{Binding DiskRow, Converter={x:Static v:Converters.RowBrush}}" />
-                      <TextBlock Text="{Binding DiskRow, Converter={x:Static v:Converters.RowGlyph}}"
-                                 Foreground="{Binding DiskRow, Converter={x:Static v:Converters.RowBrush}}" />
+                      <TextBlock
+                        Text="{Binding DiskRow, Converter={x:Static v:Converters.RowGlyph}}"
+                        Foreground="{Binding DiskRow, Converter={x:Static v:Converters.RowBrush}}"
+                      />
                     </Panel>
                     <StackPanel Grid.Column="1" Spacing="2">
                       <TextBlock Text="Disk space" FontWeight="SemiBold" />
@@ -384,9 +668,15 @@
                 </StackPanel>
               </Border>
 
-              <Button Content="Done" Classes="accent" HorizontalAlignment="Right" Padding="24,8"
-                      Command="{Binding CloseSetupCommand}" IsVisible="{Binding Ready}"
-                      ToolTip.Tip="You can open Setup again from the button at the bottom." />
+              <Button
+                Content="Done"
+                Classes="accent"
+                HorizontalAlignment="Right"
+                Padding="24,8"
+                Command="{Binding CloseSetupCommand}"
+                IsVisible="{Binding Ready}"
+                ToolTip.Tip="You can open Setup again from the button at the bottom."
+              />
             </StackPanel>
           </ScrollViewer>
         </Border>
@@ -395,12 +685,26 @@
 
     <!-- Shown while closing: covers the window so nothing can be clicked while downloads stop. -->
     <Border Grid.ColumnSpan="3" IsVisible="{Binding ShuttingDown}" Background="#B0000000">
-      <Border Classes="card" Padding="28,22" HorizontalAlignment="Center" VerticalAlignment="Center"
-              Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}" MinWidth="340">
+      <Border
+        Classes="card"
+        Padding="28,22"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+        Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
+        MinWidth="340"
+      >
         <StackPanel Spacing="10">
-          <TextBlock Text="{Binding AppName, StringFormat='Closing {0}…'}" FontSize="18" FontWeight="SemiBold" />
-          <TextBlock Classes="label" TextWrapping="Wrap" MaxWidth="320"
-                     Text="Stopping downloads so they can resume next time." />
+          <TextBlock
+            Text="{Binding AppName, StringFormat='Closing {0}…'}"
+            FontSize="18"
+            FontWeight="SemiBold"
+          />
+          <TextBlock
+            Classes="label"
+            TextWrapping="Wrap"
+            MaxWidth="320"
+            Text="Stopping downloads so they can resume next time."
+          />
           <ProgressBar IsIndeterminate="True" Height="6" MinHeight="6" CornerRadius="3" />
         </StackPanel>
       </Border>

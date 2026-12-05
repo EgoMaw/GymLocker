@@ -1,5 +1,7 @@
-<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles
+  xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+>
   <Styles.Resources>
     <!-- File state colours (Views/Converters.StateBrush). -->
     <SolidColorBrush x:Key="StateDoneBrush" Color="#22c55e" />
@@ -15,7 +17,10 @@
 
   <!-- Toasts: solid instead of the theme's see-through card, so text underneath doesn't show through. -->
   <Style Selector="NotificationCard">
-    <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorSecondaryBrush}" />
+    <Setter
+      Property="Background"
+      Value="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
+    />
   </Style>
 
   <Style Selector="Border.tile">

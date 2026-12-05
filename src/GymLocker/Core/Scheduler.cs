@@ -15,7 +15,13 @@ public enum JobState
     Cancelled,
 }
 
-public sealed class Batch(string name, string folder, bool autoExtract, bool deleteAfter)
+public sealed class Batch(
+    string name,
+    string folder,
+    bool autoExtract,
+    bool deleteAfter,
+    string? hook = null
+)
 {
     public string Name { get; } = name;
     public string Folder { get; } = folder;
@@ -23,10 +29,16 @@ public sealed class Batch(string name, string folder, bool autoExtract, bool del
     public bool DeleteAfter { get; } = deleteAfter;
 
     /// <summary>
+    /// Program run once every file is downloaded; copied from the default hook when added.
+    /// </summary>
+    public string? Hook { get; set; } = hook;
+
+    /// <summary>
     /// Set once the batch has been handed to the extractor (or skipped), so it runs once.
     /// </summary>
     internal bool Settled;
     public string? ExtractStatus { get; internal set; }
+    internal bool Removed;
 }
 
 public sealed record JobView(
@@ -348,6 +360,60 @@ public sealed partial class Scheduler : IAsyncDisposable
         await PublishAsync();
     }
 
+    /// <summary>
+    /// Stops a game's files and drops it from the list. With <paramref name="deleteFiles"/>,
+    /// its downloaded archives and .aria2 files go too; the unzipped game is never touched.
+    /// </summary>
+    public async Task RemoveBatchAsync(Batch batch, bool deleteFiles)
+    {
+        List<Job> jobs;
+        await _gate.WaitAsync();
+        try
+        {
+            jobs = _jobs.Where(j => j.Batch == batch).ToList();
+            batch.Removed = true;
+            foreach (var job in jobs)
+            {
+                if (job.Gid is { } gid && _engine is { } e)
+                {
+                    try
+                    {
+                        await e.Aria2.RemoveAsync(gid);
+                    }
+                    catch (Exception ex) when (Aria2.IsRpcFailure(ex))
+                    {
+                        Log.Warn($"Removing {job.FileName} from aria2 failed: {ex.Message}");
+                    }
+                }
+                job.Gid = null;
+                if (!job.Terminal)
+                    job.State = JobState.Cancelled;
+                ReleasePermit(job);
+                _byId.Remove(job.Id);
+            }
+            _jobs.RemoveAll(j => j.Batch == batch);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+        Log.Info($"Removed {batch.Name} ({jobs.Count} file(s)), delete files: {deleteFiles}");
+        if (deleteFiles)
+            foreach (var job in jobs)
+            foreach (var path in new[] { job.FileName, job.FileName + ".aria2" })
+            {
+                try
+                {
+                    File.Delete(Path.Combine(batch.Folder, path));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Log.Warn($"Deleting {path} failed: {ex.Message}");
+                }
+            }
+        await PublishAsync();
+    }
+
     private Job? Find(int id) => _byId.GetValueOrDefault(id);
 
     private async Task WithEngine(Func<Engine, Task> action)
@@ -394,6 +460,7 @@ public sealed partial class Scheduler : IAsyncDisposable
                 key.Add(j.Completed);
                 key.Add(j.Speed);
                 key.Add(j.Batch.ExtractStatus);
+                key.Add(j.Batch.Hook);
             }
             var hash = key.ToHashCode();
             if (hash == _publishedKey)

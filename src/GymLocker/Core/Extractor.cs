@@ -17,7 +17,7 @@ public static partial class Extractor
     [GeneratedRegex(@"(\d{1,3})%")]
     private static partial Regex Percent();
 
-    private static readonly string[] SystemTools = ["unrar", "rar", "7z", "bsdtar"];
+    private static readonly string[] SystemTools = ["unrar", "rar", "7z", "bsdtar", "unzip"];
 
     public static string? FindTool()
     {

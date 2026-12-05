@@ -27,23 +27,6 @@ GymLocker does that clicking for you, in a hidden browser, and then hands each r
 - **Survives restarts.** Close the app mid-download; your list comes back next time and the parts resume where they left off.
 - **Won't eat your RAM.** Each hidden browser uses about 1 GB, so GymLocker runs fewer of them when memory is tight.
 
-## How it works
-
-```mermaid
-flowchart LR
-  A[FitGirl game page] -->|reads the links| B[List of parts]
-  B --> C[CamouBrowser<br/>hidden, headless]
-  C -->|opens the part page,<br/>clicks Download,<br/>reads the real link| D[aria2]
-  D -->|downloads several parts at once| E[.rar parts]
-  E --> F[unrar / 7z]
-  F --> G[Game folder,<br/>ready to install]
-```
-
-1. **Links.** The FitGirl page is a normal web page, so GymLocker just reads the fuckingfast links off it.
-2. **Real download link.** Each fuckingfast page hides its file behind a Download button. GymLocker opens the page in **CamouBrowser** ([Camoufox](https://camoufox.com), a Firefox build), clicks the button, and catches the real, signed download link from the page's response. The browser never downloads the file itself.
-3. **Download.** The link goes to [aria2](https://aria2.github.io/), which downloads many parts in parallel and resumes interrupted ones.
-4. **Unzip.** When all parts of a game are done, `unrar` (or `7z` / `bsdtar`) extracts the first part of each set, which pulls in the rest.
-
 ## Getting started
 
 ### Install
@@ -73,19 +56,46 @@ Nothing downloads until you click. You can keep using the app while the browser 
 
 Watch progress in **Active**, every file in **All files**, and each game's status and unzip progress in **Games**. Hover any setting for a short explanation.
 
+To take a game off the list, click **Remove** on its card. You can also delete its downloaded `.rar` files. The unzipped game is never touched.
+
+### Run a program when a game is done
+
+Pick a program under **Save to › Run when done**. Each new game copies it. To change one game's program, use **Hook…** on its card; **✕** turns it off for that game.
+
+**MAKE SURE YOU CAN TRUST/VERIFY THE HOOKS YOU WANT TO RUN**
+
+- It runs once, after all files of the game have been downloaded, regardless of unzipping status. It doesn't run if any file failed or was stopped.
+- When unzip is on, it waits for unzipping to finish.
+- It must be executable (`chmod +x`). Scripts need a `#!` first line.
+- It starts inside the game folder and gets:
+
+| What | Value |
+|---|---|
+| `$1`, `GYMLOCKER_FOLDER` | the game folder |
+| `$2`, `GYMLOCKER_NAME` | the game name |
+| `GYMLOCKER_UNZIP` | `ok`, `failed` or `off` |
+
+- Exit code 0 shows "hook finished", any other exit code shows "hook failed". The app will never stop or manage the hook, even if you stop it, the hook will continue running in the background.
+
+```sh
+#!/bin/sh
+[ "$GYMLOCKER_UNZIP" = ok ] && notify-send "Ready to install: $2"
+```
+
 ## If something goes wrong
 
 **"Couldn't get the download links from that page."**
 Make sure it's a FitGirl **game** page, not the homepage or an "upcoming repacks" post, and that you're online.
 
 **A part crawls at a few KB/s.**
-That's fuckingfast handing you a slow server. Leave **Swap slow files to a faster server** on and it'll move the part to a fresh link. **Test my connection** (under Speed) tells you whether your line or the host is the bottleneck.
+That's fuckingfast handing you a slow server. Leave **Swap slow files to a faster server** on, and it'll move the part to a fresh link.
+**Test my connection** (under Speed) can tell you if you are the bottleneck or not.
 
 **Some parts failed.**
 Signed links expire. Click **Resume / retry** on the game in the **Games** tab; finished parts are kept and the rest pick up where they stopped.
 
 **It downloaded but didn't unzip.**
-No unzip tool was found. Install `unrar` (e.g. `sudo dnf install unrar` or `sudo apt install unrar`), click **Recheck** under **Setup**, then unzip by hand or re-add the game.
+No unzip tool was found. Install `unrar` preferably the full non-free version for best compatibility on linux, `unzip` and .
 
 **Something else broke.**
 The error window has **Copy details** and **Report on GitHub**: paste the details into the issue it opens. Logs live in `~/.config/GymLocker/logs/`.

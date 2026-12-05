@@ -16,6 +16,7 @@ public sealed partial class Scheduler
             h.Add(j.FileName);
             h.Add(j.Batch.Settled);
             h.Add(j.Batch.ExtractStatus);
+            h.Add(j.Batch.Hook);
         }
         return h.ToHashCode();
     }
@@ -40,7 +41,8 @@ public sealed partial class Scheduler
                             j.State == JobState.Done,
                             j.Total
                         ))
-                        .ToList()
+                        .ToList(),
+                    g.Key.Hook
                 ))
                 .ToList()
         );
@@ -50,7 +52,7 @@ public sealed partial class Scheduler
         var unfinished = 0;
         foreach (var b in QueueStore.Load())
         {
-            var batch = new Batch(b.Name, b.Folder, b.AutoExtract, b.DeleteAfter)
+            var batch = new Batch(b.Name, b.Folder, b.AutoExtract, b.DeleteAfter, b.Hook)
             {
                 Settled = b.Settled,
                 ExtractStatus = b.ExtractStatus,

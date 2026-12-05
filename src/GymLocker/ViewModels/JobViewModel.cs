@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using GymLocker.Core;
 
 namespace GymLocker.ViewModels;
@@ -70,7 +71,7 @@ public partial class JobViewModel(int id) : ViewModelBase
             v.Total > 0 ? 100.0 * v.Completed / v.Total
             : v.State == JobState.Done ? 100
             : 0;
-        var moving = v.State == JobState.Downloading && v.Speed > 0;
+        var moving = v is { State: JobState.Downloading, Speed: > 0 };
         Percent = v.Total > 0 && v.State != JobState.Resolving ? $"{Progress:0}%" : "–";
         SizeText = v.Total > 0 ? $"{Format.Bytes(v.Completed)} / {Format.Bytes(v.Total)}" : "";
         RateText = moving
@@ -107,4 +108,23 @@ public partial class BatchViewModel(Batch batch) : ViewModelBase
 
     [ObservableProperty]
     public partial bool HasFailed { get; set; }
+
+    /// <summary>
+    /// Saved with the queue on the next tick, since the scheduler hashes it.
+    /// </summary>
+    public string? Hook
+    {
+        get => Batch.Hook;
+        set
+        {
+            Batch.Hook = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HookName));
+        }
+    }
+
+    public string? HookName => Hook is null ? null : $"Runs: {Path.GetFileName(Hook)}";
+
+    [RelayCommand]
+    private void ClearHook() => Hook = null;
 }
