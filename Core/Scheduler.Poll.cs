@@ -38,14 +38,19 @@ public sealed partial class Scheduler
 
     private async Task PollAsync(Engine e)
     {
-        var active = new List<string>();
-        foreach (var job in _jobs)
-        {
-            if (job.Gid is not { } gid || job.State is not (JobState.Downloading or JobState.Paused)) continue;
-            Aria2Status st;
-            try { st = await e.Aria2.StatusAsync(gid); }
-            catch (Exception ex) when (Aria2.IsRpcFailure(ex)) { continue; }
+        var polled = _jobs.Where(j => j is { Gid: not null, State: JobState.Downloading or JobState.Paused }).ToList();
+        Aria2Status?[] statuses;
+        try { statuses = await e.Aria2.StatusManyAsync(polled.Select(j => j.Gid!).ToList()); }
+        catch (Exception ex) when (Aria2.IsRpcFailure(ex)) { return; }
 
+        var active = new List<string>();
+        var byGid = new Dictionary<string, Job>(polled.Count);
+        for (var i = 0; i < polled.Count; i++)
+        {
+            if (statuses[i] is not { } st) continue;
+            var job = polled[i];
+            var gid = job.Gid!;
+            byGid[gid] = job;
             job.Total = st.Total;
             job.Completed = st.Completed;
             job.Speed = st.Speed;
@@ -101,8 +106,8 @@ public sealed partial class Scheduler
         if (_settings.AutoReresolve && active.Count > 0 && Now - _lastSwapAt > 15)
         {
             e.Stall.FloorBps = _settings.StallThresholdMbps * 1_048_576;
-            var swaps = _jobs.Where(j => j.Gid is not null).ToDictionary(j => j.Gid!, j => j.Swaps);
-            if (e.Stall.Stalled(active, swaps) is var (gid, bps) && _jobs.FirstOrDefault(j => j.Gid == gid) is { } slow)
+            var swaps = active.ToDictionary(g => g, g => byGid[g].Swaps);
+            if (e.Stall.Stalled(active, swaps) is var (gid, bps) && byGid.GetValueOrDefault(gid) is { } slow)
             {
                 _lastSwapAt = Now;
                 e.Stall.Forget(gid);

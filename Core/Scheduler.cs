@@ -38,6 +38,7 @@ public sealed partial class Scheduler : IAsyncDisposable
     private readonly Settings _settings;
     private readonly string _browser;
     private readonly List<Job> _jobs = [];
+    private readonly Dictionary<int, Job> _byId = [];
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly SemaphoreSlim _engineLock = new(1, 1);
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -142,6 +143,7 @@ public sealed partial class Scheduler : IAsyncDisposable
                 try
                 {
                     _jobs.AddRange(fresh);
+                    foreach (var j in fresh) _byId[j.Id] = j;
                     foreach (var j in fresh) engine.Fresh.Writer.TryWrite(j);
                     foreach (var j in again) Requeue(engine, j);
                 }
@@ -223,12 +225,16 @@ public sealed partial class Scheduler : IAsyncDisposable
     public async Task ClearFinishedAsync()
     {
         await _gate.WaitAsync();
-        try { _jobs.RemoveAll(j => j.Terminal && j.Batch.Settled); }
+        try
+        {
+            foreach (var j in _jobs.Where(j => j.Terminal && j.Batch.Settled)) _byId.Remove(j.Id);
+            _jobs.RemoveAll(j => j.Terminal && j.Batch.Settled);
+        }
         finally { _gate.Release(); }
         Publish();
     }
 
-    private Job? Find(int id) => _jobs.FirstOrDefault(j => j.Id == id);
+    private Job? Find(int id) => _byId.GetValueOrDefault(id);
 
     private async Task WithEngine(Func<Engine, Task> action)
     {

@@ -116,10 +116,15 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
         return ((IPEndPoint)l.LocalEndpoint).Port;
     }
 
-    private async Task<JsonNode?> CallAsync(string method, params JsonNode?[] args)
+    private Task<JsonNode?> CallAsync(string method, params JsonNode?[] args)
     {
         var parameters = new JsonArray { $"token:{_secret}" };
         foreach (var a in args) parameters.Add(a);
+        return SendAsync(method, parameters);
+    }
+
+    private async Task<JsonNode?> SendAsync(string method, JsonArray parameters)
+    {
         var body = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = "fgdl", ["method"] = method, ["params"] = parameters };
         // aria2 can't parse chunked bodies, so send a sized string instead of PostAsJsonAsync's stream.
         using var content = new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
@@ -134,15 +139,32 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
         (await CallAsync("aria2.addUri", new JsonArray(url), new JsonObject { ["dir"] = dir, ["out"] = fileName }))!
         .GetValue<string>();
 
-    public async Task<Aria2Status> StatusAsync(string gid)
+    private static JsonArray StatusKeys() => new("status", "totalLength", "completedLength", "downloadSpeed", "errorMessage");
+
+    public async Task<Aria2Status> StatusAsync(string gid) => ParseStatus((await CallAsync("aria2.tellStatus", gid, StatusKeys()))!);
+
+    /// Status of many downloads in one request (system.multicall), in the order given.
+    /// A gid aria2 no longer knows comes back as null.
+    public async Task<Aria2Status?[]> StatusManyAsync(IReadOnlyList<string> gids)
     {
-        var r = (await CallAsync("aria2.tellStatus", gid,
-            new JsonArray("status", "totalLength", "completedLength", "downloadSpeed", "errorMessage")))!;
-        return new(
-            r["status"]?.GetValue<string>() ?? "",
-            Num(r["totalLength"]), Num(r["completedLength"]), Num(r["downloadSpeed"]),
-            r["errorMessage"]?.GetValue<string>());
+        if (gids.Count == 0) return [];
+        var calls = new JsonArray();
+        foreach (var gid in gids)
+            calls.Add(new JsonObject
+            {
+                ["methodName"] = "aria2.tellStatus",
+                // multicall itself takes no token; each inner call carries its own.
+                ["params"] = new JsonArray($"token:{_secret}", gid, StatusKeys()),
+            });
+        var results = (JsonArray)(await SendAsync("system.multicall", new JsonArray(calls)))!;
+        // Each entry is [result] on success, or a {code, message} fault.
+        return results.Select(r => r is JsonArray { Count: 1 } ok ? ParseStatus(ok[0]!) : null).ToArray();
     }
+
+    private static Aria2Status ParseStatus(JsonNode r) => new(
+        r["status"]?.GetValue<string>() ?? "",
+        Num(r["totalLength"]), Num(r["completedLength"]), Num(r["downloadSpeed"]),
+        r["errorMessage"]?.GetValue<string>());
 
     private static long Num(JsonNode? n) => long.TryParse(n?.GetValue<string>(), out var v) ? v : 0;
 

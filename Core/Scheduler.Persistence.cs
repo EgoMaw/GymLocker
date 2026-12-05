@@ -45,6 +45,7 @@ public sealed partial class Scheduler
                     unfinished++;
                 }
                 _jobs.Add(job);
+                _byId[job.Id] = job;
             }
         }
         if (_jobs.Count > 0) Log.Info($"Restored {_jobs.Count} file(s), {unfinished} unfinished");
