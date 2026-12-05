@@ -19,7 +19,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var window = new MainWindow();
-            window.Attach(new MainViewModel(window, Settings.Load()));
+            window.Attach(new MainViewModel(new DialogService(window), Settings.Load()));
             desktop.MainWindow = window;
         }
 

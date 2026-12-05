@@ -15,7 +15,7 @@ public interface IUi
     Task ErrorReportAsync(string doing, string message, string details);
     Task<string?> PickFolderAsync(string start);
     void Toast(NoticeKind kind, string message);
-    void Open(string pathOrUrl);
+    Task OpenAsync(string pathOrUrl);
     Task<bool> RunSetupAsync(Func<IProgress<(long Done, long Total)>, CancellationToken, Task> install);
     Task ShowHelpAsync();
 }
@@ -177,7 +177,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
         Settings.Destination = Destination.Trim();
-        Settings.Save();
+        Settings.Save(); // also saved on close; saving here keeps the folder choice if the app crashes mid-download
 
         if (await SchedulerAsync() is not { } scheduler) return;
         try
@@ -238,7 +238,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     }
 
     [RelayCommand]
-    private void OpenFolder(BatchViewModel game) => _ui.Open(game.Folder);
+    private Task OpenFolderAsync(BatchViewModel game) => _ui.OpenAsync(game.Folder);
 
     [RelayCommand]
     private Task HelpAsync() => _ui.ShowHelpAsync();
