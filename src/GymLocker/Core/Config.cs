@@ -12,7 +12,27 @@ public static class AppInfo
     public static string Name { get; } =
         typeof(AppInfo).Assembly.GetCustomAttribute<AssemblyProductAttribute>()!.Product;
 
-    public const string Version = "0.1.0";
+    // InformationalVersion is "<Version>+<git commit>" when built from a git checkout.
+    private static readonly string[] BuildInfo = typeof(AppInfo)
+        .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
+        .InformationalVersion.Split('+', 2);
+
+    /// <summary>
+    /// <c>&lt;Version&gt;</c> from GymLocker.csproj, e.g. <c>0.1.0</c>.
+    /// </summary>
+    public static string Version { get; } = BuildInfo[0];
+
+    /// <summary>
+    /// Short commit the build came from, or null when built outside git.
+    /// </summary>
+    public static string? Commit { get; } =
+        BuildInfo.Length > 1 ? BuildInfo[1][..Math.Min(7, BuildInfo[1].Length)] : null;
+
+    /// <summary>
+    /// <c>0.1.0 (abc1234)</c>: what the help dialog, logs and bug reports show.
+    /// </summary>
+    public static string FullVersion => Commit is null ? Version : $"{Version} ({Commit})";
+
     public const string RepoUrl = "https://github.com/EgoMaw/GymLocker";
     public const string IssuesUrl = RepoUrl + "/issues/new";
 

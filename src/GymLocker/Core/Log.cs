@@ -14,7 +14,7 @@ public static class Log
     public static string FilePath => Path.Combine(AppInfo.LogDir, "gymlocker.log");
 
     public static string Environment =>
-        $"{AppInfo.Name} {AppInfo.Version} | {RuntimeInformation.OSDescription} | .NET {System.Environment.Version}";
+        $"{AppInfo.Name} {AppInfo.FullVersion} | {RuntimeInformation.OSDescription} | .NET {System.Environment.Version}";
 
     public static void Info(string msg) => Write("INFO", msg);
 

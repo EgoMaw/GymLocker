@@ -11,7 +11,7 @@ public partial class HelpDialog : Window
         InitializeComponent();
         Title = $"{AppInfo.Name} — help";
         AppNameText.Text = AppInfo.Name;
-        VersionText.Text = $"Version {AppInfo.Version}";
+        VersionText.Text = $"Version {AppInfo.FullVersion}";
         FolderStep.Text =
             $"2.  Choose where to save it. {AppInfo.Name} makes a folder named after the game there.";
     }
