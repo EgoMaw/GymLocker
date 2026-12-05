@@ -191,8 +191,7 @@
                         <ProgressBar Value="{Binding Progress}" Maximum="100" MinHeight="6" Height="6"
                                      CornerRadius="3" IsIndeterminate="{Binding IsResolving}"
                                      Foreground="{Binding State, Converter={x:Static v:Converters.StateBrush}}" />
-                        <TextBlock Classes="caption" Text="{Binding SizeText}" TextTrimming="CharacterEllipsis"
-                                   Classes.error="{Binding IsError}" />
+                        <TextBlock Classes="caption" Text="{Binding SizeText}" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
 
                       <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">

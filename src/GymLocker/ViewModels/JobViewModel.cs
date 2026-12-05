@@ -47,8 +47,7 @@ public partial class JobViewModel(int id) : ViewModelBase
         nameof(CanResume),
         nameof(CanRetry),
         nameof(IsActive),
-        nameof(IsResolving),
-        nameof(IsError)
+        nameof(IsResolving)
     )]
     public partial JobState State { get; set; }
 
@@ -57,7 +56,6 @@ public partial class JobViewModel(int id) : ViewModelBase
     public bool CanRetry => State is JobState.Error or JobState.Cancelled;
     public bool IsActive => State is JobState.Resolving or JobState.Downloading or JobState.Paused;
     public bool IsResolving => State == JobState.Resolving;
-    public bool IsError => State == JobState.Error;
 
     public void Update(JobView v)
     {
@@ -74,12 +72,9 @@ public partial class JobViewModel(int id) : ViewModelBase
             : 0;
         var moving = v.State == JobState.Downloading && v.Speed > 0;
         Percent = v.Total > 0 && v.State != JobState.Resolving ? $"{Progress:0}%" : "–";
-        SizeText =
-            v.State == JobState.Error ? v.Error ?? ""
-            : v.Total > 0 ? $"{Format.Bytes(v.Completed)} / {Format.Bytes(v.Total)}"
-            : "";
+        SizeText = v.Total > 0 ? $"{Format.Bytes(v.Completed)} / {Format.Bytes(v.Total)}" : "";
         RateText = moving
-            ? $"{Format.Speed(v.Speed)} · {Format.Eta((double)(v.Total - v.Completed) / v.Speed)} left"
+            ? $"{Format.Speed(v.Speed)} · {Format.TimeLeft(v.Total - v.Completed, v.Speed)}"
             : "";
         Details = v.State switch
         {

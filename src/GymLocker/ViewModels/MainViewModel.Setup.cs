@@ -216,7 +216,7 @@ public partial class MainViewModel
             SetupProgress = p.Total > 0 ? 100.0 * p.Done / p.Total : 0;
             SetupProgressText =
                 p.Total > 0
-                    ? $"{Format.Bytes(p.Done)} of {Format.Bytes(p.Total)} · {Format.Speed(speed)} · {Format.Eta((p.Total - p.Done) / speed)} left"
+                    ? $"{Format.Bytes(p.Done)} of {Format.Bytes(p.Total)} · {Format.Speed(speed)} · {Format.TimeLeft(p.Total - p.Done, speed)}"
                     : $"{Format.Bytes(p.Done)} · {Format.Speed(speed)}";
         });
 

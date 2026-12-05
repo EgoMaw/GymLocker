@@ -35,7 +35,6 @@ public sealed partial class Scheduler
             await Playwright.CreateAsync(),
             _settings.ConcurrentFiles + workers
         );
-        engine.Stall.FloorBps = _settings.StallThresholdMbps * 1_048_576;
         for (var i = 0; i < workers; i++)
         {
             var r = new Resolver(engine.Playwright, browser);

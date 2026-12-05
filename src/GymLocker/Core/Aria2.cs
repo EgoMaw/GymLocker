@@ -142,10 +142,14 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
             psi.ArgumentList.Add("--log-level=notice");
         }
         _proc = Process.Start(psi) ?? throw new Aria2Exception("aria2c did not start");
-        _proc.OutputDataReceived += (_, _) => { };
-        _proc.ErrorDataReceived += (_, _) => { };
+        // aria2 only prints warnings to the console (--console-log-level=warn); keep them in our log.
+        _proc.OutputDataReceived += (_, e) => LogLine(e.Data);
+        _proc.ErrorDataReceived += (_, e) => LogLine(e.Data);
         _proc.BeginOutputReadLine();
         _proc.BeginErrorReadLine();
+        Log.Info(
+            $"aria2c started on port {_port}: {connectionsPerFile} connection(s)/file, {concurrentFiles} file(s) at once"
+        );
 
         var deadline = DateTime.UtcNow.AddSeconds(10);
         Exception? last = null;
@@ -164,6 +168,12 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
         }
         await DisposeAsync();
         throw new Aria2Exception($"aria2c RPC did not start in time: {last?.Message}");
+    }
+
+    private static void LogLine(string? line)
+    {
+        if (!string.IsNullOrWhiteSpace(line))
+            Log.Warn($"aria2c: {line}");
     }
 
     private static int FreePort()

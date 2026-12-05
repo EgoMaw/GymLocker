@@ -34,12 +34,7 @@ internal static class QueueStore
                 ) ?? []
                 : [];
         }
-        catch (JsonException e)
-        {
-            Log.Warn($"Queue file unreadable, starting empty: {e.Message}");
-            return [];
-        }
-        catch (IOException e)
+        catch (Exception e) when (e is JsonException or IOException)
         {
             Log.Warn($"Queue file unreadable, starting empty: {e.Message}");
             return [];

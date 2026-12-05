@@ -243,9 +243,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         string folder;
         try
         {
-            var root = Destination
-                .Trim()
-                .Replace("~", Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            var root = ExpandHome(Destination.Trim());
             folder = Links.GameFolder(root, Links.BatchFolderName(urls, Subfolder));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
