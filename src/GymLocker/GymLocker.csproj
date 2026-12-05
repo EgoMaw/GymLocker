@@ -27,7 +27,5 @@
     <!-- Pinned to Camoufox 156.0.1-beta.36 (Core/BrowserSetup.cs): 1.65 speaks a Juggler protocol that build rejects. -->
     <PackageReference Include="Microsoft.Playwright" Version="1.62.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <!-- Analyzers only (no runtime code): Rider/build warnings and the hk roslynator step. -->
-    <PackageReference Include="Roslynator.Analyzers" Version="5.0.1" PrivateAssets="all" />
   </ItemGroup>
 </Project>
