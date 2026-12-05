@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using GymLocker.Core;
 using GymLocker.ViewModels;
 using GymLocker.Views;
 
@@ -17,10 +18,9 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow
-            {
-                DataContext = new MainViewModel(),
-            };
+            var window = new MainWindow();
+            window.Attach(new MainViewModel(window, Settings.Load()));
+            desktop.MainWindow = window;
         }
 
         base.OnFrameworkInitializationCompleted();

@@ -1,9 +1,339 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GymLocker.Core;
 
 namespace GymLocker.ViewModels;
 
-public partial class MainViewModel : ViewModelBase
+/// What the view model needs from the window: dialogs, pickers, toasts.
+public interface IUi
 {
-    [ObservableProperty]
-    public partial string Greeting { get; set; } = "Welcome to Avalonia!";
+    Task<bool> ConfirmAsync(string title, string message);
+    Task InfoAsync(string title, string message);
+    Task ErrorReportAsync(string doing, string message, string details);
+    Task<string?> PickFolderAsync(string start);
+    void Toast(NoticeKind kind, string message);
+    void Open(string pathOrUrl);
+    Task<bool> RunSetupAsync(Func<IProgress<(long Done, long Total)>, CancellationToken, Task> install);
+    Task ShowHelpAsync();
+}
+
+public partial class MainViewModel : ViewModelBase, IAsyncDisposable
+{
+    private readonly IUi _ui;
+    private readonly Dictionary<int, JobViewModel> _rows = new();
+    private readonly Dictionary<Batch, BatchViewModel> _batches = new();
+    private Scheduler? _scheduler;
+
+    public Settings Settings { get; }
+
+    public MainViewModel(IUi ui, Settings settings)
+    {
+        _ui = ui;
+        Settings = settings;
+        Destination = settings.Destination;
+    }
+
+    // ------------------------------------------------------------------ form
+
+    /// 0 = FitGirl page, 1 = paste links.
+    [ObservableProperty] public partial int SourceTab { get; set; }
+    [ObservableProperty] public partial string FitGirlUrl { get; set; } = "";
+    [ObservableProperty] public partial string LinksText { get; set; } = "";
+    [ObservableProperty] public partial string Destination { get; set; } = "";
+    [ObservableProperty] public partial string Subfolder { get; set; } = "";
+    [ObservableProperty] public partial string FetchNote { get; set; } = "";
+
+    public int[] ConnectionChoices { get; } = [1, 2, 4, 8, 16];
+    public int[] ConcurrentChoices { get; } = [2, 4, 6, 8, 12, 16];
+    public int[] ResolverChoices { get; } = [1, 2, 3, 4];
+
+    public int Connections { get => Settings.ConnectionsPerFile; set => Settings.ConnectionsPerFile = value; }
+    public int Concurrent { get => Settings.ConcurrentFiles; set => Settings.ConcurrentFiles = value; }
+    public int Resolvers { get => Settings.ResolverWorkers; set => Settings.ResolverWorkers = value; }
+    public bool AutoReresolve { get => Settings.AutoReresolve; set => Settings.AutoReresolve = value; }
+    public bool AutoExtract
+    {
+        get => Settings.AutoExtract;
+        set { Settings.AutoExtract = value; OnPropertyChanged(); }
+    }
+    public bool DeleteAfter { get => Settings.DeleteArchivesAfter; set => Settings.DeleteArchivesAfter = value; }
+
+    // ------------------------------------------------------------------ dashboard
+
+    public ObservableCollection<JobViewModel> AllJobs { get; } = [];
+    public ObservableCollection<JobViewModel> ActiveJobs { get; } = [];
+    public ObservableCollection<BatchViewModel> Games { get; } = [];
+
+    [ObservableProperty] public partial string Speed { get; set; } = Format.Speed(0);
+    [ObservableProperty] public partial string Peak { get; set; } = "";
+    [ObservableProperty] public partial string Eta { get; set; } = "--:--";
+    [ObservableProperty] public partial string Files { get; set; } = "0/0";
+    [ObservableProperty] public partial string FilesNote { get; set; } = "";
+    [ObservableProperty] public partial string Downloaded { get; set; } = Format.Bytes(0);
+    [ObservableProperty] public partial bool Running { get; set; }
+    [ObservableProperty] public partial bool Paused { get; set; }
+    [ObservableProperty] public partial bool Empty { get; set; } = true;
+    [ObservableProperty] public partial string SpeedTestLabel { get; set; } = "Test my connection";
+
+    // ------------------------------------------------------------------ startup / shutdown
+
+    /// First run: install the browser before anything needs it.
+    public async Task StartAsync()
+    {
+        Log.Info($"{Log.Environment} starting");
+        Peak = $"peak {Format.Speed(Settings.PeakSpeedBps)}";
+        if (BrowserSetup.FindExecutable() is null)
+            await _ui.RunSetupAsync((p, ct) => BrowserSetup.InstallAsync(p, ct));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Settings.Save();
+        if (_scheduler is not null) await _scheduler.DisposeAsync();
+    }
+
+    private async Task<Scheduler?> SchedulerAsync()
+    {
+        if (_scheduler is not null) return _scheduler;
+        var exe = BrowserSetup.FindExecutable();
+        if (exe is null && !await _ui.RunSetupAsync((p, ct) => BrowserSetup.InstallAsync(p, ct))) return null;
+        exe ??= BrowserSetup.FindExecutable();
+        if (exe is null) return null;
+        _scheduler = new Scheduler(Settings, exe);
+        _scheduler.Changed += s => Dispatcher.UIThread.Post(() => Apply(s));
+        _scheduler.Notice += (k, m) => Dispatcher.UIThread.Post(() => _ui.Toast(k, m));
+        return _scheduler;
+    }
+
+    // ------------------------------------------------------------------ commands
+
+    [RelayCommand]
+    private async Task FetchAsync()
+    {
+        var url = FitGirlUrl.Trim();
+        if (!Links.IsFitGirlPage(url))
+        {
+            await _ui.InfoAsync("Not a FitGirl page",
+                "Paste a FitGirl game page address.");
+            return;
+        }
+        FetchNote = "Fetching…";
+        try
+        {
+            var r = await Scraper.FetchAsync(url, CancellationToken.None);
+            LinksText = string.Join('\n', r.Links);
+            Subfolder = Links.GameTitleFromLinks(r.Links) ?? r.Title ?? "";
+            FetchNote = $"{r.Links.Count} links found";
+            SourceTab = 1;
+        }
+        catch (Exception e) when (e is System.Net.Http.HttpRequestException or InvalidOperationException or TaskCanceledException)
+        {
+            FetchNote = "";
+            Log.Error("Fetching FitGirl page failed", e);
+            await _ui.ErrorReportAsync("fetching links from a FitGirl page",
+                $"GymLocker couldn't get the download links from that page. {e.Message}\n\n" +
+                "Make sure the address is a FitGirl game page (not the homepage or an 'upcoming' post) and that you are online.",
+                e.ToString());
+        }
+    }
+
+    [RelayCommand]
+    private async Task BrowseAsync()
+    {
+        if (await _ui.PickFolderAsync(Destination) is { } dir) Destination = dir;
+    }
+
+    [RelayCommand]
+    private async Task AddAsync()
+    {
+        var (urls, skipped) = Links.ParseLinks(LinksText);
+        if (urls.Count == 0)
+        {
+            await _ui.InfoAsync("No links", SourceTab == 0
+                ? "Click Fetch links first, or switch to Paste links."
+                : "Paste at least one fuckingfast.co link.");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(Destination))
+        {
+            await _ui.InfoAsync("No folder", "Choose where to save the game.");
+            return;
+        }
+
+        string folder;
+        try
+        {
+            var root = Destination.Trim().Replace("~", Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            folder = Links.GameFolder(root, Links.BatchFolderName(urls, Subfolder));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            await _ui.InfoAsync("Can't use that folder", e.Message);
+            return;
+        }
+        Settings.Destination = Destination.Trim();
+        Settings.Save();
+
+        if (await SchedulerAsync() is not { } scheduler) return;
+        try
+        {
+            await scheduler.AddBatchAsync(urls, new Batch(Path.GetFileName(folder), folder, AutoExtract, DeleteAfter));
+        }
+        catch (Exception e) when (e is Aria2Exception or IOException or System.Net.Http.HttpRequestException or Microsoft.Playwright.PlaywrightException)
+        {
+            Log.Error("Starting the download engine failed", e);
+            await _ui.ErrorReportAsync("starting the downloads",
+                "GymLocker couldn't start its download engine (aria2c or the hidden browser). Install aria2 from your package manager, or check the log.",
+                e.ToString());
+            return;
+        }
+        FitGirlUrl = LinksText = Subfolder = FetchNote = "";
+        SourceTab = 0;
+        if (skipped > 0) _ui.Toast(NoticeKind.Info, $"Skipped {skipped} line(s) that weren't fuckingfast links.");
+    }
+
+    [RelayCommand]
+    private async Task PauseAllAsync()
+    {
+        if (_scheduler is null) return;
+        if (Paused) await _scheduler.ResumeAllAsync();
+        else await _scheduler.PauseAllAsync();
+    }
+
+    [RelayCommand]
+    private async Task CancelAllAsync()
+    {
+        if (_scheduler is null || !Running) return;
+        if (await _ui.ConfirmAsync("Cancel all downloads?",
+                "Partial files are kept, so adding the same links again resumes where they stopped."))
+            await _scheduler.CancelAllAsync();
+    }
+
+    [RelayCommand]
+    private Task ClearFinishedAsync() => _scheduler?.ClearFinishedAsync() ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private Task PauseAsync(JobViewModel job) => _scheduler?.PauseAsync(job.Id) ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private Task ResumeAsync(JobViewModel job) => _scheduler?.ResumeAsync(job.Id) ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private Task RetryAsync(JobViewModel job) => _scheduler?.RetryAsync(job.Id) ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private async Task RetryFailedAsync(BatchViewModel game)
+    {
+        if (_scheduler is null) return;
+        foreach (var j in AllJobs.Where(j => j.CanRetry && j.Game == game.Name).ToList()) await _scheduler.RetryAsync(j.Id);
+    }
+
+    [RelayCommand]
+    private void OpenFolder(BatchViewModel game) => _ui.Open(game.Folder);
+
+    [RelayCommand]
+    private Task HelpAsync() => _ui.ShowHelpAsync();
+
+    [RelayCommand]
+    private async Task SpeedTestAsync()
+    {
+        SpeedTestLabel = "Testing…";
+        try
+        {
+            var (peak, avg) = await SpeedTest.RunAsync(
+                new Progress<long>(bps => SpeedTestLabel = $"Testing… {Format.Speed(bps)}"), CancellationToken.None);
+            await _ui.InfoAsync("Connection test",
+                $"Peak {Format.Speed(peak)}, average {Format.Speed(avg)} from Cloudflare.\n\n" +
+                "That is what your line can do to a fast server. If fuckingfast downloads are much slower, " +
+                "the host is the bottleneck, and swapping slow files helps. If they match, your line is already maxed.");
+        }
+        catch (Exception e) when (e is Aria2Exception or IOException or System.Net.Http.HttpRequestException)
+        {
+            await _ui.InfoAsync("Connection test failed", e.Message);
+        }
+        finally
+        {
+            SpeedTestLabel = "Test my connection";
+        }
+    }
+
+    public Task<bool> ConfirmQuitAsync() => Running
+        ? _ui.ConfirmAsync("Quit while downloading?", "Partial files are kept and resume when you add the same links again.")
+        : Task.FromResult(true);
+
+    // ------------------------------------------------------------------ snapshot
+
+    private void Apply(Snapshot s)
+    {
+        var seen = new HashSet<int>();
+        foreach (var v in s.Jobs)
+        {
+            seen.Add(v.Id);
+            if (!_rows.TryGetValue(v.Id, out var row))
+            {
+                _rows[v.Id] = row = new JobViewModel(v.Id);
+                AllJobs.Add(row);
+            }
+            row.Update(v);
+            var inActive = ActiveJobs.Contains(row);
+            if (row.IsActive && !inActive) ActiveJobs.Add(row);
+            else if (!row.IsActive && inActive) ActiveJobs.Remove(row);
+        }
+        foreach (var gone in _rows.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            AllJobs.Remove(_rows[gone]);
+            ActiveJobs.Remove(_rows[gone]);
+            _rows.Remove(gone);
+        }
+
+        foreach (var group in s.Jobs.GroupBy(j => j.Batch))
+        {
+            if (!_batches.TryGetValue(group.Key, out var game))
+            {
+                _batches[group.Key] = game = new BatchViewModel(group.Key);
+                Games.Add(game);
+            }
+            var list = group.ToList();
+            var done = list.Count(j => j.State == JobState.Done);
+            var failed = list.Count(j => j.State == JobState.Error);
+            game.Progress = list.Average(j => j.Total > 0 ? 100.0 * j.Completed / j.Total : j.State == JobState.Done ? 100 : 0);
+            game.Summary = $"{done}/{list.Count} files" + (failed > 0 ? $" · {failed} failed" : "") + $" · {Format.Bytes(list.Sum(j => j.Completed))}";
+            game.HasFailed = failed > 0;
+            game.Extract = group.Key.ExtractStatus ?? (group.Key.AutoExtract ? "Unzips when finished" : "");
+        }
+        foreach (var gone in _batches.Keys.Where(b => s.Jobs.All(j => j.Batch != b)).ToList())
+        {
+            Games.Remove(_batches[gone]);
+            _batches.Remove(gone);
+        }
+
+        Running = s.Running;
+        Paused = s.Paused;
+        Empty = s.Jobs.Count == 0;
+        Speed = Format.Speed(s.Speed);
+        Peak = $"peak {Format.Speed(s.PeakSpeed)}";
+        Downloaded = Format.Bytes(s.Downloaded);
+        Files = $"{s.Done}/{s.Jobs.Count}";
+        FilesNote = s.Failed > 0 ? $"{s.Failed} failed" : $"{s.Resolved} started";
+        Eta = EstimateEta(s);
+    }
+
+    /// Unresolved files have no size yet, so estimate from the average finished file.
+    private static string EstimateEta(Snapshot s)
+    {
+        var done = s.Jobs.Where(j => j.State == JobState.Done).ToList();
+        if (done.Count == 0 || s.Speed <= 0) return "--:--";
+        var avg = done.Average(j => (double)j.Total);
+        var remaining = s.Jobs.Count(j => j.State is not (JobState.Done or JobState.Error or JobState.Cancelled));
+        var partial = s.Jobs.Where(j => j.State != JobState.Done).Sum(j => j.Completed);
+        return Format.Eta(Math.Max(0, avg * remaining - partial) / s.Speed);
+    }
 }
