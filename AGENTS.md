@@ -101,8 +101,9 @@ csharpier format .                                          # or: hk fix --all
 
 ## Testing & QA
 
-- **Framework:** xUnit 2.9 (`Tests/CoreTests.cs`, one `…Tests` class per Core area, methods named as plain sentences like `FlagsSlowFileWhenAPeerIsFast`). The tests are offline and fast.
-- **Covered:** `Links`, `Scraper.Parse`, `StallMonitor`, `SysInfo.SafeResolverWorkers`, `Extractor.FirstVolumes`/`DeleteSet`, `Format.Eta`.
-- **Not covered:** `Scheduler`, `Resolver`, `Aria2`, `BrowserSetup`, `QueueStore` and all UI. For those, verify with `spikes/Smoke` against the live site, then have the user check the window in Rider.
-- **Visibility:** tests see public API only (there's no `InternalsVisibleTo`). `QueueStore` is `internal`.
-- **No coverage target.** Add a test for any new non-trivial pure logic in `Core/`.
+- **Framework:** xUnit 2.9, one file per area (`Tests/LinksTests.cs`, `QueueTests.cs`, `BrowserSetupTests.cs`, …), methods named as plain sentences like `FlagsSlowFileWhenAPeerIsFast`. Offline and fast; a few start tiny `/bin/sh` scripts standing in for `camoufox-bin` and `unrar` (`TestEnv.Script`).
+- **Isolation:** `Tests/TestEnv.cs` points `XDG_CONFIG_HOME`/`XDG_DATA_HOME` at a temp dir before anything touches `AppInfo`, so tests never read or write the user's real config, queue or log. Use `TestEnv.NewDir()` for scratch folders. Tests that write `queue.json` share `[Collection("queue file")]`.
+- **Covered:** `Links`, `Scraper.Parse`, `StallMonitor`, `SysInfo.SafeResolverWorkers`, `Extractor` (volumes, progress parsing, failures), `BrowserSetup.CheckAsync`, queue save/restore through `Scheduler`, `Aria2.ParseMulticall`, `JobViewModel.Update`, plus `CopyRulesTests` for `DESIGN.md` › Copy.
+- **Not covered on purpose:** `Resolver`, the aria2 process, `SpeedTest` and all views. They depend on the live site or real processes: verify with `spikes/Smoke` and by driving the app.
+- **Rule:** a test must catch a bug a user would hit. No tests for wiring, defaults or framework behaviour. Internals are visible to `GymLocker.Tests` (`InternalsVisibleTo`); pull pure logic out to an `internal static` function rather than testing through a process.
+- **Coverage:** `dotnet test Tests/GymLocker.Tests.csproj --collect:"XPlat Code Coverage"` (generated `obj/` code is excluded by `coverlet.runsettings`). No coverage target. In a full run coverlet drops the `Extractor` and `BrowserSetup` hits; filter to those test classes to see them.

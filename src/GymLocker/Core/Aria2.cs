@@ -254,12 +254,17 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
                     ["params"] = new JsonArray($"token:{_secret}", gid, StatusKeys()),
                 }
             );
-        var results = (JsonArray)(await SendAsync("system.multicall", new JsonArray(calls)))!;
-        // Each entry is [result] on success, or a {code, message} fault.
-        return results
-            .Select(r => r is JsonArray { Count: 1 } ok ? ParseStatus(ok[0]!) : null)
-            .ToArray();
+        return ParseMulticall(
+            (JsonArray)(await SendAsync("system.multicall", new JsonArray(calls)))!
+        );
     }
+
+    /// <summary>
+    /// A multicall reply holds <c>[result]</c> per success or a <c>{code, message}</c> fault per failure.
+    /// A fault (e.g. a gid aria2 no longer knows) becomes null, so one bad gid can't sink the rest.
+    /// </summary>
+    internal static Aria2Status?[] ParseMulticall(JsonArray results) =>
+        results.Select(r => r is JsonArray { Count: 1 } ok ? ParseStatus(ok[0]!) : null).ToArray();
 
     private static Aria2Status ParseStatus(JsonNode r) =>
         new(

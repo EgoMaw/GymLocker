@@ -1,0 +1,62 @@
+using GymLocker.Core;
+
+namespace GymLocker.Tests;
+
+public class ExtractorTests
+{
+    [Fact]
+    public void FirstVolumesFindsEachSetOnce()
+    {
+        var dir = TestEnv.NewDir();
+        foreach (
+            var f in new[]
+            {
+                "G.part01.rar",
+                "G.part02.rar",
+                "B.part001.rar",
+                "B.part002.rar",
+                "single.rar",
+                "x.txt",
+            }
+        )
+            File.WriteAllText(Path.Combine(dir, f), "");
+
+        Assert.Equal(
+            ["B.part001.rar", "G.part01.rar", "single.rar"],
+            Extractor.FirstVolumes(dir).Select(Path.GetFileName)
+        );
+
+        Extractor.DeleteSet(Path.Combine(dir, "G.part01.rar"));
+        Assert.Equal(
+            ["B.part001.rar", "B.part002.rar", "single.rar", "x.txt"],
+            Directory.GetFiles(dir).Select(Path.GetFileName).Order()
+        );
+    }
+
+    /// <summary>
+    /// A stand-in unrar that prints progress the way the real one does: backspaces, no newlines.
+    /// </summary>
+    private static string FakeUnrar(string body) =>
+        TestEnv.Script(Path.Combine(TestEnv.NewDir(), "unrar"), body);
+
+    [Fact]
+    public async Task ProgressWithoutNewlinesStillReachesTheCallback()
+    {
+        var tool = FakeUnrar(@"printf ' 12%%\b\b\b\b 50%%\b\b\b\b100%%'");
+        var seen = new List<int>();
+
+        await Extractor.ExtractAsync(tool, "game.part01.rar", TestEnv.NewDir(), seen.Add, default);
+
+        Assert.Equal([12, 50, 100], seen);
+    }
+
+    [Fact]
+    public async Task AFailedUnzipIsReportedNotSwallowed()
+    {
+        var tool = FakeUnrar("echo 'CRC failed' >&2; exit 3");
+        var e = await Assert.ThrowsAsync<IOException>(() =>
+            Extractor.ExtractAsync(tool, "game.part01.rar", TestEnv.NewDir(), null, default)
+        );
+        Assert.Contains("code 3", e.Message, StringComparison.Ordinal);
+    }
+}

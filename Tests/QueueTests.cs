@@ -1,0 +1,90 @@
+using GymLocker.Core;
+
+namespace GymLocker.Tests;
+
+/// <summary>
+/// The download list must survive a restart: finished files stay finished, unfinished ones come back
+/// stopped (resumable), and a damaged file never crashes the app. Uses TestEnv's throwaway config dir.
+/// </summary>
+[Collection("queue file")] // one queue.json for the whole run: these must not overlap
+public class QueueTests
+{
+    private static QueueStore.BatchRecord Game(
+        string name,
+        params (string Id, bool Done)[] files
+    ) =>
+        new(
+            name,
+            Path.Combine(TestEnv.Root, name),
+            AutoExtract: true,
+            DeleteAfter: false,
+            Settled: false,
+            ExtractStatus: null,
+            files
+                .Select(f => new QueueStore.JobRecord(
+                    $"https://fuckingfast.co/{f.Id}",
+                    $"{f.Id}.rar",
+                    f.Done,
+                    500
+                ))
+                .ToList()
+        );
+
+    /// <summary>
+    /// Starts a scheduler on the saved list and returns its first snapshot.
+    /// </summary>
+    private static async Task<(Scheduler Scheduler, Snapshot First)> StartAsync()
+    {
+        var first = new TaskCompletionSource<Snapshot>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var scheduler = new Scheduler(new Settings());
+        scheduler.Changed += s => first.TrySetResult(s);
+        return (scheduler, await first.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public async Task RestartKeepsFinishedFilesAndStopsTheRest()
+    {
+        QueueStore.Save([Game("Hades", ("a", true), ("b", false)), Game("Elden", ("c", false))]);
+
+        var (scheduler, snap) = await StartAsync();
+        await scheduler.DisposeAsync();
+
+        Assert.Equal(2, scheduler.RestoredUnfinished);
+        Assert.Equal(
+            [
+                ("a.rar", JobState.Done),
+                ("b.rar", JobState.Cancelled),
+                ("c.rar", JobState.Cancelled),
+            ],
+            snap.Jobs.Select(j => (j.FileName, j.State)).OrderBy(x => x.FileName)
+        );
+        Assert.Equal(2, snap.Jobs.Select(j => j.Batch).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task ShuttingDownWritesTheSameListBack()
+    {
+        var saved = new List<QueueStore.BatchRecord> { Game("Hades", ("a", true), ("b", false)) };
+        QueueStore.Save(saved);
+
+        var (scheduler, _) = await StartAsync();
+        await scheduler.DisposeAsync();
+
+        var reloaded = QueueStore.Load();
+        Assert.Equal(
+            saved.SelectMany(b => b.Jobs).Select(j => (j.Url, j.FileName, j.Done)),
+            reloaded.SelectMany(b => b.Jobs).Select(j => (j.Url, j.FileName, j.Done))
+        );
+        Assert.Equal(saved[0].Folder, reloaded.Single().Folder);
+    }
+
+    [Fact]
+    public void ADamagedQueueFileStartsEmptyInsteadOfCrashing()
+    {
+        Directory.CreateDirectory(AppInfo.ConfigDir);
+        File.WriteAllText(QueueStore.FilePath, "{ not json");
+        Assert.Empty(QueueStore.Load());
+    }
+}
