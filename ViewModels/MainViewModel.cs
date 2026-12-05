@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymLocker.Core;
+using Microsoft.Playwright;
 
 namespace GymLocker.ViewModels;
 
@@ -135,7 +137,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             FetchNote = $"{r.Links.Count} links found";
             SourceTab = 1;
         }
-        catch (Exception e) when (e is System.Net.Http.HttpRequestException or InvalidOperationException or TaskCanceledException)
+        catch (Exception e) when (e is HttpRequestException or InvalidOperationException or TaskCanceledException)
         {
             FetchNote = "";
             Log.Error("Fetching FitGirl page failed", e);
@@ -192,7 +194,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                     ? "All of those links are already in the list."
                     : $"{r.Skipped} link(s) were already in the list and were skipped.");
         }
-        catch (Exception e) when (e is Aria2Exception or IOException or System.Net.Http.HttpRequestException or Microsoft.Playwright.PlaywrightException)
+        catch (Exception e) when (e is Aria2Exception or IOException or HttpRequestException or PlaywrightException)
         {
             Log.Error("Starting the download engine failed", e);
             await _ui.ErrorReportAsync("starting the downloads",
@@ -260,7 +262,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 "That is what your line can do to a fast server. If fuckingfast downloads are much slower, " +
                 "the host is the bottleneck, and swapping slow files helps. If they match, your line is already maxed.");
         }
-        catch (Exception e) when (e is Aria2Exception or IOException or System.Net.Http.HttpRequestException)
+        catch (Exception e) when (e is Aria2Exception or IOException or HttpRequestException)
         {
             await _ui.InfoAsync("Connection test failed", e.Message);
         }

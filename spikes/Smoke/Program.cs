@@ -1,4 +1,4 @@
-﻿// Throwaway smoke run: scrape a FitGirl page, queue the first N parts, watch them download for a while, cancel.
+// Throwaway smoke run: scrape a FitGirl page, queue the first N parts, watch them download for a while, cancel.
 // Usage: dotnet run -- [fitgirl-page] [files] [seconds]
 using GymLocker.Core;
 

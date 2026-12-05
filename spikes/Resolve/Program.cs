@@ -1,4 +1,4 @@
-﻿// Throwaway spike: can Playwright .NET drive Camoufox through the fuckingfast flow?
+// Throwaway spike: can Playwright .NET drive Camoufox through the fuckingfast flow?
 // Usage: dotnet run -- <camoufox-bin> <url> [launch-options.json]
 // Without the json: bare Camoufox. With it: Python camoufox's launch_options().
 using System.Diagnostics;

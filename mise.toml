@@ -1,5 +1,6 @@
 [tools]
 dotnet = "11"
+"dotnet:csharp-ls" = "latest"
 
 [bootstrap.packages]
 "dnf:libICE" = "latest"
