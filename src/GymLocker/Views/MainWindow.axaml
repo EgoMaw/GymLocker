@@ -31,10 +31,8 @@
                 ToolTip.Tip="Queues this game. You can add more games while others download." />
         <ScrollViewer>
           <StackPanel Spacing="20" Margin="20,20,20,0">
-            <TextBlock Text="New download" FontSize="20" FontWeight="SemiBold" />
-
             <StackPanel Spacing="8">
-              <TextBlock Classes="section" Text="Source" />
+              <TextBlock Classes="section" Text="Source" FontSize="18" />
               <TabControl SelectedIndex="{Binding SourceTab}" Padding="0">
                 <TabItem Header="FitGirl page" FontSize="13"
                          ToolTip.Tip="{Binding AppName, StringFormat='Paste a FitGirl game page and {0} copies every download link for you.'}">
@@ -59,7 +57,7 @@
             </StackPanel>
 
             <StackPanel Spacing="8">
-              <TextBlock Classes="section" Text="Save to" />
+              <TextBlock Classes="section" Text="Save to" FontSize="18" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                 <TextBox Text="{Binding Destination}" />
                 <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseCommand}" />
