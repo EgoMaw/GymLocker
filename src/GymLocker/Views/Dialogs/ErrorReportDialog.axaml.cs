@@ -10,7 +10,11 @@ namespace GymLocker.Views.Dialogs;
 /// </summary>
 public partial class ErrorReportDialog : Window
 {
-    public ErrorReportDialog() => InitializeComponent();
+    public ErrorReportDialog()
+    {
+        InitializeComponent();
+        Title = $"{AppInfo.Name} — something went wrong";
+    }
 
     public ErrorReportDialog(string doing, string message, string details)
         : this()

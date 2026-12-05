@@ -64,7 +64,7 @@ public sealed class DialogService(Window owner) : IUi
                 {
                     NoticeKind.Success => "Done",
                     NoticeKind.Error => "Problem",
-                    _ => "GymLocker",
+                    _ => AppInfo.Name,
                 },
                 message,
                 kind switch

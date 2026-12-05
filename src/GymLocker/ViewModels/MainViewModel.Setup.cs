@@ -70,7 +70,10 @@ public partial class MainViewModel
     public partial string DiskText { get; set; } = "Checking…";
 
     public static string UnzipInstallCommand =>
-        "sudo dnf install unrar    # or: sudo apt install unrar";
+        "sudo apt install unrar    # or: https://www.win-rar.com";
+#pragma warning disable CA1822 // instance on purpose: compiled XAML bindings read it from the DataContext
+    public string AppName => AppInfo.Name;
+#pragma warning restore CA1822
 
     /// <summary>
     /// Re-reads every row. Cheap except the browser's <c>--version</c> fallback.
@@ -81,6 +84,10 @@ public partial class MainViewModel
         CheckAria2();
         CheckUnzip();
         CheckDisk();
+        Log.Info(
+            $"Readiness: browser {_browser.State}, aria2 {Aria2.FindBinary() ?? "missing"}, "
+                + $"unzip {Extractor.FindTool() ?? "missing"}, disk \"{DiskText}\""
+        );
     }
 
     private void ApplyBrowser(BrowserCheck check)
@@ -94,7 +101,7 @@ public partial class MainViewModel
         };
         BrowserText =
             check.Usable && Settings.BrowserPath is not null
-                ? $"{check.Message} Using yours at {check.Executable}."
+                ? $"{check.Message} Using selected CamouBrowser at {check.Executable}."
                 : check.Message;
         if (_scheduler is not null)
             _scheduler.BrowserExecutable = check.Usable ? check.Executable : null;
@@ -106,8 +113,8 @@ public partial class MainViewModel
         var found = Aria2.FindBinary();
         Aria2Row = found is null ? RowState.Warn : RowState.Ok;
         Aria2Text = found is null
-            ? "Not installed. Setup grabs it for you (8 MB)."
-            : "Installed, ready.";
+            ? $"Not installed. {AppInfo.Name} will automatically download it."
+            : "Installed and ready.";
         UpdateReady();
     }
 
@@ -117,7 +124,7 @@ public partial class MainViewModel
         UnzipMissing = tool is null;
         UnzipRow = tool is null ? RowState.Warn : RowState.Ok;
         UnzipText = tool is null
-            ? "Nothing to unzip with, so games stay as .rar files. Install unrar, then click Recheck:"
+            ? "No unrar tool found, optionally install unrar/WinRAR, then click Recheck:"
             : $"Ready, using {Path.GetFileName(tool)}.";
     }
 
@@ -193,7 +200,11 @@ public partial class MainViewModel
         SetupProgressKnown = false;
         SetupProgressText = "Starting…";
         BrowserRow = RowState.Busy;
-        BrowserText = "Downloading Camoufox. You can add games while you wait.";
+        BrowserText = "Downloading CamouBrowser. You can add games while you wait.";
+        Log.Info(
+            "Setup started: downloading CamouBrowser"
+                + (Aria2.FindBinary() is null ? " and aria2" : "")
+        );
         UpdateReady();
 
         var started = DateTime.UtcNow;
@@ -214,10 +225,14 @@ public partial class MainViewModel
         {
             await BrowserSetup.InstallAsync(progress, ct);
             SetupProgressText = "";
+            Log.Info(
+                $"Setup: CamouBrowser downloaded in {(DateTime.UtcNow - started).TotalSeconds:0} s"
+            );
         }
         catch (OperationCanceledException)
         {
             SetupProgressText = "Download cancelled.";
+            Log.Info("Setup cancelled by the user");
         }
         catch (Exception e) when (e is IOException or HttpRequestException or InvalidDataException)
         {
@@ -240,11 +255,13 @@ public partial class MainViewModel
         Aria2Text = "Downloading…";
         try
         {
-            await Aria2.EnsureBinaryAsync(ct);
+            var path = await Aria2.EnsureBinaryAsync(ct);
+            Log.Info($"Setup: aria2c ready at {path}");
             CheckAria2();
         }
         catch (OperationCanceledException)
         {
+            Log.Info("Setup: aria2c download cancelled");
             CheckAria2();
         }
         catch (Exception e) when (e is IOException or HttpRequestException or Aria2Exception)
@@ -269,10 +286,12 @@ public partial class MainViewModel
             return;
         if (await _ui.PickFileAsync("Choose camoufox-bin", Settings.BrowserPath) is not { } picked)
             return;
+        Log.Info($"User picked browser: {picked}");
         var check = await BrowserSetup.CheckAsync(picked, CancellationToken.None);
         if (check.State == BrowserState.Missing)
         {
-            await _ui.InfoAsync("That won't work", check.Message);
+            Log.Warn($"Picked browser rejected: {check.Message}");
+            await _ui.InfoAsync("Bad Browser used", check.Message);
             return;
         }
         Settings.BrowserPath = check.Executable;
@@ -302,10 +321,11 @@ public partial class MainViewModel
             await running;
         if (_browser.Usable)
             return true;
+        Log.Warn("Add blocked: no usable CamouBrowser");
         WelcomeOpen = true;
         await _ui.InfoAsync(
             "One more step",
-            "GymLocker needs Camoufox to fetch download links. Download it on the right, or pick one you already have."
+            $"{AppInfo.Name} needs CamouBrowser to fetch download links. Download it on the right, or pick one you already have."
         );
         return false;
     }

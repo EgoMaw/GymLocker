@@ -2,6 +2,9 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
+    <!-- The app's display name. Shown in the UI and used for the config/data folders, so renaming
+         it starts with fresh settings. Read at runtime as AppInfo.Name. -->
+    <Product>GymLocker</Product>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>

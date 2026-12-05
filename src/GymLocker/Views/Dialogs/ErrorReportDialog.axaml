@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="GymLocker.Views.Dialogs.ErrorReportDialog"
-        Title="GymLocker — something went wrong"
+        Title="Something went wrong"
         Width="640" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
   <DockPanel Margin="22">

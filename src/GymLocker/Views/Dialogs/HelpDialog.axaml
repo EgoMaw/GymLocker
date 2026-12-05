@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="GymLocker.Views.Dialogs.HelpDialog"
-        Title="GymLocker — help"
+        Title="Help"
         Width="560" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
   <DockPanel Margin="22">
@@ -16,13 +16,13 @@
           <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
       </StackPanel.Styles>
-      <TextBlock Text="GymLocker" FontSize="17" FontWeight="SemiBold" />
+      <TextBlock x:Name="AppNameText" FontSize="17" FontWeight="SemiBold" />
       <TextBlock x:Name="VersionText" Opacity="0.6" />
       <TextBlock Text="1.  Paste a FitGirl game page and click Fetch links (or paste fuckingfast.co links in the Links tab)." />
-      <TextBlock Text="2.  Choose where to save it. GymLocker makes a folder named after the game there." />
+      <TextBlock x:Name="FolderStep" />
       <TextBlock Text="3.  Click Add to downloads. You can add more games while others download." />
       <TextBlock Text="When a game finishes, it is unzipped and ready to install. Hover any setting for a short explanation." />
-      <TextBlock Text="The first launch downloads a hidden browser once (about 1.3 GB). That is normal." />
+      <TextBlock Text="The first launch asks to download CamouBrowser once (about 1.3 GB). That is normal." />
       <TextBlock Text="Not affiliated with FitGirl or fuckingfast.co. Use at your own discretion." Opacity="0.6" />
     </StackPanel>
   </DockPanel>

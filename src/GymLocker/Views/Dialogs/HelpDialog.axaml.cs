@@ -9,7 +9,11 @@ public partial class HelpDialog : Window
     public HelpDialog()
     {
         InitializeComponent();
+        Title = $"{AppInfo.Name} — help";
+        AppNameText.Text = AppInfo.Name;
         VersionText.Text = $"Version {AppInfo.Version}";
+        FolderStep.Text =
+            $"2.  Choose where to save it. {AppInfo.Name} makes a folder named after the game there.";
     }
 
     private async void OnLogs(object? sender, RoutedEventArgs e) =>

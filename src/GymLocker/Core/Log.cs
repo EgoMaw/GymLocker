@@ -14,7 +14,7 @@ public static class Log
     public static string FilePath => Path.Combine(AppInfo.LogDir, "gymlocker.log");
 
     public static string Environment =>
-        $"GymLocker {AppInfo.Version} | {RuntimeInformation.OSDescription} | .NET {System.Environment.Version}";
+        $"{AppInfo.Name} {AppInfo.Version} | {RuntimeInformation.OSDescription} | .NET {System.Environment.Version}";
 
     public static void Info(string msg) => Write("INFO", msg);
 
@@ -25,7 +25,7 @@ public static class Log
 
     private static void Write(string level, string msg)
     {
-        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {level,-5}  {msg}";
+        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {level, -5}  {msg}";
 #if DEBUG
         Console.Error.WriteLine(line);
 #endif

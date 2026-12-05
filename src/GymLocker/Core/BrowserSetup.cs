@@ -57,34 +57,48 @@ public static class BrowserSetup
             return new(BrowserState.Missing, null, null, "Not installed yet.");
 
         if (!File.Exists(exe))
-            return new(BrowserState.Missing, exe, null, $"Can't find it anymore. It was at {exe}.");
+            return Logged(new(BrowserState.Missing, exe, null, $"Browser not found at {exe}."));
         if (
             !OperatingSystem.IsWindows()
             && !File.GetUnixFileMode(exe).HasFlag(UnixFileMode.UserExecute)
         )
-            return new(
-                BrowserState.Missing,
-                exe,
-                null,
-                $"{Path.GetFileName(exe)} can't be run. Check its permissions."
+            return Logged(
+                new(BrowserState.Missing, exe, null, $"{Path.GetFileName(exe)} is not executable.")
             );
 
-        var version = ReadVersionFile(exe) ?? await ReadVersionCliAsync(exe, ct);
+        var version = ReadVersionFile(exe);
         if (version is null)
-            return new(
-                BrowserState.Missing,
-                exe,
-                null,
-                $"{Path.GetFileName(exe)} doesn't look like Camoufox."
+        {
+            Log.Info($"No version.json next to {exe}, asking the binary");
+            version = await ReadVersionCliAsync(exe, ct);
+        }
+        if (version is null)
+            return Logged(
+                new(
+                    BrowserState.Missing,
+                    exe,
+                    null,
+                    $"{Path.GetFileName(exe)} doesn't look like CamouBrowser."
+                )
             );
-        return version == Version
-            ? new(BrowserState.Ready, exe, version, $"Camoufox {version}, ready.")
-            : new(
-                BrowserState.Untested,
-                exe,
-                version,
-                $"Camoufox {version} should work, but GymLocker is tested with {Version}. If links fail, download the tested one."
-            );
+        return Logged(
+            version == Version
+                ? new(BrowserState.Ready, exe, version, $"CamouBrowser {version}, found.")
+                : new(
+                    BrowserState.Untested,
+                    exe,
+                    version,
+                    $"CamouBrowser {version} may work, but {AppInfo.Name} is tested with {Version}. If links fail, download the tested one."
+                )
+        );
+    }
+
+    private static BrowserCheck Logged(BrowserCheck check)
+    {
+        Log.Info(
+            $"Browser check: {check.State} {check.Version ?? "-"} at {check.Executable ?? "-"}"
+        );
+        return check;
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -5,6 +6,12 @@ namespace GymLocker.Core;
 
 public static class AppInfo
 {
+    /// <summary>
+    /// Display name, from <c>&lt;Product&gt;</c> in GymLocker.csproj. Declared first: the folders below use it.
+    /// </summary>
+    public static string Name { get; } =
+        typeof(AppInfo).Assembly.GetCustomAttribute<AssemblyProductAttribute>()!.Product;
+
     public const string Version = "0.1.0";
     public const string RepoUrl = "https://github.com/EgoMaw/GymLocker";
     public const string IssuesUrl = RepoUrl + "/issues/new";
@@ -12,15 +19,12 @@ public static class AppInfo
     // .NET maps these per OS: Linux $XDG_CONFIG_HOME / $XDG_DATA_HOME (or ~/.config, ~/.local/share),
     // Windows %APPDATA% / %LOCALAPPDATA%, macOS ~/Library/Application Support.
     public static string ConfigDir { get; } =
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "GymLocker"
-        );
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
 
     public static string DataDir { get; } =
         Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "GymLocker"
+            Name
         );
 
     public static string LogDir => Path.Combine(ConfigDir, "logs");

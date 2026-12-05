@@ -77,6 +77,7 @@ csharpier format .                                          # or: hk fix --all
 
 ## Important Files
 
+- `src/GymLocker/GymLocker.csproj` `<Product>`: the app's display name (still being decided). Code reads it as `AppInfo.Name`, XAML as `{Binding AppName}`; it also names the config/data folders. Never hard-code the name in user-facing text. In the UI the browser is called **CamouBrowser** and the resolver workers are **link resolvers**.
 - `src/GymLocker/App.axaml.cs`: composition root. It wires `MainWindow`, `DialogService`, `MainViewModel` and `Settings.Load()`.
 - `src/GymLocker/Core/BrowserSetup.cs`: Camoufox pin (version, URL, SHA-256) and `CheckAsync`. The browser is either the user's `browser_path` from `config.json` (used exactly as given) or our own install. Nothing else is searched. The version comes from `version.json` next to the binary, falling back to `camoufox-bin --version`. Any version other than the pin is `Untested`: usable, but flagged.
 - `src/GymLocker/ViewModels/MainViewModel.Setup.cs`: first-launch readiness (browser, aria2, unzip tool, disk space) and the background setup download. Nothing downloads until the user clicks Download; Add waits for a running setup.

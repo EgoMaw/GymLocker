@@ -48,7 +48,7 @@ public static class SysInfo
             ? (workers, null)
             : (
                 affordable,
-                $"Using {affordable} link preparer(s) instead of {workers}: only {avail / 1024} GB of memory is free right now. Close some apps for more speed."
+                $"Using {affordable} link resolver(s) instead of {workers}: only {avail / 1024} GB of memory is free right now. Close some apps for more speed."
             );
     }
 }

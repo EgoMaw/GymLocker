@@ -78,6 +78,7 @@ public sealed class Resolver(IPlaywright playwright, string executable) : IAsync
     {
         var browser = await BrowserAsync();
         _uses++;
+        var started = Stopwatch.StartNew();
         // A fresh context per page, like Python's new_page: no cookies carry over between files.
         await using var context = await browser.NewContextAsync();
         var page = await context.NewPageAsync();
@@ -133,7 +134,11 @@ public sealed class Resolver(IPlaywright playwright, string executable) : IAsync
         }
         if (signed is null)
             throw new ResolveException("no hx-redirect header captured after 20s");
-        return (new Uri(new Uri(url), signed).AbsoluteUri, Links.PickFileName(url, title));
+        var name = Links.PickFileName(url, title);
+        Log.Info(
+            $"Resolved {Links.FileId(url)} ({name}) in {started.ElapsedMilliseconds} ms, browser use {_uses}/{RecycleAfter}"
+        );
+        return (new Uri(new Uri(url), signed).AbsoluteUri, name);
     }
 
     private async Task CloseBrowserAsync()

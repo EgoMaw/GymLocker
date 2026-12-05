@@ -189,12 +189,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
         FetchNote = "Fetching…";
+        Log.Info($"Fetching links from {url}");
         try
         {
             var r = await Scraper.FetchAsync(url, CancellationToken.None);
             LinksText = string.Join('\n', r.Links);
             Subfolder = Links.GameTitleFromLinks(r.Links) ?? r.Title ?? "";
             FetchNote = $"{r.Links.Count} links found";
+            Log.Info($"Fetched {r.Links.Count} links, title \"{r.Title}\"");
             SourceTab = 1;
         }
         catch (Exception e)
@@ -204,7 +206,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             Log.Error("Fetching FitGirl page failed", e);
             await _ui.ErrorReportAsync(
                 "fetching links from a FitGirl page",
-                $"GymLocker couldn't get the download links from that page. {e.Message}\n\n"
+                $"{AppInfo.Name} couldn't get the download links from that page. {e.Message}\n\n"
                     + "Make sure the address is a FitGirl game page (not the homepage or an 'upcoming' post) and that you are online.",
                 e.ToString()
             );
@@ -262,6 +264,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 urls,
                 new Batch(Path.GetFileName(folder), folder, AutoExtract, DeleteAfter)
             );
+            Log.Info(
+                $"Added {Path.GetFileName(folder)}: {r.Queued} new, {r.Requeued} re-queued, {r.Skipped} already listed, {skipped} bad line(s)"
+            );
             if (r.Skipped > 0)
                 _ui.Toast(
                     NoticeKind.Info,
@@ -276,7 +281,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             Log.Error("Starting the download engine failed", e);
             await _ui.ErrorReportAsync(
                 "starting the downloads",
-                "GymLocker couldn't start its download engine (aria2c or the hidden browser). Install aria2 from your package manager, or check the log.",
+                $"{AppInfo.Name} couldn't start its download engine (aria2c or CamouBrowser). Install aria2 from your package manager, or check the log.",
                 e.ToString()
             );
             return;
@@ -296,6 +301,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         if (_scheduler is null)
             return;
+        Log.Info(Paused ? "User resumed all" : "User paused all");
         if (Paused)
             await _scheduler.ResumeAllAsync();
         else
@@ -313,7 +319,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 "Partial files are kept, so adding the same links again resumes where they stopped."
             )
         )
+        {
+            Log.Info("User cancelled all downloads");
             await _scheduler.CancelAllAsync();
+        }
     }
 
     [RelayCommand]
@@ -336,7 +345,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         if (_scheduler is null)
             return;
-        foreach (var j in AllJobs.Where(j => j.CanRetry && j.Batch == game.Batch).ToList())
+        var failed = AllJobs.Where(j => j.CanRetry && j.Batch == game.Batch).ToList();
+        Log.Info($"User retried {failed.Count} file(s) in {game.Name}");
+        foreach (var j in failed)
             await _scheduler.RetryAsync(j.Id);
     }
 
@@ -356,6 +367,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 new Progress<long>(bps => SpeedTestLabel = $"Testing… {Format.Speed(bps)}"),
                 CancellationToken.None
             );
+            Log.Info($"Speed test: peak {Format.Speed(peak)}, average {Format.Speed(avg)}");
             await _ui.InfoAsync(
                 "Connection test",
                 $"Peak {Format.Speed(peak)}, average {Format.Speed(avg)} from Cloudflare.\n\n"
@@ -365,6 +377,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
         catch (Exception e) when (e is Aria2Exception or IOException or HttpRequestException)
         {
+            Log.Warn($"Speed test failed: {e.Message}");
             await _ui.InfoAsync("Connection test failed", e.Message);
         }
         finally
