@@ -38,12 +38,22 @@ public static class AppInfo
 
     // .NET maps these per OS: Linux $XDG_CONFIG_HOME / $XDG_DATA_HOME (or ~/.config, ~/.local/share),
     // Windows %APPDATA% / %LOCALAPPDATA%, macOS ~/Library/Application Support.
+    // Create: without it a missing base folder comes back as "", and our paths turn relative.
     public static string ConfigDir { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
+        Path.Combine(
+            Environment.GetFolderPath(
+                Environment.SpecialFolder.ApplicationData,
+                Environment.SpecialFolderOption.Create
+            ),
+            Name
+        );
 
     public static string DataDir { get; } =
         Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Environment.GetFolderPath(
+                Environment.SpecialFolder.LocalApplicationData,
+                Environment.SpecialFolderOption.Create
+            ),
             Name
         );
 

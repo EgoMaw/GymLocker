@@ -17,8 +17,6 @@ public partial class HelpDialog : Window
         Title = $"{AppInfo.Name} — help";
         AppNameText.Text = AppInfo.Name;
         VersionText.Text = $"Version {AppInfo.FullVersion}";
-        FolderStep.Text =
-            $"2.  Choose where to save it. {AppInfo.Name} makes a folder named after the game there.";
         AddFolderRows(folders);
     }
 
@@ -34,7 +32,7 @@ public partial class HelpDialog : Window
             var name = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
             var shown = new TextBlock
             {
-                Text = path,
+                Text = ShortenHome(path),
                 Opacity = 0.65,
                 FontSize = 12,
                 TextWrapping = TextWrapping.NoWrap,
@@ -66,6 +64,12 @@ public partial class HelpDialog : Window
             FolderRows.Children.Add(shown);
             FolderRows.Children.Add(open);
         }
+    }
+
+    private static string ShortenHome(string path)
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return path.StartsWith(home, StringComparison.Ordinal) ? "~" + path[home.Length..] : path;
     }
 
     private async void OnReport(object? sender, RoutedEventArgs e) =>

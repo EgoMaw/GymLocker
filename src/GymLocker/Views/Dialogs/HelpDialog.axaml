@@ -5,26 +5,44 @@
         Width="560" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
   <DockPanel Margin="22">
-    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,16,0,0">
-      <Button Content="Report a problem" Click="OnReport" />
-      <Button Content="Close" MinWidth="90" HorizontalContentAlignment="Center" Classes="accent" Click="OnClose" />
+    <StackPanel DockPanel.Dock="Bottom" Spacing="12" Margin="0,18,0,0">
+      <TextBlock Classes="caption" TextWrapping="Wrap"
+                 Text="Not affiliated with FitGirl or fuckingfast.co. You're responsible for what you download." />
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button Content="Report a problem" Click="OnReport" />
+        <Button Content="Close" MinWidth="90" HorizontalContentAlignment="Center" Classes="accent" Click="OnClose" />
+      </StackPanel>
     </StackPanel>
-    <StackPanel Spacing="10">
+    <StackPanel Spacing="16">
       <StackPanel.Styles>
         <Style Selector="TextBlock">
           <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
       </StackPanel.Styles>
-      <TextBlock x:Name="AppNameText" FontSize="17" FontWeight="SemiBold" />
-      <TextBlock x:Name="VersionText" Opacity="0.6" />
-      <TextBlock Text="1.  Paste a FitGirl game page and click Fetch links (or paste fuckingfast.co links in the Links tab)." />
-      <TextBlock x:Name="FolderStep" />
-      <TextBlock Text="3.  Click Add to downloads. You can add more games while others download." />
-      <TextBlock Text="When a game finishes, it is unzipped and ready to install. Hover any setting for a short explanation." />
-      <TextBlock Text="The first launch asks to download CamouBrowser once (about 1.3 GB). That is normal." />
-      <TextBlock Text="Not affiliated with FitGirl or fuckingfast.co. Use at your own discretion." Opacity="0.6" />
-      <TextBlock Text="Folders" FontWeight="SemiBold" Margin="0,8,0,0" />
-      <Grid x:Name="FolderRows" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" RowSpacing="6" />
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock x:Name="AppNameText" FontSize="18" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="1" x:Name="VersionText" Classes="caption" VerticalAlignment="Center" />
+      </Grid>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="section" Text="How to use" />
+        <TextBlock Text="1.  Source: paste a FitGirl game page and click Fetch links, or paste fuckingfast.co links in the Links tab." />
+        <TextBlock Text="2.  Save to: pick a folder. Each game gets its own subfolder." />
+        <TextBlock Text="3.  Click Add to downloads. You can queue more games while one is downloading." />
+      </StackPanel>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="section" Text="Good to know" />
+        <TextBlock Text="•  Closing keeps your progress. Reopen and click Resume / retry on the game." />
+        <TextBlock Text="•  Slow parts switch to a faster server on their own." />
+        <TextBlock Text="•  With Unzip on, finished games are extracted and ready to install." />
+        <TextBlock Text="•  Hover any setting for a short explanation." />
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="section" Text="Folders" />
+        <Grid x:Name="FolderRows" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" RowSpacing="6" />
+      </StackPanel>
     </StackPanel>
   </DockPanel>
 </Window>
