@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/spikes/">
+    <Project Path="spikes/Juggler/Juggler.csproj" />
     <Project Path="spikes/Resolve/Resolve.csproj" />
     <Project Path="spikes/Smoke/Smoke.csproj" />
   </Folder>
