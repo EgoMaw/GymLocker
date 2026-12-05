@@ -84,9 +84,9 @@ csharpier format .                                          # or: hk fix --all
 - `src/GymLocker/Core/Aria2.cs`: daemon flags and the JSON-RPC client.
 - `src/GymLocker/Core/Config.cs`: `AppInfo` (paths, version, shared HTTP client) and `Settings`.
 - **Runtime files:**
-  - `~/.config/GymLocker/config.json`
+  - `~/.config/GymLocker/{config.json,queue.json}`
   - `~/.config/GymLocker/logs/{gymlocker,aria2}.log`
-  - `~/.local/share/GymLocker/{queue.json,camoufox/,aria2c}`
+  - `~/.local/share/GymLocker/{camoufox/,aria2c}`
 
 ## Runtime/Tooling Preferences
 

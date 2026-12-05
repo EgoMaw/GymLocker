@@ -21,7 +21,7 @@ internal static class QueueStore
         List<JobRecord> Jobs
     );
 
-    public static string FilePath => Path.Combine(AppInfo.DataDir, "queue.json");
+    public static string FilePath => Path.Combine(AppInfo.ConfigDir, "queue.json");
 
     public static List<BatchRecord> Load()
     {
@@ -50,7 +50,7 @@ internal static class QueueStore
     {
         try
         {
-            Directory.CreateDirectory(AppInfo.DataDir);
+            Directory.CreateDirectory(AppInfo.ConfigDir);
             var tmp = FilePath + ".tmp";
             File.WriteAllText(
                 tmp,
