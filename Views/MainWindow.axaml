@@ -49,13 +49,18 @@
                 <TabItem Header="FitGirl page" FontSize="13"
                          ToolTip.Tip="Paste a FitGirl game page and GymLocker copies every download link for you.">
                   <StackPanel Spacing="6" Margin="0,8,0,0">
-                    <TextBox Text="{Binding FitGirlUrl}" Watermark="Paste a FitGirl game page address" />
+                    <TextBox Text="{Binding FitGirlUrl}" PlaceholderText="Paste a FitGirl game page address" />
                     <Button Content="Fetch links" Command="{Binding FetchCommand}" />
                   </StackPanel>
                 </TabItem>
                 <TabItem Header="Links" FontSize="13" ToolTip.Tip="fuckingfast.co links, one per line.">
-                  <TextBox Text="{Binding LinksText}" AcceptsReturn="True" Height="150" FontSize="11"
-                           Margin="0,8,0,0" Watermark="https://fuckingfast.co/…" />
+                  <!-- One link per line, never wrapped: scroll sideways instead of cutting names mid-line. -->
+                  <TextBox Text="{Binding LinksText}" AcceptsReturn="True" Height="220" Margin="0,8,0,0"
+                           FontFamily="monospace" FontSize="11" LineHeight="18" Padding="10,8"
+                           TextWrapping="NoWrap"
+                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                           ScrollViewer.VerticalScrollBarVisibility="Auto"
+                           PlaceholderText="https://fuckingfast.co/…" />
                 </TabItem>
               </TabControl>
               <TextBlock Classes="caption" Text="{Binding FetchNote}" />
@@ -67,7 +72,7 @@
                 <TextBox Text="{Binding Destination}" />
                 <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseCommand}" />
               </Grid>
-              <TextBox Text="{Binding Subfolder}" Watermark="Game folder (named after the game)"
+              <TextBox Text="{Binding Subfolder}" PlaceholderText="Game folder (named after the game)"
                        ToolTip.Tip="The folder made inside the place above. Adding the same game again reuses it, so downloads resume." />
               <CheckBox Content="Unzip when finished" IsChecked="{Binding AutoExtract}"
                         ToolTip.Tip="Unpacks the .rar files when every part is in, leaving a ready-to-install folder." />
