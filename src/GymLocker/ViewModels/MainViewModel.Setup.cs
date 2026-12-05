@@ -69,8 +69,8 @@ public partial class MainViewModel
     [ObservableProperty]
     public partial string DiskText { get; set; } = "Checking…";
 
-    public string UnzipInstallCommand => "sudo dnf install unrar    # or: sudo apt install unrar";
-    public string TestedBrowserVersion => BrowserSetup.Version;
+    public static string UnzipInstallCommand =>
+        "sudo dnf install unrar    # or: sudo apt install unrar";
 
     /// <summary>
     /// Re-reads every row. Cheap except the browser's <c>--version</c> fallback.
@@ -92,10 +92,10 @@ public partial class MainViewModel
             BrowserState.Untested => RowState.Warn,
             _ => RowState.Bad,
         };
-        var source = Settings.BrowserPath is null
-            ? "downloaded by GymLocker"
-            : $"yours, at {check.Executable}";
-        BrowserText = check.Usable ? $"{check.Message} ({source})" : check.Message;
+        BrowserText =
+            check.Usable && Settings.BrowserPath is not null
+                ? $"{check.Message} Using yours at {check.Executable}."
+                : check.Message;
         if (_scheduler is not null)
             _scheduler.BrowserExecutable = check.Usable ? check.Executable : null;
         UpdateReady();
@@ -106,8 +106,8 @@ public partial class MainViewModel
         var found = Aria2.FindBinary();
         Aria2Row = found is null ? RowState.Warn : RowState.Ok;
         Aria2Text = found is null
-            ? "Not found. GymLocker downloads it (8 MB) during setup."
-            : $"Found: {found}";
+            ? "Not installed. Setup grabs it for you (8 MB)."
+            : "Installed, ready.";
         UpdateReady();
     }
 
@@ -117,8 +117,8 @@ public partial class MainViewModel
         UnzipMissing = tool is null;
         UnzipRow = tool is null ? RowState.Warn : RowState.Ok;
         UnzipText = tool is null
-            ? "No unrar, 7z or bsdtar found, so auto-unzip is off. Install one and click Recheck:"
-            : $"Found: {tool}";
+            ? "Nothing to unzip with, so games stay as .rar files. Install unrar, then click Recheck:"
+            : $"Ready, using {Path.GetFileName(tool)}.";
     }
 
     private void CheckDisk()
@@ -127,14 +127,14 @@ public partial class MainViewModel
         if (free is not { } bytes)
         {
             DiskRow = RowState.Warn;
-            DiskText = "Couldn't read free space for the Save to folder.";
+            DiskText = "Couldn't check free space. Pick a Save to folder on the left.";
             return;
         }
         DiskRow = bytes < LowDiskBytes ? RowState.Warn : RowState.Ok;
         DiskText =
             bytes < LowDiskBytes
-                ? $"Only {Format.Bytes(bytes)} free in the Save to folder. Big repacks plus unzipping can need 100 GB+."
-                : $"{Format.Bytes(bytes)} free in the Save to folder.";
+                ? $"Only {Format.Bytes(bytes)} free. Big games need 100 GB or more while unzipping."
+                : $"{Format.Bytes(bytes)} free.";
     }
 
     /// <summary>
@@ -193,7 +193,7 @@ public partial class MainViewModel
         SetupProgressKnown = false;
         SetupProgressText = "Starting…";
         BrowserRow = RowState.Busy;
-        BrowserText = $"Downloading Camoufox {BrowserSetup.Version}…";
+        BrowserText = "Downloading Camoufox. You can add games while you wait.";
         UpdateReady();
 
         var started = DateTime.UtcNow;
@@ -217,12 +217,13 @@ public partial class MainViewModel
         }
         catch (OperationCanceledException)
         {
-            SetupProgressText = "Cancelled. Click Download to try again.";
+            SetupProgressText = "Download cancelled.";
         }
         catch (Exception e) when (e is IOException or HttpRequestException or InvalidDataException)
         {
             Log.Error("Browser download failed", e);
-            SetupProgressText = $"Download failed: {e.Message}";
+            SetupProgressText =
+                $"Download failed: {e.Message} Check your connection and try again.";
         }
         await aria2;
         SetupRunning = false;
@@ -236,7 +237,7 @@ public partial class MainViewModel
     private async Task FetchAria2Async(CancellationToken ct)
     {
         Aria2Row = RowState.Busy;
-        Aria2Text = "Downloading aria2c…";
+        Aria2Text = "Downloading…";
         try
         {
             await Aria2.EnsureBinaryAsync(ct);
@@ -250,7 +251,8 @@ public partial class MainViewModel
         {
             Log.Error("aria2c download failed", e);
             Aria2Row = RowState.Bad;
-            Aria2Text = $"Download failed: {e.Message}. Install aria2 from your package manager.";
+            Aria2Text =
+                $"Couldn't download it ({e.Message}). Install aria2 from your package manager instead.";
         }
     }
 
@@ -270,7 +272,7 @@ public partial class MainViewModel
         var check = await BrowserSetup.CheckAsync(picked, CancellationToken.None);
         if (check.State == BrowserState.Missing)
         {
-            await _ui.InfoAsync("Can't use that browser", check.Message);
+            await _ui.InfoAsync("That won't work", check.Message);
             return;
         }
         Settings.BrowserPath = check.Executable;
@@ -302,8 +304,8 @@ public partial class MainViewModel
             return true;
         WelcomeOpen = true;
         await _ui.InfoAsync(
-            "Set up the hidden browser first",
-            "GymLocker needs its hidden browser to get download links. Click Download, or Use my own… if you already have Camoufox."
+            "One more step",
+            "GymLocker needs Camoufox to fetch download links. Download it on the right, or pick one you already have."
         );
         return false;
     }
@@ -320,7 +322,7 @@ public partial class MainViewModel
         WelcomeOpen = false;
         _ui.Toast(
             NoticeKind.Info,
-            "Downloads resume after a restart, and slow files are moved to a faster server automatically."
+            "Good to know: closing the app doesn't lose progress, and slow files switch to a faster server on their own."
         );
     }
 }

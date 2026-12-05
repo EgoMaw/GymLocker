@@ -274,17 +274,17 @@
               <StackPanel Spacing="6">
                 <TextBlock Text="Welcome to GymLocker" FontSize="20" FontWeight="SemiBold" />
                 <TextBlock TextWrapping="Wrap" Opacity="0.8"
-                           Text="Downloads FitGirl repacks from fuckingfast.co: paste a game page on the left, choose where to save it, and click Add. A hidden browser gets each download link, and the files download several at a time." />
+                           Text="Paste a FitGirl game page on the left, pick a folder, and hit Add. GymLocker handles the rest." />
               </StackPanel>
 
-              <TextBlock Classes="section" Text="Before your first game" />
+              <TextBlock Classes="section" Text="Quick setup" />
 
               <!-- Hidden browser -->
               <Grid ColumnDefinitions="28,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
                 <TextBlock Grid.RowSpan="2" FontSize="18" FontWeight="Bold"
                            Text="{Binding BrowserRow, Converter={x:Static v:Converters.RowGlyph}}"
                            Foreground="{Binding BrowserRow, Converter={x:Static v:Converters.RowBrush}}" />
-                <TextBlock Grid.Column="1" Text="Hidden browser" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="Camoufox (gets download links)" FontWeight="SemiBold" />
                 <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BrowserText}" TextWrapping="Wrap"
                            Classes="label" />
                 <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4" IsVisible="{Binding SetupRunning}">
@@ -293,16 +293,12 @@
                   <TextBlock Classes="caption" Text="{Binding SetupProgressText}" />
                 </StackPanel>
                 <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                  <Button Classes="accent" Command="{Binding DownloadBrowserCommand}"
+                  <Button Classes="accent" Content="Download (1.3 GB)" Command="{Binding DownloadBrowserCommand}"
                           IsVisible="{Binding !SetupRunning}"
-                          ToolTip.Tip="Downloads the tested Camoufox build once (about 1.3 GB) into GymLocker's data folder.">
-                    <TextBlock>
-                      <Run Text="Download Camoufox" /><Run Text=" " /><Run Text="{Binding TestedBrowserVersion}" /><Run Text=" (1.3 GB)" />
-                    </TextBlock>
-                  </Button>
-                  <Button Content="Use my own…" Command="{Binding PickBrowserCommand}"
+                          ToolTip.Tip="A one-time download of the version GymLocker is tested with." />
+                  <Button Content="I already have it…" Command="{Binding PickBrowserCommand}"
                           IsVisible="{Binding !SetupRunning}"
-                          ToolTip.Tip="Pick a camoufox-bin you already have. It's used exactly as chosen." />
+                          ToolTip.Tip="Already have Camoufox? Pick its camoufox-bin file." />
                   <Button Content="Cancel" Command="{Binding CancelSetupCommand}"
                           IsVisible="{Binding SetupRunning}" />
                 </StackPanel>
@@ -313,7 +309,7 @@
                 <TextBlock Grid.RowSpan="2" FontSize="18" FontWeight="Bold"
                            Text="{Binding Aria2Row, Converter={x:Static v:Converters.RowGlyph}}"
                            Foreground="{Binding Aria2Row, Converter={x:Static v:Converters.RowBrush}}" />
-                <TextBlock Grid.Column="1" Text="Downloader (aria2)" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="aria2 (downloads the files)" FontWeight="SemiBold" />
                 <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Aria2Text}" TextWrapping="Wrap"
                            Classes="label" />
               </Grid>
@@ -323,7 +319,7 @@
                 <TextBlock Grid.RowSpan="2" FontSize="18" FontWeight="Bold"
                            Text="{Binding UnzipRow, Converter={x:Static v:Converters.RowGlyph}}"
                            Foreground="{Binding UnzipRow, Converter={x:Static v:Converters.RowBrush}}" />
-                <TextBlock Grid.Column="1" Text="Unzip tool" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="Unzipping (unpacks finished games)" FontWeight="SemiBold" />
                 <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding UnzipText}" TextWrapping="Wrap"
                            Classes="label" />
                 <SelectableTextBlock Grid.Row="2" Grid.Column="1" IsVisible="{Binding UnzipMissing}"
@@ -342,8 +338,8 @@
 
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button Content="Recheck" Command="{Binding RecheckCommand}" />
-                <Button Content="Hide" Command="{Binding CloseSetupCommand}" IsVisible="{Binding Ready}"
-                        ToolTip.Tip="Reopen any time with Setup at the bottom." />
+                <Button Content="Done" Command="{Binding CloseSetupCommand}" IsVisible="{Binding Ready}"
+                        ToolTip.Tip="Open it again from Setup at the bottom." />
               </StackPanel>
             </StackPanel>
           </ScrollViewer>

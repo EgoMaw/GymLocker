@@ -57,12 +57,17 @@ public static class BrowserSetup
             return new(BrowserState.Missing, null, null, "Not installed yet.");
 
         if (!File.Exists(exe))
-            return new(BrowserState.Missing, exe, null, $"Browser not found at {exe}.");
+            return new(BrowserState.Missing, exe, null, $"Can't find it anymore. It was at {exe}.");
         if (
             !OperatingSystem.IsWindows()
             && !File.GetUnixFileMode(exe).HasFlag(UnixFileMode.UserExecute)
         )
-            return new(BrowserState.Missing, exe, null, $"{exe} is not executable.");
+            return new(
+                BrowserState.Missing,
+                exe,
+                null,
+                $"{Path.GetFileName(exe)} can't be run. Check its permissions."
+            );
 
         var version = ReadVersionFile(exe) ?? await ReadVersionCliAsync(exe, ct);
         if (version is null)
@@ -70,15 +75,15 @@ public static class BrowserSetup
                 BrowserState.Missing,
                 exe,
                 null,
-                $"{exe} doesn't look like Camoufox (no version found)."
+                $"{Path.GetFileName(exe)} doesn't look like Camoufox."
             );
         return version == Version
-            ? new(BrowserState.Ready, exe, version, $"Camoufox {version}")
+            ? new(BrowserState.Ready, exe, version, $"Camoufox {version}, ready.")
             : new(
                 BrowserState.Untested,
                 exe,
                 version,
-                $"Camoufox {version} is untested (expected {Version}); getting links may fail."
+                $"Camoufox {version} should work, but GymLocker is tested with {Version}. If links fail, download the tested one."
             );
     }
 
