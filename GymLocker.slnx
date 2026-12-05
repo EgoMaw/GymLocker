@@ -5,5 +5,5 @@
   <Folder Name="/Tests/">
     <Project Path="Tests/GymLocker.Tests.csproj" />
   </Folder>
-  <Project Path="GymLocker.csproj" />
+  <Project Path="src/GymLocker/GymLocker.csproj" />
 </Solution>
