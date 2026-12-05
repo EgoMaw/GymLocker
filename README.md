@@ -122,6 +122,10 @@ Contributors and coding agents: see [AGENTS.md](AGENTS.md) for the architecture 
 - [FitFast Downloader](https://github.com/DEM9N101/FitFast-Downloader): the original Python app this is ported from. The download tuning and slow-server swapping come from there.
 - [Camoufox](https://camoufox.com), [aria2](https://aria2.github.io/), [Avalonia](https://avaloniaui.net/), [Playwright](https://playwright.dev/dotnet/).
 
+## License
+
+MIT, see [LICENSE](LICENSE). Includes code ported from FitFast Downloader (MIT). Camoufox, aria2 and the other tools it uses keep their own licenses.
+
 ## Disclaimer
 
 GymLocker is an independent, unofficial tool. It is **not affiliated with, endorsed by, or connected to FitGirl, FitGirl Repacks, fuckingfast.co, or any file host.** Those names only describe what it works with.
