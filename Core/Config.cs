@@ -25,6 +25,10 @@ public static class AppInfo
 
     /// Bundled binaries (aria2c, unrar) shipped next to the executable.
     public static string VendorDir => Path.Combine(AppContext.BaseDirectory, "vendor");
+
+    /// Shared client for one-off downloads (browser, aria2). No overall timeout: the browser is
+    /// 1.3 GB, so callers bound each download with their own cancellation token instead.
+    public static HttpClient Downloads { get; } = new() { Timeout = Timeout.InfiniteTimeSpan };
 }
 
 /// User settings, stored as JSON in the config dir. Unknown or broken files fall back to defaults.

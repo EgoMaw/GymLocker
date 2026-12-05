@@ -43,8 +43,9 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
 
         Log.Info("Downloading aria2c");
         Directory.CreateDirectory(AppInfo.DataDir);
-        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
-        var data = await http.GetByteArrayAsync(LinuxBuildUrl, ct);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromMinutes(2));
+        var data = await AppInfo.Downloads.GetByteArrayAsync(LinuxBuildUrl, timeout.Token);
         using var zip = new ZipArchive(new MemoryStream(data));
         var entry = zip.Entries.FirstOrDefault(e => e.Name == "aria2c")
                     ?? throw new Aria2Exception("aria2c not found in downloaded archive");

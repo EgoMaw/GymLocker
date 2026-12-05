@@ -34,8 +34,7 @@ public static class BrowserSetup
         Directory.CreateDirectory(AppInfo.DataDir);
         var zip = Path.Combine(AppInfo.DataDir, Asset + ".part");
         Log.Info($"Downloading Camoufox {Version}");
-        using (var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan })
-        using (var resp = await http.GetAsync(Url, HttpCompletionOption.ResponseHeadersRead, ct))
+        using (var resp = await AppInfo.Downloads.GetAsync(Url, HttpCompletionOption.ResponseHeadersRead, ct))
         {
             resp.EnsureSuccessStatusCode();
             var total = resp.Content.Headers.ContentLength ?? 0;
