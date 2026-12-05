@@ -40,7 +40,7 @@ public static class SysInfo
         long? availableMb
     )
     {
-        var workers = Math.Max(1, Math.Min(requested, Math.Max(1, jobs)));
+        var workers = Math.Max(1, Math.Min(requested, jobs));
         if (workers <= 1 || availableMb is not { } avail)
             return (workers, null);
         var affordable = (int)Math.Max(1, (avail - HeadroomMb) / BrowserBudgetMb);

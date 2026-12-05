@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -23,12 +22,9 @@ public interface IUi
     Task ShowHelpAsync(IReadOnlyList<(string Label, string Path)> folders);
 }
 
-public partial class MainViewModel : ViewModelBase, IAsyncDisposable
+public partial class MainViewModel : ObservableObject, IAsyncDisposable
 {
     private readonly IUi _ui;
-    private readonly Dictionary<int, JobViewModel> _rows = new();
-    private readonly Dictionary<Batch, BatchViewModel> _batches = new();
-    private readonly HashSet<int> _activeIds = [];
     private Scheduler? _scheduler;
 
     public Settings Settings { get; }
@@ -124,54 +120,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     [RelayCommand]
     private void ClearHook() => DefaultHook = null;
-
-    // ------------------------------------------------------------------ dashboard
-
-    public ObservableCollection<JobViewModel> AllJobs { get; } = [];
-    public ObservableCollection<JobViewModel> ActiveJobs { get; } = [];
-    public ObservableCollection<BatchViewModel> Games { get; } = [];
-
-    [ObservableProperty]
-    public partial string Speed { get; set; } = Format.Speed(0);
-
-    [ObservableProperty]
-    public partial string Peak { get; set; } = "peak –";
-
-    [ObservableProperty]
-    public partial string Eta { get; set; } = "--:--";
-
-    [ObservableProperty]
-    public partial string Files { get; set; } = "0/0";
-
-    [ObservableProperty]
-    public partial string FilesNote { get; set; } = "–";
-
-    [ObservableProperty]
-    public partial string Downloaded { get; set; } = Format.Bytes(0);
-
-    [ObservableProperty]
-    public partial bool Running { get; set; }
-
-    [ObservableProperty]
-    public partial bool Paused { get; set; }
-
-    [ObservableProperty]
-    public partial bool Empty { get; set; } = true;
-
-    [ObservableProperty]
-    public partial string SpeedTestLabel { get; set; } = "Test my connection";
-
-    /// <summary>
-    /// Right-side tab: 0 Active, 1 All files, 2 Games.
-    /// </summary>
-    [ObservableProperty]
-    public partial int ViewTab { get; set; }
-
-    /// <summary>
-    /// True while closing: the window shows a "stopping downloads" overlay until shutdown finishes.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool ShuttingDown { get; set; }
 
     // ------------------------------------------------------------------ startup / shutdown
 
@@ -406,7 +354,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         var (ok, delete) = await _ui.ConfirmAsync(
             $"Remove \"{game.Name}\"?",
-            "Downloads for this game stop. The unzipped game is never touched.",
+            "Are you sure you want to remove this game? Any unfinished downloads may be lost.",
             "Also delete the downloaded .rar files"
         );
         if (ok)
@@ -424,7 +372,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     }
 
     [RelayCommand]
-    private Task OpenSaveToAsync() => OpenCreatingAsync(ExpandHome(Destination.Trim()));
+    private Task OpenSaveToAsync() => _ui.OpenAsync(ExpandHome(Destination.Trim()));
 
     [RelayCommand]
     private Task HelpAsync() => _ui.ShowHelpAsync(Folders());
@@ -443,24 +391,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         return folders;
     }
 
-    /// <summary>
-    /// Our folders may not exist yet (no log written, nothing downloaded): make them, then open.
-    /// </summary>
-    private Task OpenCreatingAsync(string dir)
-    {
-        try
-        {
-            Directory.CreateDirectory(dir);
-        }
-        catch (Exception e)
-            when (e is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return _ui.InfoAsync("Can't open that folder", e.Message);
-        }
-
-        return _ui.OpenAsync(dir);
-    }
-
     [RelayCommand]
     private async Task SpeedTestAsync()
     {
@@ -476,7 +406,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 "Connection test",
                 $"Peak {Format.Speed(peak)}, average {Format.Speed(avg)} from Cloudflare.\n\n"
                     + "That is what your line can do to a fast server. If fuckingfast downloads are much slower, "
-                    + "the host is the bottleneck, and swapping slow files helps. If they match, your line is already maxed."
+                    + "the host is the bottleneck, and swapping slow files may help."
             );
         }
         catch (Exception e) when (e is Aria2Exception or IOException or HttpRequestException)
@@ -497,117 +427,4 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 "Partial files are kept and resume when you add the same links again."
             )
             : Task.FromResult(true);
-
-    // ------------------------------------------------------------------ snapshot
-
-    /// <summary>
-    /// Per-game totals gathered in the same pass as the rows.
-    /// </summary>
-    private sealed class GameTally
-    {
-        public int Count,
-            Done,
-            Failed,
-            Stopped;
-
-        public double ProgressSum;
-        public long Completed;
-    }
-
-    private void Apply(Snapshot s)
-    {
-        var seen = new HashSet<int>(s.Jobs.Count);
-        var tallies = new Dictionary<Batch, GameTally>();
-        foreach (var v in s.Jobs)
-        {
-            seen.Add(v.Id);
-            if (!_rows.TryGetValue(v.Id, out var row))
-            {
-                _rows[v.Id] = row = new JobViewModel(v.Id);
-                AllJobs.Add(row);
-            }
-
-            row.Update(v);
-            if (row.IsActive && _activeIds.Add(v.Id))
-                ActiveJobs.Add(row);
-            else if (!row.IsActive && _activeIds.Remove(v.Id))
-                ActiveJobs.Remove(row);
-
-            if (!tallies.TryGetValue(v.Batch, out var t))
-                tallies[v.Batch] = t = new GameTally();
-            t.Count++;
-            t.Completed += v.Completed;
-            t.ProgressSum += row.Progress;
-            switch (v.State)
-            {
-                case JobState.Done:
-                    t.Done++;
-                    break;
-                case JobState.Error:
-                    t.Failed++;
-                    break;
-                case JobState.Cancelled:
-                    t.Stopped++;
-                    break;
-            }
-        }
-
-        foreach (var gone in _rows.Keys.Where(id => !seen.Contains(id)).ToList())
-        {
-            AllJobs.Remove(_rows[gone]);
-            if (_activeIds.Remove(gone))
-                ActiveJobs.Remove(_rows[gone]);
-            _rows.Remove(gone);
-        }
-
-        foreach (var (batch, t) in tallies)
-        {
-            if (!_batches.TryGetValue(batch, out var game))
-            {
-                _batches[batch] = game = new BatchViewModel(batch);
-                Games.Add(game);
-            }
-
-            game.Progress = t.ProgressSum / t.Count;
-            game.Summary =
-                $"{t.Done}/{t.Count} files"
-                + (t.Failed > 0 ? $" · {t.Failed} failed" : "")
-                + (t.Stopped > 0 ? $" · {t.Stopped} stopped" : "")
-                + $" · {Format.Bytes(t.Completed)}";
-            game.HasFailed = t.Failed + t.Stopped > 0;
-            game.Extract = batch.ExtractStatus ?? (batch.AutoExtract ? "Unzips when finished" : "");
-        }
-
-        foreach (var gone in _batches.Keys.Where(b => !tallies.ContainsKey(b)).ToList())
-        {
-            Games.Remove(_batches[gone]);
-            _batches.Remove(gone);
-        }
-
-        Running = s.Running;
-        Paused = s.Paused;
-        Empty = s.Jobs.Count == 0;
-        Speed = Format.Speed(s.Speed);
-        Peak = $"peak {Format.Speed(s.PeakSpeed)}";
-        Downloaded = Format.Bytes(s.Downloaded);
-        Files = $"{s.Done}/{s.Jobs.Count}";
-        FilesNote = s.Failed > 0 ? $"{s.Failed} failed" : $"{s.Resolved} started";
-        Eta = EstimateEta(s);
-    }
-
-    /// <summary>
-    /// Unresolved files have no size yet, so estimate from the average finished file.
-    /// </summary>
-    private static string EstimateEta(Snapshot s)
-    {
-        var done = s.Jobs.Where(j => j.State == JobState.Done).ToList();
-        if (done.Count == 0 || s.Speed <= 0)
-            return "--:--";
-        var avg = done.Average(j => (double)j.Total);
-        var remaining = s.Jobs.Count(j =>
-            j.State is not (JobState.Done or JobState.Error or JobState.Cancelled)
-        );
-        var partial = s.Jobs.Where(j => j.State != JobState.Done).Sum(j => j.Completed);
-        return Format.Eta(Math.Max(0, avg * remaining - partial) / s.Speed);
-    }
 }

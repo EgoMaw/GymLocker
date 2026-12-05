@@ -7,7 +7,7 @@ namespace GymLocker.ViewModels;
 /// <summary>
 /// One file row, updated in place from each scheduler snapshot.
 /// </summary>
-public partial class JobViewModel(int id) : ViewModelBase
+public partial class JobViewModel(int id) : ObservableObject
 {
     public int Id { get; } = id;
 
@@ -91,7 +91,7 @@ public partial class JobViewModel(int id) : ViewModelBase
 /// <summary>
 /// One game: every file added together into one folder.
 /// </summary>
-public partial class BatchViewModel(Batch batch) : ViewModelBase
+public partial class BatchViewModel(Batch batch) : ObservableObject
 {
     public Batch Batch { get; } = batch;
     public string Name => Batch.Name;

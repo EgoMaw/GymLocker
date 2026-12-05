@@ -41,20 +41,7 @@ public partial class HelpDialog : Window
             };
             ToolTip.SetTip(shown, path);
             var open = new Button { Content = "Open", Padding = new Avalonia.Thickness(10, 2) };
-            open.Click += async (_, _) =>
-            {
-                try
-                {
-                    Directory.CreateDirectory(path); // ours may not exist yet
-                }
-                catch (Exception e)
-                    when (e is IOException or UnauthorizedAccessException or ArgumentException)
-                {
-                    Log.Warn($"Can't open {path}: {e.Message}");
-                    return;
-                }
-                await DialogService.OpenAsync(this, path);
-            };
+            open.Click += async (_, _) => await DialogService.OpenAsync(this, path);
             Grid.SetRow(name, i);
             Grid.SetRow(shown, i);
             Grid.SetColumn(shown, 1);

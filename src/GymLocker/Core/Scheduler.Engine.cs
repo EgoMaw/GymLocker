@@ -1,5 +1,3 @@
-using Microsoft.Playwright;
-
 namespace GymLocker.Core;
 
 // Engine lifetime (aria2 + Camoufox pool), resolver workers, and handing resolved links to aria2.
@@ -17,7 +15,6 @@ public sealed partial class Scheduler
         }
         catch (IOException) { }
         var aria2 = new Aria2(_settings.ConnectionsPerFile, _settings.ConcurrentFiles, logPath);
-        await aria2.StartAsync(_life.Token);
 
         var (workers, note) = SysInfo.SafeResolverWorkers(
             _settings.ResolverWorkers,
@@ -29,18 +26,23 @@ public sealed partial class Scheduler
             Log.Warn($"Resolver pool reduced: {note}");
             Notice?.Invoke(NoticeKind.Info, note);
         }
-        // A little prefetch past the download slots, but few enough that signed links don't expire unused.
-        var engine = new Engine(
-            aria2,
-            await Playwright.CreateAsync(),
-            _settings.ConcurrentFiles + workers
-        );
-        for (var i = 0; i < workers; i++)
+        // aria2 and the browsers each clean up after themselves; the engine only needs both,
+        // so if either fails to start, stop the other.
+        ResolverPool pool;
+        try
         {
-            var r = new Resolver(engine.Playwright, browser);
-            engine.Resolvers.Add(r);
-            engine.Workers.Add(Task.Run(() => WorkerAsync(engine, r)));
+            await aria2.StartAsync(_life.Token);
+            pool = await ResolverPool.StartAsync(browser, workers);
         }
+        catch
+        {
+            await aria2.DisposeAsync();
+            throw;
+        }
+        // A little prefetch past the download slots, but few enough that signed links don't expire unused.
+        var engine = new Engine(aria2, pool, _settings.ConcurrentFiles + workers);
+        foreach (var r in pool.Resolvers)
+            engine.Workers.Add(Task.Run(() => WorkerAsync(engine, r)));
         _paused = false;
         _lastSwapAt = double.NegativeInfinity;
         Log.Info($"Engine up: aria2 + {workers} resolver(s)");
@@ -71,10 +73,9 @@ public sealed partial class Scheduler
             await e.Stop.CancelAsync();
             await Task.WhenAll(
                 Task.WhenAll(e.Workers).ContinueWith(_ => { }),
-                Task.WhenAll(e.Resolvers.Select(r => r.DisposeAsync().AsTask())),
+                e.Pool.DisposeAsync().AsTask(),
                 e.Aria2.DisposeAsync().AsTask()
             );
-            e.Playwright.Dispose();
             e.Dispose();
             _paused = false;
             Log.Info("Engine stopped");

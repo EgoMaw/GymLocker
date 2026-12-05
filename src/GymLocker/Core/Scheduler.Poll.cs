@@ -11,11 +11,14 @@ public sealed partial class Scheduler
             while (await timer.WaitForNextTickAsync(_life.Token))
             {
                 bool idle;
+                Engine? engine = null;
+                List<Detached> detached = [];
                 await _gate.WaitAsync(_life.Token);
                 try
                 {
-                    if (_engine is { } e)
-                        await PollAsync(e);
+                    engine = _engine;
+                    if (engine is not null)
+                        await PollAsync(engine, detached);
                     SettleBatches();
                     if (Signature() is var sig && sig != _savedSignature)
                     {
@@ -33,6 +36,8 @@ public sealed partial class Scheduler
                 {
                     _gate.Release();
                 }
+                if (engine is not null)
+                    await ReleaseAria2Async(engine, detached);
                 if (idle)
                     await StopEngineAsync();
                 await PublishAsync();
@@ -41,7 +46,7 @@ public sealed partial class Scheduler
         catch (OperationCanceledException) { }
     }
 
-    private async Task PollAsync(Engine e)
+    private async Task PollAsync(Engine e, List<Detached> detached)
     {
         var polled = _jobs
             .Where(j => j is { Gid: not null, State: JobState.Downloading or JobState.Paused })
@@ -89,30 +94,29 @@ public sealed partial class Scheduler
                     job.State = JobState.Done;
                     job.Status = "Done";
                     job.Completed = job.Total;
-                    job.Speed = 0;
-                    job.Gid = null;
-                    e.Stall.Forget(gid);
-                    await e.Aria2.PurgeAsync(gid);
+                    Detach(e, job, detached, purge: true);
                     ReleasePermit(job);
                     break;
                 case "error":
-                    e.Stall.Forget(gid);
-                    job.Gid = null;
-                    job.Speed = 0;
-                    await e.Aria2.RemoveAsync(gid);
                     // Signed links go stale and CDN edges drop: a fresh link resumes from the partial file.
                     if (job.Retries < MaxDownloadRetries)
                     {
                         job.Retries++;
-                        job.State = JobState.Resolving;
-                        job.Status = $"Retrying ({job.Retries}/{MaxDownloadRetries})…";
                         Log.Warn(
                             $"Download failed ({st.Error ?? "unknown"}), retry {job.Retries}/{MaxDownloadRetries}: {job.FileName}"
                         );
-                        e.Reresolve.Writer.TryWrite(job);
+                        SwapLink(
+                            e,
+                            job,
+                            $"Retrying ({job.Retries}/{MaxDownloadRetries})…",
+                            detached
+                        );
                     }
                     else
+                    {
+                        Detach(e, job, detached);
                         Fail(job, st.Error ?? "aria2 reported an error");
+                    }
                     break;
             }
         }
@@ -124,23 +128,69 @@ public sealed partial class Scheduler
         // Swap the slowest badly-underperforming file for a fresh link, at most one every 15 s.
         if (_settings.AutoReresolve && active.Count > 0 && Now - _lastSwapAt > 15)
         {
-            e.Stall.FloorBps = _settings.StallThresholdMbps * 1_048_576;
             var swaps = active.ToDictionary(g => g, g => byGid[g].Swaps);
             if (
-                e.Stall.Stalled(active, swaps) is var (gid, bps)
+                e.Stall.Stalled(active, swaps, _settings.StallThresholdMbps * 1_048_576)
+                    is var (gid, bps)
                 && byGid.GetValueOrDefault(gid) is { } slow
             )
             {
                 _lastSwapAt = Now;
-                e.Stall.Forget(gid);
-                await e.Aria2.RemoveAsync(gid);
-                slow.Gid = null;
                 slow.Swaps++;
-                slow.Speed = 0;
-                slow.State = JobState.Resolving;
-                slow.Status = $"Slow ({Format.Speed(bps)}), swapping server…";
-                e.Reresolve.Writer.TryWrite(slow);
+                SwapLink(e, slow, $"Slow ({Format.Speed(bps)}), swapping server…", detached);
             }
+        }
+    }
+
+    /// <summary>
+    /// An aria2 download a job has let go of. aria2 is told after the gate is released.
+    /// </summary>
+    private readonly record struct Detached(string Gid, bool Purge, Job? Requeue);
+
+    private static void Detach(
+        Engine e,
+        Job job,
+        List<Detached> detached,
+        bool purge = false,
+        bool requeue = false
+    )
+    {
+        var gid = job.Gid!;
+        e.Stall.Forget(gid);
+        job.Gid = null;
+        job.Speed = 0;
+        detached.Add(new(gid, purge, requeue ? job : null));
+    }
+
+    /// <summary>
+    /// Drops the job's download and sends it back to a resolver for a fresh link. It is queued only
+    /// once aria2 has removed the old download, so aria2 never holds two for the same file.
+    /// </summary>
+    private static void SwapLink(Engine e, Job job, string status, List<Detached> detached)
+    {
+        job.State = JobState.Resolving;
+        job.Status = status;
+        Detach(e, job, detached, requeue: true);
+    }
+
+    /// <summary>
+    /// Runs the aria2 calls <see cref="Detach"/> collected. Outside the gate, so UI commands
+    /// don't wait on aria2.
+    /// </summary>
+    private static async Task ReleaseAria2Async(Engine e, List<Detached> detached)
+    {
+        foreach (var (gid, purge, requeue) in detached)
+        {
+            try
+            {
+                await (purge ? e.Aria2.PurgeAsync(gid) : e.Aria2.RemoveAsync(gid));
+            }
+            catch (Exception ex) when (Aria2.IsRpcFailure(ex))
+            {
+                Log.Warn($"aria2 cleanup of {gid} failed: {ex.Message}");
+            }
+            if (requeue is not null)
+                e.Reresolve.Writer.TryWrite(requeue);
         }
     }
 

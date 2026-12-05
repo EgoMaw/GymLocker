@@ -4,27 +4,19 @@
   x:Class="GymLocker.Views.Dialogs.HelpDialog"
   Title="Help"
   Width="560"
-  SizeToContent="Height"
-  CanResize="False"
-  ShowInTaskbar="False"
+  Classes="dialog"
   WindowStartupLocation="CenterOwner"
 >
-  <DockPanel Margin="22">
+  <DockPanel Classes="dialog">
     <StackPanel DockPanel.Dock="Bottom" Spacing="12" Margin="0,18,0,0">
       <TextBlock
         Classes="caption"
         TextWrapping="Wrap"
         Text="Not affiliated with FitGirl or fuckingfast.co. You're responsible for what you download."
       />
-      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <StackPanel Classes="buttons">
         <Button Content="Report a problem" Click="OnReport" />
-        <Button
-          Content="Close"
-          MinWidth="90"
-          HorizontalContentAlignment="Center"
-          Classes="accent"
-          Click="OnClose"
-        />
+        <Button Content="Close" Classes="accent dialog" Click="OnClose" />
       </StackPanel>
     </StackPanel>
     <StackPanel Spacing="16">

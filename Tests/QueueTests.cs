@@ -106,5 +106,6 @@ public class QueueTests
         Directory.CreateDirectory(AppInfo.ConfigDir);
         File.WriteAllText(QueueStore.FilePath, "{ not json");
         Assert.Empty(QueueStore.Load());
+        Assert.Equal("{ not json", File.ReadAllText(QueueStore.FilePath + ".bad"));
     }
 }

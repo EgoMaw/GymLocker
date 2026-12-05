@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace GymLocker.Core;
@@ -29,15 +29,14 @@ public sealed record Aria2Status(
 /// No --lowest-speed-limit: it turns a temporary slowdown into a hard failure.
 /// </para>
 /// </summary>
-public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? logPath = null)
-    : IAsyncDisposable
+public sealed partial class Aria2(
+    int connectionsPerFile,
+    int concurrentFiles,
+    string? logPath = null
+) : IAsyncDisposable
 {
     public const string UserAgent =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0";
-    private const string LinuxBuildUrl =
-        "https://github.com/abcfy2/aria2-static-build/releases/download/1.37.0/aria2-x86_64-linux-musl_static.zip";
-    private const string LinuxBuildSha256 =
-        "e0a09b12ef67f35f8a8e4fdddbec851d235b7c31da549d0578bff459032b499a";
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private readonly string _secret =
@@ -51,48 +50,6 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
     /// </summary>
     public static bool IsRpcFailure(Exception e) =>
         e is Aria2Exception or HttpRequestException or TaskCanceledException;
-
-    /// <summary>
-    /// aria2c already on this machine: bundled, else on PATH, else our earlier download. No network.
-    /// </summary>
-    public static string? FindBinary()
-    {
-        var bundled = Path.Combine(AppInfo.VendorDir, "aria2c");
-        if (File.Exists(bundled))
-            return bundled;
-        if (Tools.Which("aria2c") is { } found)
-            return found;
-        var downloaded = Path.Combine(AppInfo.DataDir, "aria2c");
-        return File.Exists(downloaded) ? downloaded : null;
-    }
-
-    /// <summary>
-    /// aria2c: <see cref="FindBinary"/>, else a static build downloaded once into the data dir.
-    /// </summary>
-    public static async Task<string> EnsureBinaryAsync(CancellationToken ct)
-    {
-        if (FindBinary() is { } existing)
-            return existing;
-        var target = Path.Combine(AppInfo.DataDir, "aria2c");
-
-        Log.Info("Downloading aria2c");
-        Directory.CreateDirectory(AppInfo.DataDir);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromMinutes(2));
-        var data = await AppInfo.Downloads.GetByteArrayAsync(LinuxBuildUrl, timeout.Token);
-        var got = Convert.ToHexStringLower(SHA256.HashData(data));
-        if (got != LinuxBuildSha256)
-            throw new Aria2Exception(
-                $"aria2c download is corrupt (sha256 {got}, expected {LinuxBuildSha256})."
-            );
-        using var zip = new ZipArchive(new MemoryStream(data));
-        var entry = zip.Entries.FirstOrDefault(e => e.Name == "aria2c")
-            ?? throw new Aria2Exception("aria2c not found in downloaded archive");
-        entry.ExtractToFile(target, true);
-        if (!OperatingSystem.IsWindows())
-            File.SetUnixFileMode(target, File.GetUnixFileMode(target) | UnixFileMode.UserExecute);
-        return target;
-    }
 
     public async Task StartAsync(CancellationToken ct)
     {
@@ -111,8 +68,6 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
             "--enable-rpc=true",
             $"--rpc-listen-port={_port}",
             $"--rpc-secret={_secret}",
-            "--rpc-listen-all=false",
-            "--rpc-allow-origin-all=false",
             $"--max-connection-per-server={connectionsPerFile}",
             $"--split={connectionsPerFile}",
             "--min-split-size=4M",
@@ -120,8 +75,6 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
             "--disk-cache=64M",
             "--continue=true",
             "--auto-file-renaming=false",
-            "--allow-overwrite=false",
-            "--check-certificate=true",
             "--console-log-level=warn",
             "--summary-interval=0",
             "--no-conf=true",
@@ -214,7 +167,19 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
             "application/json"
         );
         using var resp = await Http.PostAsync($"http://127.0.0.1:{_port}/jsonrpc", content);
-        var json = await resp.Content.ReadFromJsonAsync<JsonNode>();
+        var text = await resp.Content.ReadAsStringAsync();
+        JsonNode? json;
+        try
+        {
+            json = JsonNode.Parse(text);
+        }
+        catch (JsonException)
+        {
+            // An error page or an empty body, not an aria2 reply.
+            resp.EnsureSuccessStatusCode();
+            throw new Aria2Exception("aria2 sent a reply that isn't JSON");
+        }
+        // aria2 reports an RPC error as HTTP 400 with a JSON body, so read the body before the status.
         if (json?["error"] is { } err)
             throw new Aria2Exception(err["message"]?.GetValue<string>() ?? err.ToJsonString());
         resp.EnsureSuccessStatusCode();
@@ -333,16 +298,4 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
         }
         p.Dispose();
     }
-}
-
-public static class Tools
-{
-    /// <summary>
-    /// First executable named `name` on PATH.
-    /// </summary>
-    public static string? Which(string name) =>
-        (Environment.GetEnvironmentVariable("PATH") ?? "")
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Select(d => Path.Combine(d, name))
-            .FirstOrDefault(File.Exists);
 }

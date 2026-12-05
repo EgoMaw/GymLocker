@@ -20,6 +20,7 @@ public static class SpeedTest
         Directory.CreateDirectory(dir);
         long peak = 0,
             done = 0;
+        var seconds = (double)Seconds;
         try
         {
             await using var aria2 = new Aria2(16, 1);
@@ -36,6 +37,7 @@ public static class SpeedTest
                 if (st.Status is "complete" or "error")
                     break;
             }
+            seconds = Math.Max(1, (DateTime.UtcNow - start).TotalSeconds);
             await aria2.RemoveAsync(gid);
         }
         finally
@@ -46,6 +48,6 @@ public static class SpeedTest
             }
             catch (IOException) { }
         }
-        return (peak, (long)(done / Seconds));
+        return (peak, (long)(done / seconds));
     }
 }

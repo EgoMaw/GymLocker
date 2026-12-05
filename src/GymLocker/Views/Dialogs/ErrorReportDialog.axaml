@@ -4,28 +4,14 @@
   x:Class="GymLocker.Views.Dialogs.ErrorReportDialog"
   Title="Something went wrong"
   Width="640"
-  SizeToContent="Height"
-  CanResize="False"
-  ShowInTaskbar="False"
+  Classes="dialog"
   WindowStartupLocation="CenterOwner"
 >
-  <DockPanel Margin="22">
-    <StackPanel
-      DockPanel.Dock="Bottom"
-      Orientation="Horizontal"
-      Spacing="8"
-      HorizontalAlignment="Right"
-      Margin="0,16,0,0"
-    >
+  <DockPanel Classes="dialog">
+    <StackPanel Classes="buttons">
       <Button x:Name="Copy" Content="Copy details" MinWidth="120" Click="OnCopy" />
       <Button Content="Report on GitHub" Click="OnReport" />
-      <Button
-        Content="Close"
-        MinWidth="90"
-        HorizontalContentAlignment="Center"
-        Classes="accent"
-        Click="OnClose"
-      />
+      <Button Content="Close" Classes="accent dialog" Click="OnClose" />
     </StackPanel>
     <StackPanel Spacing="8">
       <TextBlock Text="Something went wrong" FontSize="17" FontWeight="SemiBold" />

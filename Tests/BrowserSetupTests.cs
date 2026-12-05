@@ -16,10 +16,16 @@ public class BrowserSetupTests
         return dir;
     }
 
+    private static readonly string PinnedVersionJson = $$"""
+        {"version":"{{BrowserSetup.Version.Split('-', 2)[
+            0
+        ]}}","build":"{{BrowserSetup.Version.Split('-', 2)[1]}}"}
+        """;
+
     [Fact]
     public async Task PinnedVersionFromVersionJsonIsReady()
     {
-        var dir = FakeBrowser("""{"version":"156.0.1","build":"beta.36"}""");
+        var dir = FakeBrowser(PinnedVersionJson);
         var check = await BrowserSetup.CheckAsync(Path.Combine(dir, "camoufox-bin"), default);
         Assert.Equal(BrowserState.Ready, check.State);
         Assert.Equal(BrowserSetup.Version, check.Version);
@@ -28,7 +34,7 @@ public class BrowserSetupTests
     [Fact]
     public async Task PickingTheFolderFindsTheBinaryInside()
     {
-        var dir = FakeBrowser("""{"version":"156.0.1","build":"beta.36"}""");
+        var dir = FakeBrowser(PinnedVersionJson);
         var check = await BrowserSetup.CheckAsync(dir, default);
         Assert.Equal(BrowserState.Ready, check.State);
         Assert.Equal(Path.Combine(dir, "camoufox-bin"), check.Executable);

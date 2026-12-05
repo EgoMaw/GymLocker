@@ -17,7 +17,7 @@ public static partial class Extractor
     [GeneratedRegex(@"(\d{1,3})%")]
     private static partial Regex Percent();
 
-    private static readonly string[] SystemTools = ["unrar", "rar", "7z", "bsdtar", "unzip"];
+    private static readonly string[] SystemTools = ["unrar", "rar", "7z", "bsdtar"];
 
     public static string? FindTool()
     {
@@ -34,7 +34,8 @@ public static partial class Extractor
         !Directory.Exists(folder)
             ? []
             : Directory
-                .GetFiles(folder, "*.rar")
+                .GetFiles(folder)
+                .Where(f => f.EndsWith(".rar", StringComparison.OrdinalIgnoreCase))
                 .Order(StringComparer.Ordinal)
                 .Where(f => FirstVolume().IsMatch(f) || !AnyPart().IsMatch(f))
                 .ToList();
@@ -83,8 +84,10 @@ public static partial class Extractor
                 if (pct <= 100 && pct != last)
                     progress?.Invoke(last = pct);
             }
+
             tail = tail.Length > 64 ? tail[^64..] : tail;
         }
+
         await proc.WaitForExitAsync(ct);
         if (proc.ExitCode != 0)
             throw new IOException(
@@ -100,7 +103,20 @@ public static partial class Extractor
         var name = Path.GetFileName(firstVolume);
         var stem = FirstVolume().Replace(name, "");
         var dir = Path.GetDirectoryName(firstVolume)!;
-        var files = stem == name ? [firstVolume] : Directory.GetFiles(dir, stem + ".part*.rar");
+        var files =
+            stem == name
+                ? [firstVolume]
+                : Directory
+                    .GetFiles(dir)
+                    .Where(f =>
+                        AnyPart().IsMatch(f)
+                        && string.Equals(
+                            AnyPart().Replace(Path.GetFileName(f), ""),
+                            stem,
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                    )
+                    .ToArray();
         foreach (var f in files)
         {
             try

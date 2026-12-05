@@ -4,24 +4,6 @@ namespace GymLocker.Core;
 public sealed partial class Scheduler
 {
     /// <summary>
-    /// Changes whenever something worth saving changes (not on every byte of progress).
-    /// </summary>
-    private int Signature()
-    {
-        var h = new HashCode();
-        foreach (var j in _jobs)
-        {
-            h.Add(j.Id);
-            h.Add(j.State == JobState.Done);
-            h.Add(j.FileName);
-            h.Add(j.Batch.Settled);
-            h.Add(j.Batch.ExtractStatus);
-            h.Add(j.Batch.Hook);
-        }
-        return h.ToHashCode();
-    }
-
-    /// <summary>
     /// Call while holding the gate (or before the loop starts).
     /// </summary>
     private void Save() =>

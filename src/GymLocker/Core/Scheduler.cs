@@ -1,76 +1,7 @@
 using System.Diagnostics;
 using System.Threading.Channels;
-using Microsoft.Playwright;
 
 namespace GymLocker.Core;
-
-public enum JobState
-{
-    Queued,
-    Resolving,
-    Downloading,
-    Paused,
-    Done,
-    Error,
-    Cancelled,
-}
-
-public sealed class Batch(
-    string name,
-    string folder,
-    bool autoExtract,
-    bool deleteAfter,
-    string? hook = null
-)
-{
-    public string Name { get; } = name;
-    public string Folder { get; } = folder;
-    public bool AutoExtract { get; } = autoExtract;
-    public bool DeleteAfter { get; } = deleteAfter;
-
-    /// <summary>
-    /// Program run once every file is downloaded; copied from the default hook when added.
-    /// </summary>
-    public string? Hook { get; set; } = hook;
-
-    /// <summary>
-    /// Set once the batch has been handed to the extractor (or skipped), so it runs once.
-    /// </summary>
-    internal bool Settled;
-    public string? ExtractStatus { get; internal set; }
-    internal bool Removed;
-}
-
-public sealed record JobView(
-    int Id,
-    Batch Batch,
-    string FileName,
-    JobState State,
-    string Status,
-    long Total,
-    long Completed,
-    long Speed,
-    string? Error
-);
-
-public sealed record Snapshot(
-    IReadOnlyList<JobView> Jobs,
-    bool Running,
-    bool Paused,
-    long Speed,
-    long PeakSpeed,
-    long Downloaded,
-    int Done,
-    int Failed,
-    int Resolved
-);
-
-public enum NoticeKind
-{
-    Info,
-    Success,
-    Error,
-}
 
 /// <summary>
 /// Runs every download: a pool of Camoufox resolvers feeds aria2, a 500 ms loop polls aria2,
@@ -145,17 +76,16 @@ public sealed partial class Scheduler : IAsyncDisposable
             new(Id, Batch, FileName, State, Status, Total, Completed, Speed, Error);
     }
 
-    private sealed class Engine(Aria2 aria2, IPlaywright playwright, int permits) : IDisposable
+    private sealed class Engine(Aria2 aria2, ResolverPool pool, int permits) : IDisposable
     {
         public readonly Aria2 Aria2 = aria2;
-        public readonly IPlaywright Playwright = playwright;
+        public readonly ResolverPool Pool = pool;
         public readonly SemaphoreSlim Permits = new(permits, permits);
         public readonly Channel<Job> Fresh = Channel.CreateUnbounded<Job>();
         public readonly Channel<Job> Reresolve = Channel.CreateUnbounded<Job>();
         public readonly CancellationTokenSource Stop = new();
-        public readonly StallMonitor Stall = new(0);
+        public readonly StallMonitor Stall = new();
         public List<Task> Workers = [];
-        public List<Resolver> Resolvers = [];
 
         public void Dispose()
         {
@@ -196,12 +126,7 @@ public sealed partial class Scheduler : IAsyncDisposable
                     var id = Links.FileId(u);
                     if (!known.TryGetValue(id, out var existing))
                     {
-                        var job = new Job(
-                            Interlocked.Increment(ref _nextId),
-                            u,
-                            batch,
-                            Links.GuessName(u, i)
-                        );
+                        var job = new Job(++_nextId, u, batch, Links.GuessName(u, i));
                         known[id] = job;
                         fresh.Add(job);
                     }
@@ -225,9 +150,16 @@ public sealed partial class Scheduler : IAsyncDisposable
                 {
                     _jobs.AddRange(fresh);
                     foreach (var j in fresh)
+                    {
                         _byId[j.Id] = j;
-                    foreach (var j in fresh)
                         engine.Fresh.Writer.TryWrite(j);
+                    }
+                    // New files in a finished game: unzip and the hook must run again.
+                    if (fresh.Count > 0)
+                    {
+                        batch.Settled = false;
+                        batch.ExtractStatus = null;
+                    }
                     foreach (var j in again)
                         Requeue(engine, j);
                 }
@@ -437,6 +369,39 @@ public sealed partial class Scheduler : IAsyncDisposable
     // ------------------------------------------------------------------ snapshot
 
     /// <summary>
+    /// Changes whenever something worth saving changes, not on every byte of progress. With
+    /// <paramref name="view"/>, also when anything only the UI shows changes. One loop serves both,
+    /// so a new field can't be added to one and forgotten in the other.
+    /// </summary>
+    private int Signature(bool view = false)
+    {
+        var h = new HashCode();
+        if (view)
+        {
+            h.Add(_engine is not null);
+            h.Add(_paused);
+        }
+        foreach (var j in _jobs)
+        {
+            h.Add(j.Id);
+            h.Add(j.State == JobState.Done);
+            h.Add(j.FileName);
+            h.Add(j.Total);
+            h.Add(j.Batch.Settled);
+            h.Add(j.Batch.ExtractStatus);
+            h.Add(j.Batch.Hook);
+            if (view)
+            {
+                h.Add(j.State);
+                h.Add(j.Status);
+                h.Add(j.Completed);
+                h.Add(j.Speed);
+            }
+        }
+        return h.ToHashCode();
+    }
+
+    /// <summary>
     /// Never call while holding the gate: it takes it to read a consistent job list.
     /// Skips the snapshot when nothing the UI shows has changed since the last one.
     /// </summary>
@@ -448,21 +413,7 @@ public sealed partial class Scheduler : IAsyncDisposable
         await _gate.WaitAsync();
         try
         {
-            var key = new HashCode();
-            key.Add(_engine is not null);
-            key.Add(_paused);
-            foreach (var j in _jobs)
-            {
-                key.Add(j.Id);
-                key.Add(j.State);
-                key.Add(j.Status);
-                key.Add(j.FileName);
-                key.Add(j.Completed);
-                key.Add(j.Speed);
-                key.Add(j.Batch.ExtractStatus);
-                key.Add(j.Batch.Hook);
-            }
-            var hash = key.ToHashCode();
+            var hash = Signature(view: true);
             if (hash == _publishedKey)
                 return;
             _publishedKey = hash;

@@ -91,9 +91,10 @@ public sealed class DialogService(Window owner) : IUi
     public Task OpenAsync(string pathOrUrl) => OpenAsync(owner, pathOrUrl);
 
     /// <summary>
-    /// A web link in the browser, anything else as a folder in the file manager.
+    /// A web link in the browser, anything else as a folder in the file manager. Folders are made
+    /// first: ours may not exist yet (no log written, nothing downloaded).
     /// </summary>
-    public static async Task OpenAsync(TopLevel from, string pathOrUrl)
+    public static async Task OpenAsync(Window from, string pathOrUrl)
     {
         if (from.Launcher is not { } l)
             return;
@@ -101,8 +102,27 @@ public sealed class DialogService(Window owner) : IUi
             Uri.TryCreate(pathOrUrl, UriKind.Absolute, out var uri)
             && uri.Scheme.StartsWith("http", StringComparison.Ordinal)
         )
+        {
             await l.LaunchUriAsync(uri);
-        else
-            await l.LaunchDirectoryInfoAsync(new DirectoryInfo(pathOrUrl));
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(pathOrUrl);
+        }
+        catch (Exception e)
+            when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            Log.Warn($"Can't open {pathOrUrl}: {e.Message}");
+            await new MessageDialog(
+                "Failed to create folder",
+                e.Message,
+                question: false
+            ).ShowDialog(from);
+            return;
+        }
+
+        await l.LaunchDirectoryInfoAsync(new DirectoryInfo(pathOrUrl));
     }
 }

@@ -55,13 +55,15 @@ public static partial class Links
         return (links, skipped);
     }
 
-    public static string Sanitize(string name)
+    private static string Scrub(string s) => InvalidChars().Replace(s, "_").Trim();
+
+    private static string Sanitize(string name)
     {
-        var cleaned = InvalidChars().Replace(name, "_").Trim();
+        var cleaned = Scrub(name);
         return cleaned.Length > 0 ? cleaned : "download.bin";
     }
 
-    public static string? FileNameFromFragment(string url)
+    private static string? FileNameFromFragment(string url)
     {
         var hash = url.IndexOf('#');
         return hash >= 0 && hash < url.Length - 1 ? Sanitize(url[(hash + 1)..]) : null;
@@ -136,7 +138,7 @@ public static partial class Links
     /// <summary>
     /// Sort key keeping each archive set together, then by part number.
     /// </summary>
-    public static (string Base, int Part) PartKey(string url)
+    private static (string Base, int Part) PartKey(string url)
     {
         var hash = url.IndexOf('#');
         var frag = hash >= 0 ? url[(hash + 1)..] : url;
@@ -162,7 +164,7 @@ public static partial class Links
         if (string.IsNullOrWhiteSpace(raw))
             return null;
         var t = FitGirlSuffix().Split(raw, 2)[0].Trim();
-        t = InvalidChars().Replace(t, "_").Trim('.', '_', '-', ' ');
+        t = Scrub(t).Trim('.', '_', '-', ' ');
         return t.Length > 0 ? t : null;
     }
 

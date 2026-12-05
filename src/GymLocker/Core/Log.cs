@@ -47,7 +47,7 @@ public static class Log
                 }
                 _writer.WriteLine(line);
             }
-            catch (IOException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 // Logging must never take the app down.
             }
@@ -75,7 +75,7 @@ public static class Log
                 return string.Join('\n', all.TakeLast(lines));
             }
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return "(no log file yet)";
         }

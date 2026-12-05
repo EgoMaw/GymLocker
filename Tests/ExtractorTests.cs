@@ -11,8 +11,8 @@ public class ExtractorTests
         foreach (
             var f in new[]
             {
-                "G.part01.rar",
-                "G.part02.rar",
+                "G.PART01.RAR",
+                "G.PART02.RAR",
                 "B.part001.rar",
                 "B.part002.rar",
                 "single.rar",
@@ -22,11 +22,11 @@ public class ExtractorTests
             File.WriteAllText(Path.Combine(dir, f), "");
 
         Assert.Equal(
-            ["B.part001.rar", "G.part01.rar", "single.rar"],
+            ["B.part001.rar", "G.PART01.RAR", "single.rar"],
             Extractor.FirstVolumes(dir).Select(Path.GetFileName)
         );
 
-        Extractor.DeleteSet(Path.Combine(dir, "G.part01.rar"));
+        Extractor.DeleteSet(Path.Combine(dir, "G.PART01.RAR"));
         Assert.Equal(
             ["B.part001.rar", "B.part002.rar", "single.rar", "x.txt"],
             Directory.GetFiles(dir).Select(Path.GetFileName).Order()

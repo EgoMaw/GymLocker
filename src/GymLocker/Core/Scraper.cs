@@ -10,10 +10,7 @@ public sealed record ScrapeResult(List<string> Links, string? Title);
 /// </summary>
 public static partial class Scraper
 {
-    [GeneratedRegex(
-        @"href\s*=\s*[""'](https?://fuckingfast\.co/[A-Za-z0-9]+[^""']*)[""']",
-        RegexOptions.IgnoreCase
-    )]
+    [GeneratedRegex(@"href\s*=\s*[""'](https?://[^""']*)[""']", RegexOptions.IgnoreCase)]
     private static partial Regex Href();
 
     [GeneratedRegex(
@@ -55,7 +52,7 @@ public static partial class Scraper
         foreach (Match m in Href().Matches(html))
         {
             var href = WebUtility.HtmlDecode(m.Groups[1].Value);
-            if (seen.Add(href.Split('#', 2)[0]))
+            if (Links.IsFileLink(href) && seen.Add(href.Split('#', 2)[0]))
                 links.Add(href);
         }
         var h1 = H1().Match(html);

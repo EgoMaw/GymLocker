@@ -19,6 +19,19 @@
     </ContainerQuery>
   </Window.Styles>
 
+  <!-- The round status badge of a Quick setup row, drawn from its RowState. -->
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:RowState" x:DataType="vm:RowState">
+      <Panel Classes="badge">
+        <Ellipse Fill="{Binding ., Converter={x:Static v:Converters.RowBrush}}" />
+        <TextBlock
+          Text="{Binding ., Converter={x:Static v:Converters.RowGlyph}}"
+          Foreground="{Binding ., Converter={x:Static v:Converters.RowBrush}}"
+        />
+      </Panel>
+    </DataTemplate>
+  </Window.DataTemplates>
+
   <Grid>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="380" MinWidth="320" MaxWidth="600" />
@@ -223,33 +236,15 @@
     <!-- right: stats, then files by tab -->
     <DockPanel Grid.Column="2" Margin="20" Container.Name="dashboard" Container.Sizing="Width">
       <UniformGrid Name="Tiles" DockPanel.Dock="Top" Columns="4" Margin="0,0,0,16">
-        <Border Classes="tile" Margin="0,0,8,0">
-          <StackPanel>
-            <TextBlock Classes="caption" Text="Speed" />
-            <TextBlock Classes="big" Text="{Binding Speed}" />
-            <TextBlock Classes="caption" Text="{Binding Peak}" />
-          </StackPanel>
-        </Border>
-        <Border Classes="tile" Margin="0,0,8,0">
-          <StackPanel>
-            <TextBlock Classes="caption" Text="Time left" />
-            <TextBlock Classes="big" Text="{Binding Eta}" />
-            <TextBlock Classes="caption" Text="estimate" />
-          </StackPanel>
-        </Border>
-        <Border Classes="tile" Margin="0,0,8,0">
-          <StackPanel>
-            <TextBlock Classes="caption" Text="Files done" />
-            <TextBlock Classes="big" Text="{Binding Files}" />
-            <TextBlock Classes="caption" Text="{Binding FilesNote}" />
-          </StackPanel>
-        </Border>
-        <Border Classes="tile">
-          <StackPanel>
-            <TextBlock Classes="caption" Text="Downloaded" />
-            <TextBlock Classes="big" Text="{Binding Downloaded}" />
-          </StackPanel>
-        </Border>
+        <v:StatTile Label="Speed" Value="{Binding Speed}" Note="{Binding Peak}" Margin="0,0,8,0" />
+        <v:StatTile Label="Time left" Value="{Binding Eta}" Note="estimate" Margin="0,0,8,0" />
+        <v:StatTile
+          Label="Files done"
+          Value="{Binding Files}"
+          Note="{Binding FilesNote}"
+          Margin="0,0,8,0"
+        />
+        <v:StatTile Label="Downloaded" Value="{Binding Downloaded}" />
       </UniformGrid>
 
       <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,12,0,0">
@@ -314,11 +309,9 @@
 
                       <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
                         <ProgressBar
+                          Classes="thin"
                           Value="{Binding Progress}"
                           Maximum="100"
-                          MinHeight="6"
-                          Height="6"
-                          CornerRadius="3"
                           IsIndeterminate="{Binding IsResolving}"
                           Foreground="{Binding State, Converter={x:Static v:Converters.StateBrush}}"
                         />
@@ -349,26 +342,16 @@
 
                       <Panel Grid.Column="3" Width="34" VerticalAlignment="Center">
                         <Button
+                          Classes="icon"
                           Content="❚❚"
-                          Padding="0"
-                          Width="34"
-                          Height="30"
-                          FontSize="12"
-                          HorizontalContentAlignment="Center"
-                          VerticalContentAlignment="Center"
                           IsVisible="{Binding CanPause}"
                           ToolTip.Tip="Pause"
                           Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).PauseCommand}"
                           CommandParameter="{Binding}"
                         />
                         <Button
+                          Classes="icon"
                           Content="▶"
-                          Padding="0"
-                          Width="34"
-                          Height="30"
-                          FontSize="12"
-                          HorizontalContentAlignment="Center"
-                          VerticalContentAlignment="Center"
                           IsVisible="{Binding CanResume}"
                           ToolTip.Tip="Resume"
                           Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ResumeCommand}"
@@ -402,9 +385,9 @@
                     />
                     <TextBlock
                       Grid.Column="2"
+                      Classes="muted"
                       Text="{Binding Status}"
                       FontSize="12"
-                      Opacity="0.75"
                       VerticalAlignment="Center"
                       TextTrimming="CharacterEllipsis"
                     />
@@ -478,9 +461,9 @@
                         <StackPanel Orientation="Horizontal" Spacing="8">
                           <TextBlock Text="{Binding Summary}" FontSize="12" />
                           <TextBlock
+                            Classes="muted"
                             Text="{Binding HookName}"
                             FontSize="12"
-                            Opacity="0.75"
                             IsVisible="{Binding Hook, Converter={x:Static ObjectConverters.IsNotNull}}"
                           />
                           <Button
@@ -494,9 +477,9 @@
                         </StackPanel>
                         <TextBlock
                           Grid.Column="1"
+                          Classes="muted"
                           Text="{Binding Extract}"
                           FontSize="12"
-                          Opacity="0.75"
                         />
                       </Grid>
                     </Grid>
@@ -532,8 +515,8 @@
                   FontWeight="SemiBold"
                 />
                 <TextBlock
+                  Classes="muted"
                   TextWrapping="Wrap"
-                  Opacity="0.75"
                   Text="{Binding AppName, StringFormat='Paste a FitGirl game page on the left, pick a folder, and hit Add. {0} handles the rest.'}"
                 />
               </StackPanel>
@@ -565,13 +548,7 @@
                     RowDefinitions="Auto,Auto,Auto"
                     RowSpacing="8"
                   >
-                    <Panel Grid.RowSpan="3" Classes="badge">
-                      <Ellipse Fill="{Binding BrowserRow, Converter={x:Static v:Converters.RowBrush}}" />
-                      <TextBlock
-                        Text="{Binding BrowserRow, Converter={x:Static v:Converters.RowGlyph}}"
-                        Foreground="{Binding BrowserRow, Converter={x:Static v:Converters.RowBrush}}"
-                      />
-                    </Panel>
+                    <ContentControl Grid.RowSpan="3" Content="{Binding BrowserRow}" />
                     <StackPanel Grid.Column="1" Spacing="2">
                       <TextBlock Text="CamouBrowser" FontWeight="SemiBold" />
                       <TextBlock Text="{Binding BrowserText}" TextWrapping="Wrap" Classes="label" />
@@ -583,11 +560,9 @@
                       IsVisible="{Binding SetupRunning}"
                     >
                       <ProgressBar
+                        Classes="thin"
                         Value="{Binding SetupProgress}"
                         Maximum="100"
-                        Height="6"
-                        MinHeight="6"
-                        CornerRadius="3"
                         IsIndeterminate="{Binding !SetupProgressKnown}"
                       />
                       <TextBlock Classes="caption" Text="{Binding SetupProgressText}" />
@@ -616,13 +591,7 @@
                   <Border Classes="divider" />
 
                   <Grid Classes="check-row" ColumnDefinitions="Auto,*">
-                    <Panel Classes="badge">
-                      <Ellipse Fill="{Binding Aria2Row, Converter={x:Static v:Converters.RowBrush}}" />
-                      <TextBlock
-                        Text="{Binding Aria2Row, Converter={x:Static v:Converters.RowGlyph}}"
-                        Foreground="{Binding Aria2Row, Converter={x:Static v:Converters.RowBrush}}"
-                      />
-                    </Panel>
+                    <ContentControl Content="{Binding Aria2Row}" />
                     <StackPanel Grid.Column="1" Spacing="2">
                       <TextBlock Text="aria2" FontWeight="SemiBold" />
                       <TextBlock Text="{Binding Aria2Text}" TextWrapping="Wrap" Classes="label" />
@@ -631,13 +600,7 @@
                   <Border Classes="divider" />
 
                   <Grid Classes="check-row" ColumnDefinitions="Auto,*">
-                    <Panel Classes="badge">
-                      <Ellipse Fill="{Binding UnzipRow, Converter={x:Static v:Converters.RowBrush}}" />
-                      <TextBlock
-                        Text="{Binding UnzipRow, Converter={x:Static v:Converters.RowGlyph}}"
-                        Foreground="{Binding UnzipRow, Converter={x:Static v:Converters.RowBrush}}"
-                      />
-                    </Panel>
+                    <ContentControl Content="{Binding UnzipRow}" />
                     <StackPanel Grid.Column="1" Spacing="2">
                       <TextBlock Text="Unzip" FontWeight="SemiBold" />
                       <TextBlock Text="{Binding UnzipText}" TextWrapping="Wrap" Classes="label" />
@@ -653,13 +616,7 @@
                   <Border Classes="divider" />
 
                   <Grid Classes="check-row" ColumnDefinitions="Auto,*">
-                    <Panel Classes="badge">
-                      <Ellipse Fill="{Binding DiskRow, Converter={x:Static v:Converters.RowBrush}}" />
-                      <TextBlock
-                        Text="{Binding DiskRow, Converter={x:Static v:Converters.RowGlyph}}"
-                        Foreground="{Binding DiskRow, Converter={x:Static v:Converters.RowBrush}}"
-                      />
-                    </Panel>
+                    <ContentControl Content="{Binding DiskRow}" />
                     <StackPanel Grid.Column="1" Spacing="2">
                       <TextBlock Text="Disk space" FontWeight="SemiBold" />
                       <TextBlock Text="{Binding DiskText}" TextWrapping="Wrap" Classes="label" />
@@ -705,7 +662,7 @@
             MaxWidth="320"
             Text="Stopping downloads so they can resume next time."
           />
-          <ProgressBar IsIndeterminate="True" Height="6" MinHeight="6" CornerRadius="3" />
+          <ProgressBar Classes="thin" IsIndeterminate="True" />
         </StackPanel>
       </Border>
     </Border>

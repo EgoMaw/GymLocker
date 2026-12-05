@@ -35,7 +35,14 @@ internal static class QueueStore
                 ) ?? []
                 : [];
         }
-        catch (Exception e) when (e is JsonException or IOException)
+        catch (JsonException e)
+        {
+            // Keep the damaged file: the next save would otherwise overwrite the whole list.
+            Log.Warn($"Queue file unreadable, moved to queue.json.bad: {e.Message}");
+            File.Move(FilePath, FilePath + ".bad", true);
+            return [];
+        }
+        catch (IOException e)
         {
             Log.Warn($"Queue file unreadable, starting empty: {e.Message}");
             return [];

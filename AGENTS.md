@@ -13,8 +13,9 @@ FitGirl page ──HttpClient──▶ Scraper ──▶ links ──▶ Schedul
   ──▶ retry ×3 / stall swap ──▶ batch settled ──▶ Extractor ──▶ queue.json
 ```
 
-- **`Core/` has no UI dependencies.** `Scheduler` is the hub, split into partial files by concern: `Scheduler.cs` (types, commands, `PublishAsync`), `.Engine.cs` (aria2 + browser pool lifetime, workers), `.Poll.cs` (loop, retries, stall swap, settle, extract), `.Persistence.cs` (`queue.json`).
-- **The engine is lazy:** aria2 and the browsers start with the first work and stop once every job is terminal.
+- **`Core/` has no UI dependencies.** `Scheduler` is the hub, split into partial files by concern: `Scheduler.Types.cs` (`Batch`, `JobView`, `Snapshot`, enums), `Scheduler.cs` (commands, `PublishAsync`), `.Engine.cs` (engine start/stop, workers), `.Poll.cs` (loop, retries, stall swap, settle, extract, hook), `.Persistence.cs` (`queue.json`).
+- **The engine is lazy:** aria2 and the browsers start with the first work and stop once every job is terminal. `Aria2` and `ResolverPool` (Playwright + one `Resolver` per worker) each clean up after themselves; the engine only composes them and stops one if the other fails to start.
+- **aria2 calls stay outside `_gate`** where possible: the poll collects finished gids under the gate and purges/removes them after release.
 - **Locks:**
   - `_gate` guards `_jobs`, `_byId`, job fields and `_engine`.
   - `_engineLock` serializes engine start and stop.

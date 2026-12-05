@@ -146,7 +146,6 @@ public static class BrowserSetup
             var psi = new ProcessStartInfo(exe, "--version")
             {
                 RedirectStandardOutput = true,
-                RedirectStandardError = true,
                 UseShellExecute = false,
             };
             proc = Process.Start(psi);
@@ -163,7 +162,6 @@ public static class BrowserSetup
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            proc?.Kill(true);
             return null; // hung --version: treat as unknown
         }
         catch (System.ComponentModel.Win32Exception)
@@ -172,6 +170,8 @@ public static class BrowserSetup
         }
         finally
         {
+            if (proc is { HasExited: false })
+                proc.Kill(true);
             proc?.Dispose();
         }
     }
@@ -187,51 +187,54 @@ public static class BrowserSetup
         Directory.CreateDirectory(AppInfo.DataDir);
         var zip = Path.Combine(AppInfo.DataDir, Asset + ".part");
         Log.Info($"Downloading Camoufox {Version}");
-        using (
-            var resp = await AppInfo.Downloads.GetAsync(
-                Url,
-                HttpCompletionOption.ResponseHeadersRead,
-                ct
-            )
-        )
+        try
         {
-            resp.EnsureSuccessStatusCode();
-            var total = resp.Content.Headers.ContentLength ?? 0;
-            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            await using (var src = await resp.Content.ReadAsStreamAsync(ct))
-            await using (var dst = File.Create(zip))
+            using (
+                var resp = await AppInfo.Downloads.GetAsync(
+                    Url,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    ct
+                )
+            )
             {
-                var buf = new byte[1 << 20];
-                long done = 0,
-                    lastReport = 0;
-                int n;
-                while ((n = await src.ReadAsync(buf, ct)) > 0)
+                resp.EnsureSuccessStatusCode();
+                var total = resp.Content.Headers.ContentLength ?? 0;
+                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                await using (var src = await resp.Content.ReadAsStreamAsync(ct))
+                await using (var dst = File.Create(zip))
                 {
-                    hash.AppendData(buf, 0, n);
-                    await dst.WriteAsync(buf.AsMemory(0, n), ct);
-                    done += n;
-                    if (done - lastReport >= 4 << 20)
+                    var buf = new byte[1 << 20];
+                    long done = 0,
+                        lastReport = 0;
+                    int n;
+                    while ((n = await src.ReadAsync(buf, ct)) > 0)
                     {
-                        progress?.Report((done, total));
-                        lastReport = done;
+                        hash.AppendData(buf, 0, n);
+                        await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                        done += n;
+                        if (done - lastReport >= 4 << 20)
+                        {
+                            progress?.Report((done, total));
+                            lastReport = done;
+                        }
                     }
+                    progress?.Report((done, total));
                 }
-                progress?.Report((done, total));
+                var got = Convert.ToHexStringLower(hash.GetHashAndReset());
+                if (got != Sha256)
+                    throw new InvalidDataException(
+                        $"Camoufox download is corrupt (sha256 {got}, expected {Sha256})."
+                    );
             }
-            var got = Convert.ToHexStringLower(hash.GetHashAndReset());
-            if (got != Sha256)
-            {
-                File.Delete(zip);
-                throw new InvalidDataException(
-                    $"Camoufox download is corrupt (sha256 {got}, expected {Sha256})."
-                );
-            }
-        }
 
-        if (Directory.Exists(InstallDir))
-            Directory.Delete(InstallDir, true); // half-extracted leftovers
-        ZipFile.ExtractToDirectory(zip, InstallDir);
-        File.Delete(zip);
+            if (Directory.Exists(InstallDir))
+                Directory.Delete(InstallDir, true); // half-extracted leftovers
+            ZipFile.ExtractToDirectory(zip, InstallDir);
+        }
+        finally
+        {
+            File.Delete(zip); // the download restarts from zero, so a leftover is dead weight
+        }
         var exe = Path.Combine(InstallDir, "camoufox-bin");
         if (!File.Exists(exe))
             throw new FileNotFoundException("camoufox-bin missing from the download", exe);

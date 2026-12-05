@@ -5,9 +5,8 @@ namespace GymLocker.Core;
 /// (fuckingfast has fast and slow CDN edges). Deliberately conservative: it only acts when
 /// a clearly healthy peer proves the line can do better.
 /// </summary>
-public sealed class StallMonitor(double floorBps)
+public sealed class StallMonitor
 {
-    public double FloorBps { get; set; } = floorBps;
     private const double WindowS = 45;
     private const double MinActiveS = 40;
     private const double RelativeFloor = 0.30;
@@ -37,11 +36,13 @@ public sealed class StallMonitor(double floorBps)
     }
 
     /// <summary>
-    /// The slowest active gid worth swapping and its average speed, or null.
+    /// The slowest active gid worth swapping and its average speed, or null. Only files under
+    /// <paramref name="floorBps"/> count as slow.
     /// </summary>
     public (string Gid, double Bps)? Stalled(
         IEnumerable<string> activeGids,
-        IReadOnlyDictionary<string, int> swaps
+        IReadOnlyDictionary<string, int> swaps,
+        double floorBps
     )
     {
         var speeds = activeGids
@@ -52,12 +53,12 @@ public sealed class StallMonitor(double floorBps)
         if (speeds.Count < 2)
             return null;
         var peak = speeds.Max(x => x.v);
-        if (peak < FloorBps * 2)
+        if (peak < floorBps * 2)
             return null;
         var worst = speeds
             .Where(x =>
                 swaps.GetValueOrDefault(x.g) < MaxReresolves
-                && x.v < FloorBps
+                && x.v < floorBps
                 && x.v < peak * RelativeFloor
             )
             .OrderBy(x => x.v)

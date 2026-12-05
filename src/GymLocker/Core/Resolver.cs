@@ -16,6 +16,8 @@ public sealed class Resolver(IPlaywright playwright, string executable) : IAsync
     // Firefox creeps up in memory over a long batch; a clean restart keeps it flat.
     private const int RecycleAfter = 25;
 
+    private const int Retries = 1;
+
     private static readonly string[] AdHosts =
     [
         "c8yq5.sbs",
@@ -32,12 +34,11 @@ public sealed class Resolver(IPlaywright playwright, string executable) : IAsync
 
     public async Task<(string SignedUrl, string FileName)> ResolveAsync(
         string url,
-        CancellationToken ct,
-        int retries = 1
+        CancellationToken ct
     )
     {
         Exception? last = null;
-        for (var attempt = 0; attempt <= retries; attempt++)
+        for (var attempt = 0; attempt <= Retries; attempt++)
         {
             ct.ThrowIfCancellationRequested();
             try
@@ -54,7 +55,7 @@ public sealed class Resolver(IPlaywright playwright, string executable) : IAsync
             {
                 last = e;
                 Log.Warn(
-                    $"Resolve failed ({attempt + 1}/{retries + 1}), restarting Camoufox: {e.Message}"
+                    $"Resolve failed ({attempt + 1}/{Retries + 1}), restarting Camoufox: {e.Message}"
                 );
                 await CloseBrowserAsync();
                 await Task.Delay(2000, ct);
