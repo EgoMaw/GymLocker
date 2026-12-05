@@ -2,9 +2,9 @@
 
 **Download FitGirl Repacks from fuckingfast.co without the clicking.** Paste a game page, pick a folder, hit Add. GymLocker fetches every part, opens each part's page for you, downloads several parts at once, and unzips the game when it's done.
 
-A Linux desktop app, written in C# with Avalonia. It started as a port of [FitFast Downloader](https://github.com/DEM9N101/FitFast-Downloader), a Windows app written in Python.
+A desktop app for Linux and Windows, written in C# with Avalonia. It started as a port of [FitFast Downloader](https://github.com/DEM9N101/FitFast-Downloader), a Windows app written in Python.
 
-> **Early days.** It works end to end on Linux, but it's young. No Windows or macOS build yet, and the app's name may still change.
+> **Early days.** It works end to end on Linux, but it's young. The Windows build is new and not yet tested on a real Windows machine.
 
 ---
 
@@ -31,7 +31,7 @@ GymLocker does that clicking for you, in a hidden browser, and then hands each r
 
 ### Install
 
-Grab `GymLocker-linux-x64.tar.gz` from the [releases page](https://github.com/EgoMaw/GymLocker/releases), unpack it anywhere, and run `./GymLocker`. Keep the `.playwright` folder next to the program; it needs it.
+Grab `GymLocker-<version>-linux-x64.tar.gz` (Linux) or `GymLocker-<version>-win-x64.zip` (Windows) from the [releases page](https://github.com/EgoMaw/GymLocker/releases), unpack it anywhere, and run `GymLocker`. Keep the `.playwright` folder next to the program; it needs it.
 
 No .NET install needed; everything's inside.
 
@@ -66,7 +66,7 @@ Pick a program under **Save to › Run when done**. Each new game copies it. To 
 
 - It runs once, after all files of the game have been downloaded, regardless of unzipping status. It doesn't run if any file failed or was stopped.
 - When unzip is on, it waits for unzipping to finish.
-- It must be executable (`chmod +x`). Scripts need a `#!` first line.
+- On Linux it must be executable (`chmod +x`), and scripts need a `#!` first line. On Windows, pick an `.exe`, `.bat` or `.cmd`.
 - It starts inside the game folder and gets:
 
 | What | Value |
@@ -95,20 +95,20 @@ That's fuckingfast handing you a slow server. Leave **Swap slow files to a faste
 Signed links expire. Click **Resume / retry** on the game in the **Games** tab; finished parts are kept and the rest pick up where they stopped.
 
 **It downloaded but didn't unzip.**
-No unzip tool was found. Install `unrar` preferably the full non-free version for best compatibility on linux, `unzip` and .
+No unzip tool was found. On Linux, install `unrar` (the full non-free one works best) or `7z`. On Windows, install [7-Zip](https://www.7-zip.org) or [WinRAR](https://www.win-rar.com). Then click **Recheck** under Setup.
 
 **Something else broke.**
-The error window has **Copy details** and **Report on GitHub**: paste the details into the issue it opens. Logs live in `~/.config/GymLocker/logs/`.
+The error window has **Copy details** and **Report on GitHub**: paste the details into the issue it opens. Logs live in `~/.config/GymLocker/logs/` on Linux and `%APPDATA%\GymLocker\logs\` on Windows.
 
 ## FAQ
 
 **Is it free?** Yes.
 
-**Does it work on Windows or macOS?** Not yet. Linux x64 only for now.
+**Does it work on Windows or macOS?** Windows x64: yes, new and lightly tested. macOS: not yet.
 
 **Why is the browser 1.3 GB?** It's a full Firefox build. It's downloaded once.
 
-**Can I use a Camoufox I already have?** Yes: **I already have it…** and pick its `camoufox-bin`. GymLocker is tested with Camoufox `156.0.1-beta.36`; other versions may work but are flagged.
+**Can I use a Camoufox I already have?** Yes: **I already have it…** and pick its `camoufox-bin` (`camoufox.exe` on Windows). GymLocker is tested with Camoufox `156.0.1-beta.36`; other versions may work but are flagged.
 
 **Where do games end up?** In the folder you chose, inside a subfolder named after the game. Re-adding the same game reuses that folder, so downloads resume.
 
@@ -122,7 +122,8 @@ Needs [mise](https://mise.jdx.dev/) (installs the .NET 11 SDK and tools for you)
 mise install
 dotnet run --project src/GymLocker      # run it
 dotnet test Tests/GymLocker.Tests.csproj
-mise run publish                         # → publish/GymLocker-linux-x64.tar.gz
+mise run publish:linux                   # → publish/linux-x64/
+mise run publish:windows                 # → publish/win-x64/
 ```
 
 Contributors and coding agents: see [AGENTS.md](AGENTS.md) for the architecture and conventions.

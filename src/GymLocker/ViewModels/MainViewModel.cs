@@ -25,7 +25,7 @@ public interface IUi
 public partial class MainViewModel : ObservableObject, IAsyncDisposable
 {
     private readonly IUi _ui;
-    private Scheduler? _scheduler;
+    private readonly Scheduler _scheduler;
 
     public Settings Settings { get; }
 
@@ -34,6 +34,9 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         _ui = ui;
         Settings = settings;
         Destination = settings.Destination;
+        _scheduler = new Scheduler(settings);
+        _scheduler.Changed += s => Dispatcher.UIThread.Post(() => Apply(s));
+        _scheduler.Notice += (k, m) => Dispatcher.UIThread.Post(() => _ui.Toast(k, m));
     }
 
     // ------------------------------------------------------------------ form
@@ -131,19 +134,18 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         Log.Info($"{Log.Environment} starting");
         Peak = $"peak {Format.Speed(Settings.PeakSpeedBps)}";
-        var scheduler = CreateScheduler();
         await CheckReadinessAsync();
         if (!Settings.Onboarded && UnzipMissing)
             AutoExtract = false; // first run without an unzip tool: don't promise an unzip that will fail
         WelcomeOpen = !Settings.Onboarded || !_browser.Usable;
-        if (scheduler.RestoredUnfinished == 0)
+        if (_scheduler.RestoredUnfinished == 0)
             return;
         // Unfinished games and nothing to set up: land where Resume / retry lives.
         if (!WelcomeOpen && Aria2Row == RowState.Ok)
             ViewTab = 2;
         _ui.Toast(
             NoticeKind.Info,
-            $"{scheduler.RestoredUnfinished} file(s) didn't finish last time. Click Resume / retry on the game to continue."
+            $"{_scheduler.RestoredUnfinished} file(s) didn't finish last time. Click Resume / retry on the game to continue."
         );
     }
 
@@ -152,17 +154,8 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         ShuttingDown = true;
         _setupCts?.Cancel();
         Settings.Save();
-        if (_scheduler is not null)
-            await _scheduler.DisposeAsync();
+        await _scheduler.DisposeAsync();
         GC.SuppressFinalize(this);
-    }
-
-    private Scheduler CreateScheduler()
-    {
-        _scheduler = new Scheduler(Settings);
-        _scheduler.Changed += s => Dispatcher.UIThread.Post(() => Apply(s));
-        _scheduler.Notice += (k, m) => Dispatcher.UIThread.Post(() => _ui.Toast(k, m));
-        return _scheduler;
     }
 
     // ------------------------------------------------------------------ commands
@@ -248,11 +241,11 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         Settings.Destination = Destination.Trim();
         Settings.Save(); // also saved on close; saving here keeps the folder choice if the app crashes mid-download
 
-        if (_scheduler is not { } scheduler || !await EnsureReadyForAddAsync())
+        if (!await EnsureReadyForAddAsync())
             return;
         try
         {
-            var r = await scheduler.AddBatchAsync(
+            var r = await _scheduler.AddBatchAsync(
                 urls,
                 new Batch(Path.GetFileName(folder), folder, AutoExtract, DeleteAfter, DefaultHook)
             );
@@ -292,8 +285,6 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private async Task PauseAllAsync()
     {
-        if (_scheduler is null)
-            return;
         Log.Info(Paused ? "User resumed all" : "User paused all");
         if (Paused)
             await _scheduler.ResumeAllAsync();
@@ -304,7 +295,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private async Task CancelAllAsync()
     {
-        if (_scheduler is null || !Running)
+        if (!Running)
             return;
         if (
             await _ui.ConfirmAsync(
@@ -319,25 +310,20 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     }
 
     [RelayCommand]
-    private Task ClearFinishedAsync() => _scheduler?.ClearFinishedAsync() ?? Task.CompletedTask;
+    private Task ClearFinishedAsync() => _scheduler.ClearFinishedAsync();
 
     [RelayCommand]
-    private Task PauseAsync(JobViewModel job) =>
-        _scheduler?.PauseAsync(job.Id) ?? Task.CompletedTask;
+    private Task PauseAsync(JobViewModel job) => _scheduler.PauseAsync(job.Id);
 
     [RelayCommand]
-    private Task ResumeAsync(JobViewModel job) =>
-        _scheduler?.ResumeAsync(job.Id) ?? Task.CompletedTask;
+    private Task ResumeAsync(JobViewModel job) => _scheduler.ResumeAsync(job.Id);
 
     [RelayCommand]
-    private Task RetryAsync(JobViewModel job) =>
-        _scheduler?.RetryAsync(job.Id) ?? Task.CompletedTask;
+    private Task RetryAsync(JobViewModel job) => _scheduler.RetryAsync(job.Id);
 
     [RelayCommand]
     private async Task RetryFailedAsync(BatchViewModel game)
     {
-        if (_scheduler is null)
-            return;
         var failed = AllJobs.Where(j => j.CanRetry && j.Batch == game.Batch).ToList();
         Log.Info($"User retried {failed.Count} file(s) in {game.Name}");
         foreach (var j in failed)
@@ -350,8 +336,6 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private async Task RemoveGameAsync(BatchViewModel game)
     {
-        if (_scheduler is null)
-            return;
         var (ok, delete) = await _ui.ConfirmAsync(
             $"Remove \"{game.Name}\"?",
             "Are you sure you want to remove this game? Any unfinished downloads may be lost.",

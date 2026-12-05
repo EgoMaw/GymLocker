@@ -17,14 +17,29 @@ public static partial class Extractor
     [GeneratedRegex(@"(\d{1,3})%")]
     private static partial Regex Percent();
 
-    private static readonly string[] SystemTools = ["unrar", "rar", "7z", "bsdtar"];
-
     public static string? FindTool()
     {
-        var bundled = Path.Combine(AppInfo.VendorDir, "unrar");
+        var bundled = Path.Combine(AppInfo.VendorDir, Tools.Exe("unrar"));
         if (File.Exists(bundled))
             return bundled;
-        return SystemTools.Select(Tools.Which).FirstOrDefault(p => p is not null);
+        return Tools.Which("unrar", "rar", "7z", "bsdtar")
+            ?? (OperatingSystem.IsWindows() ? WindowsInstalls().FirstOrDefault(File.Exists) : null);
+    }
+
+    // WinRAR and 7-Zip don't add themselves to PATH, so look where their installers put them.
+    private static IEnumerable<string> WindowsInstalls()
+    {
+        foreach (
+            var dir in new[]
+            {
+                Environment.SpecialFolder.ProgramFiles,
+                Environment.SpecialFolder.ProgramFilesX86,
+            }.Select(Environment.GetFolderPath)
+        )
+        {
+            yield return Path.Combine(dir, "WinRAR", "UnRAR.exe");
+            yield return Path.Combine(dir, "7-Zip", "7z.exe");
+        }
     }
 
     /// <summary>
@@ -55,7 +70,7 @@ public static partial class Extractor
             RedirectStandardError = true,
             UseShellExecute = false,
         };
-        string[] args = Path.GetFileName(tool) switch
+        string[] args = Path.GetFileNameWithoutExtension(tool) switch
         {
             "bsdtar" => ["-x", "-f", archive, "-C", dest],
             "7z" => ["x", "-y", $"-o{dest}", archive],

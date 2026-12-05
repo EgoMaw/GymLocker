@@ -13,7 +13,7 @@ public class HookTests
         return await done.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task HookGetsTheGameFolderNameAndUnzipResult()
     {
         var dir = TestEnv.NewDir();
@@ -29,7 +29,7 @@ public class HookTests
         Assert.Equal($"{dir}|My Game|My Game|ok|{dir}", File.ReadAllText(out_).Trim());
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task AFailingHookIsReportedWithItsExitCode()
     {
         var dir = TestEnv.NewDir();

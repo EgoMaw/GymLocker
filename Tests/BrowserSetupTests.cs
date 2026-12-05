@@ -22,7 +22,7 @@ public class BrowserSetupTests
         ]}}","build":"{{BrowserSetup.Version.Split('-', 2)[1]}}"}
         """;
 
-    [Fact]
+    [LinuxFact]
     public async Task PinnedVersionFromVersionJsonIsReady()
     {
         var dir = FakeBrowser(PinnedVersionJson);
@@ -31,7 +31,7 @@ public class BrowserSetupTests
         Assert.Equal(BrowserSetup.Version, check.Version);
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task PickingTheFolderFindsTheBinaryInside()
     {
         var dir = FakeBrowser(PinnedVersionJson);
@@ -40,7 +40,7 @@ public class BrowserSetupTests
         Assert.Equal(Path.Combine(dir, "camoufox-bin"), check.Executable);
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task OtherVersionIsUsableButUntested()
     {
         var dir = FakeBrowser("""{"version":"159.0","build":"beta.1"}""");
@@ -50,7 +50,7 @@ public class BrowserSetupTests
         Assert.Equal("159.0-beta.1", check.Version);
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task WithoutVersionJsonTheBinaryIsAsked()
     {
         var dir = FakeBrowser(null, "echo 'Camoufox Camoufox 156.0.1-beta.36'");
@@ -58,7 +58,7 @@ public class BrowserSetupTests
         Assert.Equal(BrowserState.Ready, check.State);
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task SomethingThatIsNotCamoufoxIsRefused()
     {
         var dir = FakeBrowser(null, "echo hello");
@@ -76,7 +76,7 @@ public class BrowserSetupTests
         Assert.Contains(gone, check.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task ANonExecutableFileIsRefused()
     {
         var file = Path.Combine(TestEnv.NewDir(), "camoufox-bin");

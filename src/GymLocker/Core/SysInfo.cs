@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 
 namespace GymLocker.Core;
 
@@ -14,10 +15,17 @@ public static class SysInfo
     private const long HeadroomMb = 3072;
 
     /// <summary>
-    /// Free RAM in MB from /proc/meminfo, or null when unknown (non-Linux for now).
+    /// Free RAM in MB, or null when unknown.
     /// </summary>
     public static long? AvailableRamMb()
     {
+        if (OperatingSystem.IsWindows())
+        {
+            var status = new MemoryStatusEx { Length = (uint)Marshal.SizeOf<MemoryStatusEx>() };
+            return GlobalMemoryStatusEx(ref status)
+                ? (long)(status.AvailPhys / (1024 * 1024))
+                : null;
+        }
         try
         {
             foreach (var line in File.ReadLines("/proc/meminfo"))
@@ -30,6 +38,24 @@ public static class SysInfo
         catch (IOException) { }
         return null;
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MemoryStatusEx
+    {
+        public uint Length;
+        public uint MemoryLoad;
+        public ulong TotalPhys;
+        public ulong AvailPhys;
+        public ulong TotalPageFile;
+        public ulong AvailPageFile;
+        public ulong TotalVirtual;
+        public ulong AvailVirtual;
+        public ulong AvailExtendedVirtual;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GlobalMemoryStatusEx(ref MemoryStatusEx buffer);
 
     /// <summary>
     /// Workers this machine can afford, plus a plain note when the request was lowered.

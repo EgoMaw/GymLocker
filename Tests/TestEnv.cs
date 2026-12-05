@@ -18,6 +18,8 @@ internal static class TestEnv
     {
         Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", Path.Combine(Root, "config"));
         Environment.SetEnvironmentVariable("XDG_DATA_HOME", Path.Combine(Root, "data"));
+        Environment.SetEnvironmentVariable("APPDATA", Path.Combine(Root, "config"));
+        Environment.SetEnvironmentVariable("LOCALAPPDATA", Path.Combine(Root, "data"));
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
             try
@@ -42,5 +44,17 @@ internal static class TestEnv
         File.WriteAllText(path, "#!/bin/sh\n" + body + "\n");
         File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.UserExecute);
         return path;
+    }
+}
+
+/// <summary>
+/// A test that runs <c>/bin/sh</c> stand-ins (<see cref="TestEnv.Script"/>): skipped off Linux.
+/// </summary>
+internal sealed class LinuxFactAttribute : FactAttribute
+{
+    public LinuxFactAttribute()
+    {
+        if (!OperatingSystem.IsLinux())
+            Skip = "Linux only: uses /bin/sh stand-ins";
     }
 }

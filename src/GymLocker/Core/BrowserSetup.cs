@@ -33,11 +33,22 @@ public sealed record BrowserCheck(
 public static class BrowserSetup
 {
     public const string Version = "156.0.1-beta.36";
-    private const string Asset = $"camoufox-{Version}-lin.x86_64.zip";
-    private const string Url =
-        $"https://github.com/daijro/camoufox/releases/download/v{Version}/{Asset}";
-    private const string Sha256 =
-        "72637885ee67c93466ad377831c647192f8f08fb5c6fd9279de1320b49dd2b53";
+    private static readonly (string Asset, string Sha256) Build = OperatingSystem.IsWindows()
+        ? (
+            $"camoufox-{Version}-win.x86_64.zip",
+            "096fd4832a7a32f2aa7f7bdd07fe6253dda296cbe783acd7bc2c86cf5ae62031"
+        )
+        : (
+            $"camoufox-{Version}-lin.x86_64.zip",
+            "72637885ee67c93466ad377831c647192f8f08fb5c6fd9279de1320b49dd2b53"
+        );
+    private static string Url =>
+        $"https://github.com/daijro/camoufox/releases/download/v{Version}/{Build.Asset}";
+
+    /// <summary>
+    /// The browser's program file: <c>camoufox-bin</c> on Linux, <c>camoufox.exe</c> on Windows.
+    /// </summary>
+    public static string ExeName => OperatingSystem.IsWindows() ? "camoufox.exe" : "camoufox-bin";
 
     private static string InstallDir => Path.Combine(AppInfo.DataDir, "camoufox", Version);
     private static string Marker => Path.Combine(InstallDir, ".installed");
@@ -52,7 +63,7 @@ public static class BrowserSetup
         if (!string.IsNullOrWhiteSpace(userPath))
             exe = ExecutableFor(userPath);
         else if (File.Exists(Marker))
-            exe = Path.Combine(InstallDir, "camoufox-bin");
+            exe = Path.Combine(InstallDir, ExeName);
         else
             return new(BrowserState.Missing, null, null, "Not installed yet.");
 
@@ -66,7 +77,9 @@ public static class BrowserSetup
                 new(BrowserState.Missing, exe, null, $"{Path.GetFileName(exe)} is not executable.")
             );
 
-        var version = ReadVersionFile(exe);
+        // The Windows build has no version.json, and our own install records its version.
+        var version = ReadVersionFile(exe)
+            ?? (string.IsNullOrWhiteSpace(userPath) ? File.ReadAllText(Marker).Trim() : null);
         if (version is null)
         {
             Log.Info($"No version.json next to {exe}, asking the binary");
@@ -102,10 +115,10 @@ public static class BrowserSetup
     }
 
     /// <summary>
-    /// A picked file is used as is; a picked folder means the <c>camoufox-bin</c> inside it.
+    /// A picked file is used as is; a picked folder means the browser's program inside it.
     /// </summary>
     public static string ExecutableFor(string picked) =>
-        Directory.Exists(picked) ? Path.Combine(picked, "camoufox-bin") : picked;
+        Directory.Exists(picked) ? Path.Combine(picked, ExeName) : picked;
 
     /// <summary>
     /// <c>version.json</c> next to the binary: <c>{"version":"156.0.1","build":"beta.36"}</c>.
@@ -185,7 +198,7 @@ public static class BrowserSetup
     )
     {
         Directory.CreateDirectory(AppInfo.DataDir);
-        var zip = Path.Combine(AppInfo.DataDir, Asset + ".part");
+        var zip = Path.Combine(AppInfo.DataDir, Build.Asset + ".part");
         Log.Info($"Downloading Camoufox {Version}");
         try
         {
@@ -221,9 +234,9 @@ public static class BrowserSetup
                     progress?.Report((done, total));
                 }
                 var got = Convert.ToHexStringLower(hash.GetHashAndReset());
-                if (got != Sha256)
+                if (got != Build.Sha256)
                     throw new InvalidDataException(
-                        $"Camoufox download is corrupt (sha256 {got}, expected {Sha256})."
+                        $"Camoufox download is corrupt (sha256 {got}, expected {Build.Sha256})."
                     );
             }
 
@@ -235,9 +248,9 @@ public static class BrowserSetup
         {
             File.Delete(zip); // the download restarts from zero, so a leftover is dead weight
         }
-        var exe = Path.Combine(InstallDir, "camoufox-bin");
+        var exe = Path.Combine(InstallDir, ExeName);
         if (!File.Exists(exe))
-            throw new FileNotFoundException("camoufox-bin missing from the download", exe);
+            throw new FileNotFoundException($"{ExeName} missing from the download", exe);
         if (!OperatingSystem.IsWindows())
             File.SetUnixFileMode(
                 exe,

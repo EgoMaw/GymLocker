@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-GymLocker is a Linux desktop app (C#, .NET 11, Avalonia 12) that downloads FitGirl repacks hosted on fuckingfast.co. It is a port of the Python app at `~/Git/FitFast-Downloader` and replaces an abandoned Rust fork (`~/Git/Personal/ffgrab`). fuckingfast shows each file on its own web page, so a headless **Camoufox** (patched Firefox) driven by Playwright opens the page and clicks Download to get a signed link, and **aria2c** downloads it.
+GymLocker is a desktop app for Linux and Windows (C#, .NET 11, Avalonia 12) that downloads FitGirl repacks hosted on fuckingfast.co. It is a port of the Python app at `~/Git/FitFast-Downloader` and replaces an abandoned Rust fork (`~/Git/Personal/ffgrab`). fuckingfast shows each file on its own web page, so a headless **Camoufox** (patched Firefox) driven by Playwright opens the page and clicks Download to get a signed link, and **aria2c** downloads it.
 
 ## Architecture & Data Flow
 
@@ -42,8 +42,7 @@ dotnet build GymLocker.slnx --disable-build-servers         # VBCSCompiler fails
 dotnet run --project src/GymLocker
 dotnet test Tests/GymLocker.Tests.csproj                    # add --filter "FullyQualifiedName~LinksTests" for one class
 dotnet run --project spikes/Smoke -- [fitgirl-page] [files=2] [seconds=40]   # live network + Camoufox
-dotnet publish src/GymLocker -c Release -r linux-x64 --self-contained \
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish/GymLocker-linux-x64
+mise run publish:linux                                      # or publish:windows → publish/<rid>/
 csharpier format .                                          # or: hk fix --all
 ```
 
@@ -91,11 +90,13 @@ csharpier format .                                          # or: hk fix --all
   - `~/.config/GymLocker/{config.json,queue.json}`
   - `~/.config/GymLocker/logs/{gymlocker,aria2}.log`
   - `~/.local/share/GymLocker/{camoufox/,aria2c}`
+  - Windows: `%APPDATA%\GymLocker\` (config, queue, logs) and `%LOCALAPPDATA%\GymLocker\` (camoufox, aria2c.exe)
 
 ## Runtime/Tooling Preferences
 
 - **mise** manages the toolchain (`mise.toml`): .NET 11 SDK, `dotnet:csharp-ls`, `dotnet:csharpier`, plus Fedora libraries for Avalonia (`libICE`, `libSM`, `libgdiplus`, `fontconfig`).
-- **Linux x64 only** for now (`RuntimeIdentifier=linux-x64`). `app.manifest` is a template leftover for Windows.
+- **Linux x64 and Windows x64.** No fixed `RuntimeIdentifier`; the `publish:*` mise tasks pass `-r`. Per-OS differences live in `Tools.Exe`, `BrowserSetup` (asset, SHA, `camoufox.exe`), `Aria2.Install` (official Windows zip), `Extractor.FindTool` (7-Zip/WinRAR install folders) and `SysInfo.AvailableRamMb`. Windows users install 7-Zip or WinRAR themselves; nothing is bundled. `app.manifest` turns on `longPathAware`.
+- **Tests:** ones that run `/bin/sh` stand-ins use `[LinuxFact]` and skip elsewhere; don't add Windows variants of them.
 - **Version pins:** `Microsoft.Playwright` **1.62.0** goes with Camoufox **156.0.1-beta.36**. Playwright 1.65 fails at `NewPage` with `setDownloadOptions … legacyInterceptor`, and ffgrab's Firefox 159 build gets a 403 on `/go`. Bump both together, and rerun `spikes/Resolve` first.
 - **fuckingfast limits:** keep `ConnectionsPerFile` at 1, since the host sends a broken `Content-Range` for split ranges, and speed comes from `ConcurrentFiles`. Never add `--lowest-speed-limit` to aria2.
 - **aria2's RPC** rejects chunked bodies. Send a sized `StringContent`, and use `system.multicall` for statuses.

@@ -150,12 +150,11 @@ public sealed partial class Scheduler
         }
         await PublishAsync();
 
-        string? signed = null,
-            name = null,
-            error = null;
+        (string SignedUrl, string FileName)? resolved = null;
+        var error = "";
         try
         {
-            (signed, name) = await resolver.ResolveAsync(job.Url, e.Stop.Token);
+            resolved = await resolver.ResolveAsync(job.Url, e.Stop.Token);
         }
         catch (ResolveException ex)
         {
@@ -170,17 +169,17 @@ public sealed partial class Scheduler
                 ReleasePermit(job);
                 return;
             }
-            if (error is not null)
+            if (resolved is not { } r)
             {
                 Fail(job, error);
                 return;
             }
             // A re-resolve keeps the old name so aria2 finds its .aria2 control file and resumes.
             if (!again)
-                job.FileName = name!;
+                job.FileName = r.FileName;
             try
             {
-                job.Gid = await e.Aria2.AddAsync(signed!, job.Batch.Folder, job.FileName);
+                job.Gid = await e.Aria2.AddAsync(r.SignedUrl, job.Batch.Folder, job.FileName);
                 job.State = JobState.Downloading;
                 job.Status = again ? "Resuming…" : "Starting…";
             }

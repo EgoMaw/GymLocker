@@ -579,7 +579,7 @@
                         Content="I already have it…"
                         Command="{Binding PickBrowserCommand}"
                         IsVisible="{Binding !SetupRunning}"
-                        ToolTip.Tip="Already have CamouBrowser? Find its camoufox-bin file."
+                        ToolTip.Tip="Already have CamouBrowser? Find its program file (camoufox-bin, or camoufox.exe on Windows)."
                       />
                       <Button
                         Content="Cancel"

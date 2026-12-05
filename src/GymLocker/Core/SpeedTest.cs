@@ -20,7 +20,7 @@ public static class SpeedTest
         Directory.CreateDirectory(dir);
         long peak = 0,
             done = 0;
-        var seconds = (double)Seconds;
+        var seconds = Seconds;
         try
         {
             await using var aria2 = new Aria2(16, 1);

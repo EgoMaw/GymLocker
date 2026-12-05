@@ -70,7 +70,9 @@ public partial class MainViewModel
     public partial string DiskText { get; set; } = "Checking…";
 
     public static string UnzipInstallCommand =>
-        "sudo apt install unrar    # or: https://www.win-rar.com";
+        OperatingSystem.IsWindows()
+            ? "https://www.7-zip.org    # or: https://www.win-rar.com"
+            : "sudo apt install unrar    # or: sudo dnf install unrar";
 #pragma warning disable CA1822 // instance on purpose: compiled XAML bindings read it from the DataContext
     public string AppName => AppInfo.Name;
 #pragma warning restore CA1822
@@ -124,7 +126,9 @@ public partial class MainViewModel
         UnzipMissing = tool is null;
         UnzipRow = tool is null ? RowState.Warn : RowState.Ok;
         UnzipText = tool is null
-            ? "No unrar tool found, optionally install unrar/WinRAR, then click Recheck:"
+            ? OperatingSystem.IsWindows()
+                ? "No unzip tool found. Install 7-Zip or WinRAR, then click Recheck:"
+                : "No unrar tool found, optionally install unrar/WinRAR, then click Recheck:"
             : $"Ready, using {Path.GetFileName(tool)}.";
     }
 
@@ -284,7 +288,10 @@ public partial class MainViewModel
     {
         if (SetupRunning)
             return;
-        if (await _ui.PickFileAsync("Choose camoufox-bin", Settings.BrowserPath) is not { } picked)
+        if (
+            await _ui.PickFileAsync($"Choose {BrowserSetup.ExeName}", Settings.BrowserPath)
+            is not { } picked
+        )
             return;
         Log.Info($"User picked browser: {picked}");
         var check = await BrowserSetup.CheckAsync(picked, CancellationToken.None);

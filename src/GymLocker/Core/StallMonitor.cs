@@ -25,9 +25,13 @@ public sealed class StallMonitor
 
     public void Forget(string gid) => _samples.Remove(gid);
 
-    private double? AvgSpeed(string gid)
+    /// <summary>
+    /// Average speed over the window, or null until the file has run <see cref="MinActiveS"/>
+    /// seconds (start-up is always slow).
+    /// </summary>
+    private double? SteadySpeed(string gid)
     {
-        if (!_samples.TryGetValue(gid, out var buf) || buf.Count < 4)
+        if (!_samples.TryGetValue(gid, out var buf))
             return null;
         var (t0, b0) = buf.Peek();
         var (t1, b1) = buf.Last();
@@ -46,9 +50,9 @@ public sealed class StallMonitor
     )
     {
         var speeds = activeGids
-            .Select(g => (g, v: AvgSpeed(g)))
-            .Where(x => x.v is not null)
-            .Select(x => (x.g, v: x.v!.Value))
+            .SelectMany(g =>
+                SteadySpeed(g) is { } v ? [(g, v)] : Array.Empty<(string g, double v)>()
+            )
             .ToList();
         if (speeds.Count < 2)
             return null;

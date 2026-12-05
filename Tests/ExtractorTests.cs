@@ -39,7 +39,7 @@ public class ExtractorTests
     private static string FakeUnrar(string body) =>
         TestEnv.Script(Path.Combine(TestEnv.NewDir(), "unrar"), body);
 
-    [Fact]
+    [LinuxFact]
     public async Task ProgressWithoutNewlinesStillReachesTheCallback()
     {
         var tool = FakeUnrar(@"printf ' 12%%\b\b\b\b 50%%\b\b\b\b100%%'");
@@ -50,7 +50,7 @@ public class ExtractorTests
         Assert.Equal([12, 50, 100], seen);
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task AFailedUnzipIsReportedNotSwallowed()
     {
         var tool = FakeUnrar("echo 'CRC failed' >&2; exit 3");
