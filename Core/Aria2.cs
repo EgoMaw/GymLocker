@@ -28,6 +28,10 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
     private Process? _proc;
     private int _port;
 
+    /// An RPC call that failed in a way worth reporting or retrying, not a bug: aria2 said no,
+    /// the connection failed, or the request timed out.
+    public static bool IsRpcFailure(Exception e) => e is Aria2Exception or HttpRequestException or TaskCanceledException;
+
     /// aria2c: bundled, else on PATH, else a static build downloaded once into the data dir.
     public static async Task<string> EnsureBinaryAsync(CancellationToken ct)
     {
@@ -95,7 +99,7 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
                 await CallAsync("aria2.getVersion");
                 return;
             }
-            catch (Exception e) when (e is HttpRequestException or Aria2Exception or TaskCanceledException)
+            catch (Exception e) when (IsRpcFailure(e))
             {
                 last = e;
                 await Task.Delay(200, ct);
@@ -170,7 +174,7 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
         _proc = null;
         if (p is null) return;
         try { await CallAsync("aria2.shutdown"); }
-        catch (Exception e) when (e is HttpRequestException or Aria2Exception or TaskCanceledException) { }
+        catch (Exception e) when (IsRpcFailure(e)) { }
         using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         try { await p.WaitForExitAsync(wait.Token); }
         catch (OperationCanceledException) { p.Kill(); }
