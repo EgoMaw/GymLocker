@@ -23,7 +23,7 @@
       <ColumnDefinition Width="*" MinWidth="480" />
     </Grid.ColumnDefinitions>
     <!-- left: add a game. No numbered steps: the form resets after each add, so several games can be queued. -->
-    <Border BorderThickness="0,0,1,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+    <Border BorderThickness="0,0,1,0" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
       <DockPanel>
         <Button DockPanel.Dock="Bottom" Margin="20" Content="{Binding AddLabel}" Classes="accent"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,12"
@@ -31,10 +31,10 @@
                 ToolTip.Tip="Queues this game. You can add more games while others download." />
         <ScrollViewer>
           <StackPanel Spacing="20" Margin="20,20,20,0">
-            <TextBlock Text="Add a game" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock Text="New download" FontSize="20" FontWeight="SemiBold" />
 
             <StackPanel Spacing="8">
-              <TextBlock Classes="section" Text="What to download" />
+              <TextBlock Classes="section" Text="Source" />
               <TabControl SelectedIndex="{Binding SourceTab}" Padding="0">
                 <TabItem Header="FitGirl page" FontSize="13"
                          ToolTip.Tip="{Binding AppName, StringFormat='Paste a FitGirl game page and {0} copies every download link for you.'}">
@@ -59,7 +59,7 @@
             </StackPanel>
 
             <StackPanel Spacing="8">
-              <TextBlock Classes="section" Text="Where" />
+              <TextBlock Classes="section" Text="Save to" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                 <TextBox Text="{Binding Destination}" />
                 <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseCommand}" />
@@ -286,7 +286,7 @@
         <Border IsVisible="{Binding WelcomeOpen}" Padding="8,4,0,0"
                 Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
           <ScrollViewer>
-            <StackPanel Spacing="20" MaxWidth="640" HorizontalAlignment="Left">
+            <StackPanel Spacing="20" Margin="0,0,12,0">
               <StackPanel Spacing="6">
                 <TextBlock Text="{Binding AppName, StringFormat='Welcome to {0}'}" FontSize="24" FontWeight="SemiBold" />
                 <TextBlock TextWrapping="Wrap" Opacity="0.75"

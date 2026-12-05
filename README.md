@@ -68,7 +68,7 @@ Nothing downloads until you click. You can keep using the app while the browser 
 ### Download a game
 
 1. Copy a FitGirl game page address, paste it in **FitGirl page**, click **Fetch links**.
-2. Check **Where**: the folder and the game's folder name (filled in for you).
+2. Check **Save to**: the folder and the game's folder name (filled in for you).
 3. Click **Add to downloads**.
 
 Watch progress in **Active**, every file in **All files**, and each game's status and unzip progress in **Games**. Hover any setting for a short explanation.
