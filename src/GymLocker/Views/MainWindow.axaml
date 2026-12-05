@@ -169,7 +169,7 @@
       </Grid>
 
       <Panel>
-        <TabControl>
+        <TabControl SelectedIndex="{Binding ViewTab}">
           <TabItem Header="Active">
             <ListBox Classes="cards" ItemsSource="{Binding ActiveJobs}">
               <ListBox.ItemTemplate>
@@ -283,84 +283,118 @@
 
         <!-- Welcome + readiness checklist. Covers the tabs on first run, when the browser isn't ready,
              or when opened from Setup. Nothing downloads until the user clicks Download. -->
-        <Border IsVisible="{Binding WelcomeOpen}" Classes="card" Padding="22"
+        <Border IsVisible="{Binding WelcomeOpen}" Padding="8,4,0,0"
                 Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
           <ScrollViewer>
-            <StackPanel Spacing="16" MaxWidth="640" HorizontalAlignment="Left">
+            <StackPanel Spacing="20" MaxWidth="640" HorizontalAlignment="Left">
               <StackPanel Spacing="6">
-                <TextBlock Text="{Binding AppName, StringFormat='Welcome to {0}'}" FontSize="20" FontWeight="SemiBold" />
-                <TextBlock TextWrapping="Wrap" Opacity="0.8"
+                <TextBlock Text="{Binding AppName, StringFormat='Welcome to {0}'}" FontSize="24" FontWeight="SemiBold" />
+                <TextBlock TextWrapping="Wrap" Opacity="0.75"
                            Text="{Binding AppName, StringFormat='Paste a FitGirl game page on the left, pick a folder, and hit Add. {0} handles the rest.'}" />
               </StackPanel>
 
-              <TextBlock Classes="section" Text="Quick setup" />
+              <Border Classes="card" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                      ClipToBounds="True">
+                <StackPanel>
+                  <!-- header: title + recheck -->
+                  <Grid ColumnDefinitions="*,Auto" Margin="18,12,10,12">
+                    <TextBlock Classes="section" Text="Quick setup" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="Recheck" Command="{Binding RecheckCommand}"
+                            Classes="subtle" Padding="10,4" />
+                  </Grid>
+                  <Border Classes="divider" />
 
-              <!-- Hidden browser -->
-              <Grid ColumnDefinitions="28,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
-                <TextBlock Grid.RowSpan="2" FontSize="18" FontWeight="Bold"
-                           Text="{Binding BrowserRow, Converter={x:Static v:Converters.RowGlyph}}"
-                           Foreground="{Binding BrowserRow, Converter={x:Static v:Converters.RowBrush}}" />
-                <TextBlock Grid.Column="1" Text="CamouBrowser" FontWeight="SemiBold" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BrowserText}" TextWrapping="Wrap"
-                           Classes="label" />
-                <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4" IsVisible="{Binding SetupRunning}">
-                  <ProgressBar Value="{Binding SetupProgress}" Maximum="100"
-                               IsIndeterminate="{Binding !SetupProgressKnown}" />
-                  <TextBlock Classes="caption" Text="{Binding SetupProgressText}" />
+                  <!-- CamouBrowser: the only row with actions -->
+                  <Grid Classes="check-row" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                    <Panel Grid.RowSpan="3" Classes="badge">
+                      <Ellipse Fill="{Binding BrowserRow, Converter={x:Static v:Converters.RowBrush}}" />
+                      <TextBlock Text="{Binding BrowserRow, Converter={x:Static v:Converters.RowGlyph}}"
+                                 Foreground="{Binding BrowserRow, Converter={x:Static v:Converters.RowBrush}}" />
+                    </Panel>
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Text="CamouBrowser" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding BrowserText}" TextWrapping="Wrap" Classes="label" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4" IsVisible="{Binding SetupRunning}">
+                      <ProgressBar Value="{Binding SetupProgress}" Maximum="100" Height="6" MinHeight="6"
+                                   CornerRadius="3" IsIndeterminate="{Binding !SetupProgressKnown}" />
+                      <TextBlock Classes="caption" Text="{Binding SetupProgressText}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                      <Button Classes="accent" Content="Download (1.3 GB)" Command="{Binding DownloadBrowserCommand}"
+                              IsVisible="{Binding !SetupRunning}"
+                              ToolTip.Tip="{Binding AppName, StringFormat='A one-time download of the version {0} is tested with.'}" />
+                      <Button Content="I already have it…" Command="{Binding PickBrowserCommand}"
+                              IsVisible="{Binding !SetupRunning}"
+                              ToolTip.Tip="Already have CamouBrowser? Find its camoufox-bin file." />
+                      <Button Content="Cancel" Command="{Binding CancelSetupCommand}"
+                              IsVisible="{Binding SetupRunning}" />
+                    </StackPanel>
+                  </Grid>
+                  <Border Classes="divider" />
+
+                  <Grid Classes="check-row" ColumnDefinitions="Auto,*">
+                    <Panel Classes="badge">
+                      <Ellipse Fill="{Binding Aria2Row, Converter={x:Static v:Converters.RowBrush}}" />
+                      <TextBlock Text="{Binding Aria2Row, Converter={x:Static v:Converters.RowGlyph}}"
+                                 Foreground="{Binding Aria2Row, Converter={x:Static v:Converters.RowBrush}}" />
+                    </Panel>
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Text="aria2" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Aria2Text}" TextWrapping="Wrap" Classes="label" />
+                    </StackPanel>
+                  </Grid>
+                  <Border Classes="divider" />
+
+                  <Grid Classes="check-row" ColumnDefinitions="Auto,*">
+                    <Panel Classes="badge">
+                      <Ellipse Fill="{Binding UnzipRow, Converter={x:Static v:Converters.RowBrush}}" />
+                      <TextBlock Text="{Binding UnzipRow, Converter={x:Static v:Converters.RowGlyph}}"
+                                 Foreground="{Binding UnzipRow, Converter={x:Static v:Converters.RowBrush}}" />
+                    </Panel>
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Text="Unzip" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding UnzipText}" TextWrapping="Wrap" Classes="label" />
+                      <SelectableTextBlock IsVisible="{Binding UnzipMissing}" Margin="0,4,0,0"
+                                           Text="{Binding UnzipInstallCommand}" FontFamily="monospace" FontSize="12" />
+                    </StackPanel>
+                  </Grid>
+                  <Border Classes="divider" />
+
+                  <Grid Classes="check-row" ColumnDefinitions="Auto,*">
+                    <Panel Classes="badge">
+                      <Ellipse Fill="{Binding DiskRow, Converter={x:Static v:Converters.RowBrush}}" />
+                      <TextBlock Text="{Binding DiskRow, Converter={x:Static v:Converters.RowGlyph}}"
+                                 Foreground="{Binding DiskRow, Converter={x:Static v:Converters.RowBrush}}" />
+                    </Panel>
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Text="Disk space" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding DiskText}" TextWrapping="Wrap" Classes="label" />
+                    </StackPanel>
+                  </Grid>
                 </StackPanel>
-                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                  <Button Classes="accent" Content="Download (1.3 GB)" Command="{Binding DownloadBrowserCommand}"
-                          IsVisible="{Binding !SetupRunning}"
-                          ToolTip.Tip="{Binding AppName, StringFormat='A one-time download of the version {0} is tested with.'}" />
-                  <Button Content="I already have it…" Command="{Binding PickBrowserCommand}"
-                          IsVisible="{Binding !SetupRunning}"
-                          ToolTip.Tip="Already have CamouBrowser? Find its camoufox-bin file." />
-                  <Button Content="Cancel" Command="{Binding CancelSetupCommand}"
-                          IsVisible="{Binding SetupRunning}" />
-                </StackPanel>
-              </Grid>
+              </Border>
 
-              <!-- aria2 -->
-              <Grid ColumnDefinitions="28,*" RowDefinitions="Auto,Auto" RowSpacing="4">
-                <TextBlock Grid.RowSpan="2" FontSize="18" FontWeight="Bold"
-                           Text="{Binding Aria2Row, Converter={x:Static v:Converters.RowGlyph}}"
-                           Foreground="{Binding Aria2Row, Converter={x:Static v:Converters.RowBrush}}" />
-                <TextBlock Grid.Column="1" Text="aria2" FontWeight="SemiBold" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Aria2Text}" TextWrapping="Wrap"
-                           Classes="label" />
-              </Grid>
-
-              <!-- unzip tool -->
-              <Grid ColumnDefinitions="28,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
-                <TextBlock Grid.RowSpan="2" FontSize="18" FontWeight="Bold"
-                           Text="{Binding UnzipRow, Converter={x:Static v:Converters.RowGlyph}}"
-                           Foreground="{Binding UnzipRow, Converter={x:Static v:Converters.RowBrush}}" />
-                <TextBlock Grid.Column="1" Text="Unzip" FontWeight="SemiBold" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding UnzipText}" TextWrapping="Wrap"
-                           Classes="label" />
-                <SelectableTextBlock Grid.Row="2" Grid.Column="1" IsVisible="{Binding UnzipMissing}"
-                                     Text="{Binding UnzipInstallCommand}" FontFamily="monospace" FontSize="12" />
-              </Grid>
-
-              <!-- disk space -->
-              <Grid ColumnDefinitions="28,*" RowDefinitions="Auto,Auto" RowSpacing="4">
-                <TextBlock Grid.RowSpan="2" FontSize="18" FontWeight="Bold"
-                           Text="{Binding DiskRow, Converter={x:Static v:Converters.RowGlyph}}"
-                           Foreground="{Binding DiskRow, Converter={x:Static v:Converters.RowBrush}}" />
-                <TextBlock Grid.Column="1" Text="Disk space" FontWeight="SemiBold" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DiskText}" TextWrapping="Wrap"
-                           Classes="label" />
-              </Grid>
-
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Recheck" Command="{Binding RecheckCommand}" />
-                <Button Content="Done" Command="{Binding CloseSetupCommand}" IsVisible="{Binding Ready}"
-                        ToolTip.Tip="You can open Setup again from the button at the bottom." />
-              </StackPanel>
+              <Button Content="Done" Classes="accent" HorizontalAlignment="Right" Padding="24,8"
+                      Command="{Binding CloseSetupCommand}" IsVisible="{Binding Ready}"
+                      ToolTip.Tip="You can open Setup again from the button at the bottom." />
             </StackPanel>
           </ScrollViewer>
         </Border>
       </Panel>
     </DockPanel>
+
+    <!-- Shown while closing: covers the window so nothing can be clicked while downloads stop. -->
+    <Border Grid.ColumnSpan="3" IsVisible="{Binding ShuttingDown}" Background="#B0000000">
+      <Border Classes="card" Padding="28,22" HorizontalAlignment="Center" VerticalAlignment="Center"
+              Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}" MinWidth="340">
+        <StackPanel Spacing="10">
+          <TextBlock Text="{Binding AppName, StringFormat='Closing {0}…'}" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Classes="label" TextWrapping="Wrap" MaxWidth="320"
+                     Text="Stopping downloads so they can resume next time." />
+          <ProgressBar IsIndeterminate="True" Height="6" MinHeight="6" CornerRadius="3" />
+        </StackPanel>
+      </Border>
+    </Border>
   </Grid>
 </Window>

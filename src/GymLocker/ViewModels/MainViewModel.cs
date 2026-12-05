@@ -135,6 +135,18 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [ObservableProperty]
     public partial string SpeedTestLabel { get; set; } = "Test my connection";
 
+    /// <summary>
+    /// Right-side tab: 0 Active, 1 All files, 2 Games.
+    /// </summary>
+    [ObservableProperty]
+    public partial int ViewTab { get; set; }
+
+    /// <summary>
+    /// True while closing: the window shows a "stopping downloads" overlay until shutdown finishes.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ShuttingDown { get; set; }
+
     // ------------------------------------------------------------------ startup / shutdown
 
     /// <summary>
@@ -150,15 +162,20 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         if (!Settings.Onboarded && UnzipMissing)
             AutoExtract = false; // first run without an unzip tool: don't promise an unzip that will fail
         WelcomeOpen = !Settings.Onboarded || !_browser.Usable;
-        if (scheduler.RestoredUnfinished > 0)
-            _ui.Toast(
-                NoticeKind.Info,
-                $"{scheduler.RestoredUnfinished} file(s) didn't finish last time. Use Resume on a game, or add its links again."
-            );
+        if (scheduler.RestoredUnfinished == 0)
+            return;
+        // Unfinished games and nothing to set up: land where Resume / retry lives.
+        if (!WelcomeOpen && Aria2Row == RowState.Ok)
+            ViewTab = 2;
+        _ui.Toast(
+            NoticeKind.Info,
+            $"{scheduler.RestoredUnfinished} file(s) didn't finish last time. Click Resume / retry on the game to continue."
+        );
     }
 
     public async ValueTask DisposeAsync()
     {
+        ShuttingDown = true;
         _setupCts?.Cancel();
         Settings.Save();
         if (_scheduler is not null)

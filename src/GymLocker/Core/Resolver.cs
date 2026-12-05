@@ -44,6 +44,12 @@ public sealed class Resolver(IPlaywright playwright, string executable) : IAsync
             {
                 return await ResolveOnceAsync(url, ct);
             }
+            catch (Exception e)
+                when (ct.IsCancellationRequested && e is not OperationCanceledException)
+            {
+                // Shutdown closed the browser under a running page call: that's a stop, not a failure.
+                throw new OperationCanceledException(ct);
+            }
             catch (Exception e) when (e is not OperationCanceledException)
             {
                 last = e;
@@ -82,6 +88,8 @@ public sealed class Resolver(IPlaywright playwright, string executable) : IAsync
         // A fresh context per page, like Python's new_page: no cookies carry over between files.
         await using var context = await browser.NewContextAsync();
         var page = await context.NewPageAsync();
+        // Playwright's page calls take no token; closing the browser is what makes them return at once.
+        await using var stop = ct.Register(() => _ = CloseBrowserAsync());
         string? signed = null;
 
         await page.RouteAsync("**/*", async route =>
@@ -119,18 +127,18 @@ public sealed class Resolver(IPlaywright playwright, string executable) : IAsync
             url.Split('#', 2)[0],
             new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 60_000 }
         );
-        await page.WaitForTimeoutAsync(2500);
+        await Task.Delay(2500, ct);
         var title = await page.TitleAsync();
         await page.EvaluateAsync("window.open = function(){ return null; }");
         await page.ClickAsync("a.link-button", new() { Timeout = 30_000 });
-        await page.WaitForTimeoutAsync(1200);
+        await Task.Delay(1200, ct);
         await page.ClickAsync("a.link-button", new() { Timeout = 30_000 });
 
         var sw = Stopwatch.StartNew();
         while (signed is null && sw.Elapsed < TimeSpan.FromSeconds(20))
         {
             ct.ThrowIfCancellationRequested();
-            await page.WaitForTimeoutAsync(200);
+            await Task.Delay(200, ct);
         }
         if (signed is null)
             throw new ResolveException("no hx-redirect header captured after 20s");
@@ -143,8 +151,7 @@ public sealed class Resolver(IPlaywright playwright, string executable) : IAsync
 
     private async Task CloseBrowserAsync()
     {
-        var b = _browser;
-        _browser = null;
+        var b = Interlocked.Exchange(ref _browser, null); // the cancel callback and dispose can race here
         if (b is null)
             return;
         try

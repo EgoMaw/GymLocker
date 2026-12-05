@@ -28,6 +28,30 @@
     <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
   </Style>
 
+  <!-- Setup checklist: one row per item, a round status badge on the left, thin dividers between rows. -->
+  <Style Selector="Grid.check-row">
+    <Setter Property="Margin" Value="18,14" />
+    <Setter Property="ColumnSpacing" Value="14" />
+  </Style>
+  <Style Selector="Panel.badge">
+    <Setter Property="Width" Value="30" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+  <Style Selector="Panel.badge > Ellipse">
+    <Setter Property="Opacity" Value="0.16" />
+  </Style>
+  <Style Selector="Panel.badge > TextBlock">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.divider">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+  </Style>
+
   <Style Selector="TextBlock.caption">
     <Setter Property="FontSize" Value="11" />
     <Setter Property="Opacity" Value="0.65" />

@@ -65,11 +65,15 @@ public sealed partial class Scheduler
             {
                 _gate.Release();
             }
+            // Stop the resolvers first so nothing new reaches aria2; their browsers close at once
+            // (Resolver ties its page calls to this token). Then close everything side by side:
+            // aria2's graceful shutdown stops the downloads and writes the .aria2 resume files.
             await e.Stop.CancelAsync();
-            await Task.WhenAll(e.Workers.Select(w => w.ContinueWith(_ => { })));
-            foreach (var r in e.Resolvers)
-                await r.DisposeAsync();
-            await e.Aria2.DisposeAsync();
+            await Task.WhenAll(
+                Task.WhenAll(e.Workers).ContinueWith(_ => { }),
+                Task.WhenAll(e.Resolvers.Select(r => r.DisposeAsync().AsTask())),
+                e.Aria2.DisposeAsync().AsTask()
+            );
             e.Playwright.Dispose();
             e.Dispose();
             _paused = false;

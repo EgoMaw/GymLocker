@@ -424,6 +424,7 @@ public sealed partial class Scheduler : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        var started = Stopwatch.StartNew();
         await _life.CancelAsync();
         try
         {
@@ -442,5 +443,6 @@ public sealed partial class Scheduler : IAsyncDisposable
             _gate.Release();
         }
         await StopEngineAsync();
+        Log.Info($"Shut down in {started.ElapsedMilliseconds} ms");
     }
 }
