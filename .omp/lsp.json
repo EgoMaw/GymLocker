@@ -1,0 +1,14 @@
+{
+  "servers": {
+    "csharp-ls": {
+      "command": "/home/egomaw/.dotnet/tools/csharp-ls",
+      "args": ["--solution", "GymLocker.slnx"],
+      "fileTypes": [".cs"],
+      "rootMarkers": ["GymLocker.slnx", "*.csproj"],
+      "languageId": "csharp"
+    },
+    "omnisharp": {
+      "disabled": true
+    }
+  }
+}
