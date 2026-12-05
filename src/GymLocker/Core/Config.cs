@@ -6,7 +6,7 @@ namespace GymLocker.Core;
 public static class AppInfo
 {
     public const string Version = "0.1.0";
-    public const string RepoUrl = "https://github.com/DEM9N101/FitFast-Downloader";
+    public const string RepoUrl = "https://github.com/EgoMaw/GymLocker";
     public const string IssuesUrl = RepoUrl + "/issues/new";
 
     public static string ConfigDir { get; } =
@@ -51,8 +51,32 @@ public static class AppInfo
 /// </summary>
 public sealed class Settings
 {
-    public string Destination { get; set; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    public string Destination { get; set; } = DefaultDestination();
+
+    /// <summary>
+    /// <c>~/Games</c> if it exists, else the XDG download folder, else <c>~/Downloads</c>.
+    /// </summary>
+    private static string DefaultDestination()
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var games = Path.Combine(home, "Games");
+        if (Directory.Exists(games))
+            return games;
+        try
+        {
+            // user-dirs.dirs line: XDG_DOWNLOAD_DIR="$HOME/Downloads"
+            var line = File.ReadLines(Path.Combine(AppInfo.ConfigDir, "..", "user-dirs.dirs"))
+                .FirstOrDefault(l => l.StartsWith("XDG_DOWNLOAD_DIR=", StringComparison.Ordinal));
+            if (line is not null)
+                return Path.GetFullPath(
+                    line["XDG_DOWNLOAD_DIR=".Length..]
+                        .Trim('"')
+                        .Replace("$HOME", home, StringComparison.Ordinal)
+                );
+        }
+        catch (IOException) { }
+        return Path.Combine(home, "Downloads");
+    }
 
     // fuckingfast.co answers bounded range requests with a broken Content-Range, so 1 is the only
     // value that works there. Speed comes from running many files at once instead.
@@ -68,6 +92,16 @@ public sealed class Settings
     public bool DeleteArchivesAfter { get; set; }
     public double WindowWidth { get; set; } = 1180;
     public double WindowHeight { get; set; } = 760;
+
+    /// <summary>
+    /// A Camoufox the user picked (binary or its folder). Null means our own install.
+    /// </summary>
+    public string? BrowserPath { get; set; }
+
+    /// <summary>
+    /// Set once the first game is added; until then the welcome card stays open.
+    /// </summary>
+    public bool Onboarded { get; set; }
 
     private static string FilePath => Path.Combine(AppInfo.ConfigDir, "config.json");
 

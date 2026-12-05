@@ -71,7 +71,6 @@ public sealed partial class Scheduler : IAsyncDisposable
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(500);
 
     private readonly Settings _settings;
-    private readonly string _browser;
     private readonly List<Job> _jobs = [];
     private readonly Dictionary<int, Job> _byId = [];
     private int _publishedKey;
@@ -95,10 +94,15 @@ public sealed partial class Scheduler : IAsyncDisposable
     /// </summary>
     public int RestoredUnfinished { get; }
 
-    public Scheduler(Settings settings, string browserExecutable)
+    /// <summary>
+    /// Camoufox binary for the resolvers. The scheduler exists (and shows the saved list) before
+    /// the browser is set up; the engine only needs this when downloads start.
+    /// </summary>
+    public string? BrowserExecutable { get; set; }
+
+    public Scheduler(Settings settings)
     {
         _settings = settings;
-        _browser = browserExecutable;
         RestoredUnfinished = Restore();
         _savedSignature = Signature();
         _loop = Task.Run(LoopAsync);

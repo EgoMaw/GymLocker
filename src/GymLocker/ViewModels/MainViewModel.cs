@@ -16,11 +16,9 @@ public interface IUi
     Task InfoAsync(string title, string message);
     Task ErrorReportAsync(string doing, string message, string details);
     Task<string?> PickFolderAsync(string start);
+    Task<string?> PickFileAsync(string title, string? start);
     void Toast(NoticeKind kind, string message);
     Task OpenAsync(string pathOrUrl);
-    Task<bool> RunSetupAsync(
-        Func<IProgress<(long Done, long Total)>, CancellationToken, Task> install
-    );
     Task ShowHelpAsync();
 }
 
@@ -140,38 +138,37 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     // ------------------------------------------------------------------ startup / shutdown
 
     /// <summary>
-    /// First run: install the browser, then bring back the saved download list.
+    /// Brings back the saved download list, then checks what's ready. Nothing downloads by itself:
+    /// the browser is only fetched when the user clicks Download in the welcome card.
     /// </summary>
     public async Task StartAsync()
     {
         Log.Info($"{Log.Environment} starting");
         Peak = $"peak {Format.Speed(Settings.PeakSpeedBps)}";
-        if (await SchedulerAsync() is { RestoredUnfinished: > 0 } s)
+        var scheduler = CreateScheduler();
+        await CheckReadinessAsync();
+        if (!Settings.Onboarded && UnzipMissing)
+            AutoExtract = false; // first run without an unzip tool: don't promise an unzip that will fail
+        WelcomeOpen = !Settings.Onboarded || !_browser.Usable;
+        if (scheduler.RestoredUnfinished > 0)
             _ui.Toast(
                 NoticeKind.Info,
-                $"{s.RestoredUnfinished} file(s) didn't finish last time. Use Resume on a game, or add its links again."
+                $"{scheduler.RestoredUnfinished} file(s) didn't finish last time. Use Resume on a game, or add its links again."
             );
     }
 
     public async ValueTask DisposeAsync()
     {
+        _setupCts?.Cancel();
         Settings.Save();
         if (_scheduler is not null)
             await _scheduler.DisposeAsync();
         GC.SuppressFinalize(this);
     }
 
-    private async Task<Scheduler?> SchedulerAsync()
+    private Scheduler CreateScheduler()
     {
-        if (_scheduler is not null)
-            return _scheduler;
-        var exe = BrowserSetup.FindExecutable();
-        if (exe is null && !await _ui.RunSetupAsync((p, ct) => BrowserSetup.InstallAsync(p, ct)))
-            return null;
-        exe ??= BrowserSetup.FindExecutable();
-        if (exe is null)
-            return null;
-        _scheduler = new Scheduler(Settings, exe);
+        _scheduler = new Scheduler(Settings);
         _scheduler.Changed += s => Dispatcher.UIThread.Post(() => Apply(s));
         _scheduler.Notice += (k, m) => Dispatcher.UIThread.Post(() => _ui.Toast(k, m));
         return _scheduler;
@@ -257,7 +254,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         Settings.Destination = Destination.Trim();
         Settings.Save(); // also saved on close; saving here keeps the folder choice if the app crashes mid-download
 
-        if (await SchedulerAsync() is not { } scheduler)
+        if (_scheduler is not { } scheduler || !await EnsureReadyForAddAsync())
             return;
         try
         {
@@ -286,6 +283,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
         FitGirlUrl = LinksText = Subfolder = FetchNote = "";
         SourceTab = 0;
+        OnFirstGameAdded();
         if (skipped > 0)
             _ui.Toast(
                 NoticeKind.Info,

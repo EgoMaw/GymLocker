@@ -35,9 +35,9 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
     public const string UserAgent =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0";
     private const string LinuxBuildUrl =
-        "https://github.com/abcfy2/aria2-static-build/releases/download/1.37.0/aria2-x86_64-linux-gnu.zip";
+        "https://github.com/abcfy2/aria2-static-build/releases/download/1.37.0/aria2-x86_64-linux-musl_static.zip";
     private const string LinuxBuildSha256 =
-        "0019dfc4b32d63c1392aa264aed2253c1e0c2fb09216f8e2cc269bbfb8bb49b5";
+        "e0a09b12ef67f35f8a8e4fdddbec851d235b7c31da549d0578bff459032b499a";
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private readonly string _secret =
@@ -53,18 +53,27 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
         e is Aria2Exception or HttpRequestException or TaskCanceledException;
 
     /// <summary>
-    /// aria2c: bundled, else on PATH, else a static build downloaded once into the data dir.
+    /// aria2c already on this machine: bundled, else on PATH, else our earlier download. No network.
     /// </summary>
-    public static async Task<string> EnsureBinaryAsync(CancellationToken ct)
+    public static string? FindBinary()
     {
         var bundled = Path.Combine(AppInfo.VendorDir, "aria2c");
         if (File.Exists(bundled))
             return bundled;
         if (Tools.Which("aria2c") is { } found)
             return found;
+        var downloaded = Path.Combine(AppInfo.DataDir, "aria2c");
+        return File.Exists(downloaded) ? downloaded : null;
+    }
+
+    /// <summary>
+    /// aria2c: <see cref="FindBinary"/>, else a static build downloaded once into the data dir.
+    /// </summary>
+    public static async Task<string> EnsureBinaryAsync(CancellationToken ct)
+    {
+        if (FindBinary() is { } existing)
+            return existing;
         var target = Path.Combine(AppInfo.DataDir, "aria2c");
-        if (File.Exists(target))
-            return target;
 
         Log.Info("Downloading aria2c");
         Directory.CreateDirectory(AppInfo.DataDir);

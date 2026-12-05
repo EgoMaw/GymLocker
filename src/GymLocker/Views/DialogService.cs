@@ -1,7 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
 using Avalonia.Platform.Storage;
-using Avalonia.Threading;
 using GymLocker.Core;
 using GymLocker.ViewModels;
 using GymLocker.Views.Dialogs;
@@ -30,37 +29,17 @@ public sealed class DialogService(Window owner) : IUi
 
     public Task ShowHelpAsync() => new HelpDialog().ShowDialog(owner);
 
-    /// <summary>
-    /// Modal progress while `install` runs. Returns false when it failed or was cancelled.
-    /// </summary>
-    public async Task<bool> RunSetupAsync(
-        Func<IProgress<(long Done, long Total)>, CancellationToken, Task> install
-    )
+    public async Task<string?> PickFileAsync(string title, string? start)
     {
-        using var cts = new CancellationTokenSource();
-        var dialog = new SetupDialog();
-        dialog.CancelRequested += cts.Cancel;
-        var shown = dialog.ShowDialog(owner);
-        var ok = false;
-        try
-        {
-            await install(dialog.Progress, cts.Token);
-            ok = true;
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception e) when (e is IOException or HttpRequestException or InvalidDataException)
-        {
-            Log.Error("First-time setup failed", e);
-            Dispatcher.UIThread.Post(() =>
-                _ = InfoAsync(
-                    "Setup failed",
-                    $"Couldn't download the browser: {e.Message}\n\nCheck your connection and try again."
-                )
+        var from = start is null
+            ? null
+            : await owner.StorageProvider.TryGetFolderFromPathAsync(
+                Path.GetDirectoryName(start) ?? start
             );
-        }
-        dialog.Close();
-        await shown;
-        return ok;
+        var picked = await owner.StorageProvider.OpenFilePickerAsync(
+            new FilePickerOpenOptions { Title = title, SuggestedStartLocation = from }
+        );
+        return picked.Count > 0 ? picked[0].TryGetLocalPath() : null;
     }
 
     public async Task<string?> PickFolderAsync(string start)

@@ -1,7 +1,29 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace GymLocker.Core;
+
+public enum BrowserState
+{
+    Missing,
+    Ready,
+    Untested,
+}
+
+/// <summary>
+/// Result of checking a browser: usable or not, which binary, which version, and a line for the UI.
+/// </summary>
+public sealed record BrowserCheck(
+    BrowserState State,
+    string? Executable,
+    string? Version,
+    string Message
+)
+{
+    public bool Usable => State is BrowserState.Ready or BrowserState.Untested;
+}
 
 /// <summary>
 /// Installs the one Camoufox build this app is tested against.
@@ -21,25 +43,118 @@ public static class BrowserSetup
     private static string Marker => Path.Combine(InstallDir, ".installed");
 
     /// <summary>
-    /// The browser binary: our install, else the same build already fetched by Python camoufox.
+    /// The browser to use: the user's chosen path when set (used as given, even if gone), else
+    /// our own install. Nothing else is searched.
     /// </summary>
-    public static string? FindExecutable()
+    public static async Task<BrowserCheck> CheckAsync(string? userPath, CancellationToken ct)
     {
-        if (File.Exists(Marker))
-            return Path.Combine(InstallDir, "camoufox-bin");
-        var python = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            ".cache",
-            "camoufox",
-            "browsers",
-            "official"
-        );
-        if (!Directory.Exists(python))
+        string exe;
+        if (!string.IsNullOrWhiteSpace(userPath))
+            exe = ExecutableFor(userPath);
+        else if (File.Exists(Marker))
+            exe = Path.Combine(InstallDir, "camoufox-bin");
+        else
+            return new(BrowserState.Missing, null, null, "Not installed yet.");
+
+        if (!File.Exists(exe))
+            return new(BrowserState.Missing, exe, null, $"Browser not found at {exe}.");
+        if (
+            !OperatingSystem.IsWindows()
+            && !File.GetUnixFileMode(exe).HasFlag(UnixFileMode.UserExecute)
+        )
+            return new(BrowserState.Missing, exe, null, $"{exe} is not executable.");
+
+        var version = ReadVersionFile(exe) ?? await ReadVersionCliAsync(exe, ct);
+        if (version is null)
+            return new(
+                BrowserState.Missing,
+                exe,
+                null,
+                $"{exe} doesn't look like Camoufox (no version found)."
+            );
+        return version == Version
+            ? new(BrowserState.Ready, exe, version, $"Camoufox {version}")
+            : new(
+                BrowserState.Untested,
+                exe,
+                version,
+                $"Camoufox {version} is untested (expected {Version}); getting links may fail."
+            );
+    }
+
+    /// <summary>
+    /// A picked file is used as is; a picked folder means the <c>camoufox-bin</c> inside it.
+    /// </summary>
+    public static string ExecutableFor(string picked) =>
+        Directory.Exists(picked) ? Path.Combine(picked, "camoufox-bin") : picked;
+
+    /// <summary>
+    /// <c>version.json</c> next to the binary: <c>{"version":"156.0.1","build":"beta.36"}</c>.
+    /// </summary>
+    private static string? ReadVersionFile(string exe)
+    {
+        var file = Path.Combine(Path.GetDirectoryName(exe)!, "version.json");
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(file));
+            var root = doc.RootElement;
+            var v = root.GetProperty("version").GetString();
+            var b = root.TryGetProperty("build", out var build) ? build.GetString() : null;
+            return string.IsNullOrEmpty(v) ? null
+                : string.IsNullOrEmpty(b) ? v
+                : $"{v}-{b}";
+        }
+        catch (Exception e)
+            when (e
+                    is IOException
+                        or JsonException
+                        or KeyNotFoundException
+                        or InvalidOperationException
+            )
+        {
             return null;
-        return Directory
-            .EnumerateDirectories(python, $"{Version}-*")
-            .Select(d => Path.Combine(d, "camoufox-bin"))
-            .FirstOrDefault(File.Exists);
+        }
+    }
+
+    /// <summary>
+    /// <c>camoufox-bin --version</c> prints <c>Camoufox Camoufox 156.0.1-beta.36</c>: take the last word.
+    /// </summary>
+    private static async Task<string?> ReadVersionCliAsync(string exe, CancellationToken ct)
+    {
+        Process? proc = null;
+        try
+        {
+            var psi = new ProcessStartInfo(exe, "--version")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+            };
+            proc = Process.Start(psi);
+            if (proc is null)
+                return null;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            var output = await proc.StandardOutput.ReadToEndAsync(timeout.Token);
+            await proc.WaitForExitAsync(timeout.Token);
+            var last = output
+                .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+                .LastOrDefault();
+            return last is not null && char.IsAsciiDigit(last[0]) ? last : null;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            proc?.Kill(true);
+            return null; // hung --version: treat as unknown
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return null; // not runnable
+        }
+        finally
+        {
+            proc?.Dispose();
+        }
     }
 
     /// <summary>

@@ -7,6 +7,8 @@ public sealed partial class Scheduler
 {
     private async Task<Engine> StartEngineAsync(int jobCount)
     {
+        var browser = BrowserExecutable
+            ?? throw new InvalidOperationException("The hidden browser isn't set up yet.");
         string? logPath = null;
         try
         {
@@ -36,7 +38,7 @@ public sealed partial class Scheduler
         engine.Stall.FloorBps = _settings.StallThresholdMbps * 1_048_576;
         for (var i = 0; i < workers; i++)
         {
-            var r = new Resolver(engine.Playwright, _browser);
+            var r = new Resolver(engine.Playwright, browser);
             engine.Resolvers.Add(r);
             engine.Workers.Add(Task.Run(() => WorkerAsync(engine, r)));
         }

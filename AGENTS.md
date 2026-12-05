@@ -29,7 +29,7 @@ FitGirl page ──HttpClient──▶ Scraper ──▶ links ──▶ Schedul
 
 - `src/GymLocker/Core/`: download engine, site logic, persistence, logging.
 - `src/GymLocker/ViewModels/`: `MainViewModel` (form, commands, snapshot apply), `JobViewModel` / `BatchViewModel` rows.
-- `src/GymLocker/Views/`: `MainWindow`, `Dialogs/*.axaml` (Message, ErrorReport, Help, Setup), `DialogService`, `Converters`.
+- `src/GymLocker/Views/`: `MainWindow` (includes the welcome/readiness card), `Dialogs/*.axaml` (Message, ErrorReport, Help), `DialogService`, `Converters`.
 - `src/GymLocker/Styles/AppStyles.axaml`: shared style classes and `State*Brush` resources.
 - `Tests/`: xUnit tests for pure `Core` logic.
 - `spikes/`: throwaway live-site probes. `Resolve` launches Playwright against Camoufox; `Smoke` runs a real end-to-end download through `Scheduler`.
@@ -78,7 +78,8 @@ csharpier format .                                          # or: hk fix --all
 ## Important Files
 
 - `src/GymLocker/App.axaml.cs`: composition root. It wires `MainWindow`, `DialogService`, `MainViewModel` and `Settings.Load()`.
-- `src/GymLocker/Core/BrowserSetup.cs`: Camoufox pin (version, URL, SHA-256). Also reuses a Python-installed copy from `~/.cache/camoufox/browsers/official/156.0.1-beta.36-*`.
+- `src/GymLocker/Core/BrowserSetup.cs`: Camoufox pin (version, URL, SHA-256) and `CheckAsync`. The browser is either the user's `browser_path` from `config.json` (used exactly as given) or our own install. Nothing else is searched. The version comes from `version.json` next to the binary, falling back to `camoufox-bin --version`. Any version other than the pin is `Untested`: usable, but flagged.
+- `src/GymLocker/ViewModels/MainViewModel.Setup.cs`: first-launch readiness (browser, aria2, unzip tool, disk space) and the background setup download. Nothing downloads until the user clicks Download; Add waits for a running setup.
 - `src/GymLocker/Core/Resolver.cs`: the click flow. It blocks images, ads and `dl.fuckingfast.co`, so the browser never downloads the file itself. Each browser is recycled every 25 resolves.
 - `src/GymLocker/Core/Aria2.cs`: daemon flags and the JSON-RPC client.
 - `src/GymLocker/Core/Config.cs`: `AppInfo` (paths, version, shared HTTP client) and `Settings`.
