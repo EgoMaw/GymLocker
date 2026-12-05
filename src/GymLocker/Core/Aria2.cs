@@ -142,9 +142,13 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
             psi.ArgumentList.Add("--log-level=notice");
         }
         _proc = Process.Start(psi) ?? throw new Aria2Exception("aria2c did not start");
-        // aria2 only prints warnings to the console (--console-log-level=warn); keep them in our log.
-        _proc.OutputDataReceived += (_, e) => LogLine(e.Data);
-        _proc.ErrorDataReceived += (_, e) => LogLine(e.Data);
+        // Console output: stdout is progress plus the exit summary (info); stderr is real warnings.
+        _proc.OutputDataReceived += (_, e) => LogOutput(e.Data);
+        _proc.ErrorDataReceived += (_, e) =>
+        {
+            if (!string.IsNullOrWhiteSpace(e.Data))
+                Log.Warn($"aria2c: {e.Data}");
+        };
         _proc.BeginOutputReadLine();
         _proc.BeginErrorReadLine();
         Log.Info(
@@ -170,10 +174,13 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
         throw new Aria2Exception($"aria2c RPC did not start in time: {last?.Message}");
     }
 
-    private static void LogLine(string? line)
+    private static void LogOutput(string? line)
     {
-        if (!string.IsNullOrWhiteSpace(line))
-            Log.Warn($"aria2c: {line}");
+        // "[DL:3.0MiB][#1073f9 …]" and "[#14b275 80MiB/500MiB(16%) …]" readouts repeat every second;
+        // the app shows that already.
+        if (string.IsNullOrWhiteSpace(line) || line.StartsWith('['))
+            return;
+        Log.Info($"aria2c: {line}");
     }
 
     private static int FreePort()
