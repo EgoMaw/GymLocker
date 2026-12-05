@@ -74,7 +74,8 @@ public static class BrowserSetup
         File.Delete(zip);
         var exe = Path.Combine(InstallDir, "camoufox-bin");
         if (!File.Exists(exe)) throw new FileNotFoundException("camoufox-bin missing from the download", exe);
-        File.SetUnixFileMode(exe, File.GetUnixFileMode(exe) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(exe, File.GetUnixFileMode(exe) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
         File.WriteAllText(Marker, Version);
         Log.Info("Camoufox installed");
         return exe;

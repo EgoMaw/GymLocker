@@ -54,7 +54,8 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
         var entry = zip.Entries.FirstOrDefault(e => e.Name == "aria2c")
                     ?? throw new Aria2Exception("aria2c not found in downloaded archive");
         entry.ExtractToFile(target, true);
-        File.SetUnixFileMode(target, File.GetUnixFileMode(target) | UnixFileMode.UserExecute);
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(target, File.GetUnixFileMode(target) | UnixFileMode.UserExecute);
         return target;
     }
 
@@ -125,7 +126,9 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
         var parameters = new JsonArray { $"token:{_secret}" };
         foreach (var a in args) parameters.Add(a);
         var body = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = "fgdl", ["method"] = method, ["params"] = parameters };
-        using var resp = await Http.PostAsJsonAsync($"http://127.0.0.1:{_port}/jsonrpc", body);
+        // aria2 can't parse chunked bodies, so send a sized string instead of PostAsJsonAsync's stream.
+        using var content = new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
+        using var resp = await Http.PostAsync($"http://127.0.0.1:{_port}/jsonrpc", content);
         var json = await resp.Content.ReadFromJsonAsync<JsonNode>();
         if (json?["error"] is { } err) throw new Aria2Exception(err["message"]?.GetValue<string>() ?? err.ToJsonString());
         resp.EnsureSuccessStatusCode();
