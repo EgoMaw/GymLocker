@@ -22,11 +22,12 @@ public sealed record Aria2Status(
 
 /// <summary>
 /// aria2c daemon driven over JSON-RPC.
-///
+/// <para>
 /// Tuning learned against fuckingfast.co: ONE connection per file by default. The host answers a
 /// bounded range request with a Content-Range claiming the rest of the file, aria2 rejects it
 /// ("Invalid range header"), so split pieces die. Throughput comes from many files at once.
 /// No --lowest-speed-limit: it turns a temporary slowdown into a hard failure.
+/// </para>
 /// </summary>
 public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? logPath = null)
     : IAsyncDisposable
@@ -35,6 +36,8 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0";
     private const string LinuxBuildUrl =
         "https://github.com/abcfy2/aria2-static-build/releases/download/1.37.0/aria2-x86_64-linux-gnu.zip";
+    private const string LinuxBuildSha256 =
+        "0019dfc4b32d63c1392aa264aed2253c1e0c2fb09216f8e2cc269bbfb8bb49b5";
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private readonly string _secret =
@@ -68,6 +71,11 @@ public sealed class Aria2(int connectionsPerFile, int concurrentFiles, string? l
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));
         var data = await AppInfo.Downloads.GetByteArrayAsync(LinuxBuildUrl, timeout.Token);
+        var got = Convert.ToHexStringLower(SHA256.HashData(data));
+        if (got != LinuxBuildSha256)
+            throw new Aria2Exception(
+                $"aria2c download is corrupt (sha256 {got}, expected {LinuxBuildSha256})."
+            );
         using var zip = new ZipArchive(new MemoryStream(data));
         var entry = zip.Entries.FirstOrDefault(e => e.Name == "aria2c")
             ?? throw new Aria2Exception("aria2c not found in downloaded archive");

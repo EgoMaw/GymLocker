@@ -68,9 +68,8 @@ public static partial class Links
     }
 
     /// <summary>
-    ///
+    /// The link's id: <c>https://fuckingfast.co/&lt;id&gt;#name</c> → <c>&lt;id&gt;</c>.
     /// </summary>
-    /// The link's id: `https://fuckingfast.co/<id>#name` → `<id>`.
     public static string FileId(string url) => url.Split('#', 2)[0].TrimEnd('/').Split('/')[^1];
 
     /// <summary>
@@ -80,9 +79,8 @@ public static partial class Links
         FileNameFromFragment(url) ?? $"part{index + 1:00}.bin";
 
     /// <summary>
-    ///
+    /// Name for a resolved file: the page title unless it is the site's own name, else the fragment, else <c>&lt;id&gt;.bin</c>.
     /// </summary>
-    /// Name for a resolved file: the page title unless it is the site's own name, else the fragment, else `<id>.bin`.
     public static string PickFileName(string url, string? title)
     {
         var t = title?.Trim();

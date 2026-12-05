@@ -8,8 +8,12 @@ public class LinksTests
     public void ParseLinksKeepsFileLinksAndCountsJunk()
     {
         var (links, skipped) = Links.ParseLinks(
-            "https://fuckingfast.co/abc123#Game.part01.rar extra\n# comment\n\nhttps://example.com/x\n  https://fuckingfast.co/def456  ");
-        Assert.Equal(["https://fuckingfast.co/abc123#Game.part01.rar", "https://fuckingfast.co/def456"], links);
+            "https://fuckingfast.co/abc123#Game.part01.rar extra\n# comment\n\nhttps://example.com/x\n  https://fuckingfast.co/def456  "
+        );
+        Assert.Equal(
+            ["https://fuckingfast.co/abc123#Game.part01.rar", "https://fuckingfast.co/def456"],
+            links
+        );
         Assert.Equal(1, skipped);
     }
 
@@ -19,12 +23,17 @@ public class LinksTests
     [InlineData("https://fitgirl-repacks.site.evil.example/x", false)]
     [InlineData("https://evil.example/fitgirl-repacks.site", false)]
     [InlineData("https://fuckingfast.co/abc", false)]
-    public void OnlyFitGirlPagesAreScraped(string url, bool ok) => Assert.Equal(ok, Links.IsFitGirlPage(url));
+    public void OnlyFitGirlPagesAreScraped(string url, bool ok) =>
+        Assert.Equal(ok, Links.IsFitGirlPage(url));
 
     [Fact]
     public void FolderNameIsTheSharedPrefixWithoutPartSuffix()
     {
-        string[] names = ["Game_--_.part01.rar", "Game_--_.part02.rar"];
+        string[] names =
+        [
+            "Game_--_.part01.rar",
+            "Game_--_.part02.rar",
+        ];
         Assert.Equal("Game", Links.CommonFolderName(names, "fb"));
     }
 
@@ -34,7 +43,13 @@ public class LinksTests
 
     [Fact]
     public void FolderFallsBackToFirstIdWhenNoFragments() =>
-        Assert.Equal("fitgirl_abc", Links.BatchFolderName(["https://fuckingfast.co/abc", "https://fuckingfast.co/def"], null));
+        Assert.Equal(
+            "fitgirl_abc",
+            Links.BatchFolderName(
+                ["https://fuckingfast.co/abc", "https://fuckingfast.co/def"],
+                null
+            )
+        );
 
     [Fact]
     public void FolderOverrideIsSanitised() =>
@@ -58,20 +73,28 @@ public class LinksTests
     [InlineData("fuckingfast", "Game.part01.rar")]
     [InlineData("", "Game.part01.rar")]
     public void FileNamePrefersPageTitle(string title, string expected) =>
-        Assert.Equal(expected, Links.PickFileName("https://fuckingfast.co/abc#Game.part01.rar", title));
+        Assert.Equal(
+            expected,
+            Links.PickFileName("https://fuckingfast.co/abc#Game.part01.rar", title)
+        );
 
     [Fact]
-    public void FileNameFallsBackToId() => Assert.Equal("abc.bin", Links.PickFileName("https://fuckingfast.co/abc", null));
+    public void FileNameFallsBackToId() =>
+        Assert.Equal("abc.bin", Links.PickFileName("https://fuckingfast.co/abc", null));
 
     [Fact]
     public void GameTitleSkipsBonusSets() =>
-        Assert.Equal("ELDEN RING SotE", Links.GameTitleFromLinks([
-            "https://fuckingfast.co/a#fg-optional-bonus.part1.rar",
-            "https://fuckingfast.co/b#ELDEN_RING_SotE_--_.part001.rar",
-        ]));
+        Assert.Equal(
+            "ELDEN RING SotE",
+            Links.GameTitleFromLinks([
+                "https://fuckingfast.co/a#fg-optional-bonus.part1.rar",
+                "https://fuckingfast.co/b#ELDEN_RING_SotE_--_.part001.rar",
+            ])
+        );
 
     [Fact]
-    public void TitleLosesSiteSuffix() => Assert.Equal("Hades II", Links.CleanTitle("Hades II – FitGirl Repacks"));
+    public void TitleLosesSiteSuffix() =>
+        Assert.Equal("Hades II", Links.CleanTitle("Hades II – FitGirl Repacks"));
 }
 
 public class ScraperTests
@@ -88,7 +111,10 @@ public class ScraperTests
             <a href="https://other.site/x">no</a>
             """;
         var r = Scraper.Parse(html);
-        Assert.Equal(["https://fuckingfast.co/aaa#G.part01.rar", "https://fuckingfast.co/bbb#G.part02.rar"], r.Links);
+        Assert.Equal(
+            ["https://fuckingfast.co/aaa#G.part01.rar", "https://fuckingfast.co/bbb#G.part02.rar"],
+            r.Links
+        );
         Assert.Equal("Some Game", r.Title);
     }
 }
@@ -101,7 +127,8 @@ public class StallMonitorTests
     {
         var m = new StallMonitor(1 * Mb);
         for (var t = 0; t <= 44; t += 4)
-            foreach (var (gid, bps) in files) m.Record(gid, (long)(bps * t), t);
+            foreach (var (gid, bps) in files)
+                m.Record(gid, (long)(bps * t), t);
         return m;
     }
 
@@ -123,14 +150,23 @@ public class StallMonitorTests
     public void StopsSwappingAfterTheCap()
     {
         var m = Feed(("fast", 10 * Mb), ("slow", 0.1 * Mb));
-        Assert.Null(m.Stalled(["fast", "slow"], new Dictionary<string, int> { ["slow"] = StallMonitor.MaxReresolves }));
+        Assert.Null(
+            m.Stalled(
+                ["fast", "slow"],
+                new Dictionary<string, int> { ["slow"] = StallMonitor.MaxReresolves }
+            )
+        );
     }
 
     [Fact]
     public void NeedsFortySecondsOfSamples()
     {
         var m = new StallMonitor(Mb);
-        for (var t = 0; t <= 20; t += 4) { m.Record("fast", (long)(10 * Mb * t), t); m.Record("slow", 1000 * t, t); }
+        for (var t = 0; t <= 20; t += 4)
+        {
+            m.Record("fast", (long)(10 * Mb * t), t);
+            m.Record("slow", 1000 * t, t);
+        }
         Assert.Null(m.Stalled(["fast", "slow"], new Dictionary<string, int>()));
     }
 }
@@ -146,7 +182,8 @@ public class SysInfoTests
     }
 
     [Fact]
-    public void NeverMoreWorkersThanJobs() => Assert.Equal((1, (string?)null), SysInfo.SafeResolverWorkers(4, 1, 64_000));
+    public void NeverMoreWorkersThanJobs() =>
+        Assert.Equal((1, (string?)null), SysInfo.SafeResolverWorkers(4, 1, 64_000));
 }
 
 public class ExtractorTests
@@ -155,14 +192,35 @@ public class ExtractorTests
     public void FirstVolumesFindsEachSetOnce()
     {
         var dir = Directory.CreateTempSubdirectory().FullName;
-        foreach (var f in new[] { "G.part01.rar", "G.part02.rar", "B.part001.rar", "B.part002.rar", "single.rar", "x.txt" })
-            File.WriteAllText(Path.Combine(dir, f), "");
-        Assert.Equal(["B.part001.rar", "G.part01.rar", "single.rar"], Extractor.FirstVolumes(dir).Select(Path.GetFileName));
+        try
+        {
+            foreach (
+                var f in new[]
+                {
+                    "G.part01.rar",
+                    "G.part02.rar",
+                    "B.part001.rar",
+                    "B.part002.rar",
+                    "single.rar",
+                    "x.txt",
+                }
+            )
+                File.WriteAllText(Path.Combine(dir, f), "");
+            Assert.Equal(
+                ["B.part001.rar", "G.part01.rar", "single.rar"],
+                Extractor.FirstVolumes(dir).Select(Path.GetFileName)
+            );
 
-        Extractor.DeleteSet(Path.Combine(dir, "G.part01.rar"));
-        Assert.Equal(["B.part001.rar", "B.part002.rar", "single.rar", "x.txt"],
-            Directory.GetFiles(dir).Select(Path.GetFileName).Order());
-        Directory.Delete(dir, true);
+            Extractor.DeleteSet(Path.Combine(dir, "G.part01.rar"));
+            Assert.Equal(
+                ["B.part001.rar", "B.part002.rar", "single.rar", "x.txt"],
+                Directory.GetFiles(dir).Select(Path.GetFileName).Order()
+            );
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
     }
 }
 

@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/spikes/">
     <Project Path="spikes/Resolve/Resolve.csproj" />
+    <Project Path="spikes/Smoke/Smoke.csproj" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="Tests/GymLocker.Tests.csproj" />

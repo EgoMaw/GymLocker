@@ -7,11 +7,10 @@ public sealed class ResolveException(string message, Exception? inner = null)
     : Exception(message, inner);
 
 /// <summary>
-///
-/// </summary>
 /// Turns a fuckingfast file page into a signed direct link with one headless Camoufox:
 /// load the page, click DOWNLOAD twice, and read
-/// `hx-redirect` off the page's own `/f/<id>/go` response.
+/// <c>hx-redirect</c> off the page's own <c>/f/&lt;id&gt;/go</c> response.
+/// </summary>
 public sealed class Resolver(IPlaywright playwright, string executable) : IAsyncDisposable
 {
     // Firefox creeps up in memory over a long batch; a clean restart keeps it flat.

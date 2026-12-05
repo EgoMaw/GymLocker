@@ -1,0 +1,110 @@
+# Repository Guidelines
+
+## Project Overview
+
+GymLocker is a Linux desktop app (C#, .NET 11, Avalonia 12) that downloads FitGirl repacks hosted on fuckingfast.co. It is a port of the Python app at `~/Git/FitFast-Downloader` and replaces an abandoned Rust fork (`~/Git/Personal/ffgrab`). fuckingfast shows each file on its own web page, so a headless **Camoufox** (patched Firefox) driven by Playwright opens the page and clicks Download to get a signed link, and **aria2c** downloads it.
+
+## Architecture & Data Flow
+
+```
+FitGirl page ──HttpClient──▶ Scraper ──▶ links ──▶ Scheduler.AddBatchAsync (Batch + Jobs)
+  ──▶ Engine.Fresh channel ──▶ resolver workers (Resolver: Camoufox click → hx-redirect)
+  ──▶ Aria2.AddAsync ──▶ 500 ms poll loop (one system.multicall)
+  ──▶ retry ×3 / stall swap ──▶ batch settled ──▶ Extractor ──▶ queue.json
+```
+
+- **`Core/` has no UI dependencies.** `Scheduler` is the hub, split into partial files by concern: `Scheduler.cs` (types, commands, `PublishAsync`), `.Engine.cs` (aria2 + browser pool lifetime, workers), `.Poll.cs` (loop, retries, stall swap, settle, extract), `.Persistence.cs` (`queue.json`).
+- **The engine is lazy:** aria2 and the browsers start with the first work and stop once every job is terminal.
+- **Locks:**
+  - `_gate` guards `_jobs`, `_byId`, job fields and `_engine`.
+  - `_engineLock` serializes engine start and stop.
+  - `Engine.Permits` (`ConcurrentFiles + workers`) paces resolving just ahead of downloads, because signed links expire.
+  - **Never call `PublishAsync` while holding `_gate`;** it takes the gate itself.
+- **Threading:** `Scheduler.Changed` and `Notice` fire off the UI thread. `MainViewModel` marshals them with `Dispatcher.UIThread.Post`, then `Apply(Snapshot)` diffs rows by job id.
+- **UI seam:** view models talk to the UI only through `IUi` (defined in `ViewModels/MainViewModel.cs`), which `Views/DialogService.cs` implements. Keep dialogs and pickers behind it.
+- **Restart behavior:** on launch, unfinished jobs come back as `Cancelled` ("Stopped"). Re-queuing them resumes from aria2's `.aria2` files, because the file name is kept.
+- **Duplicate adds:** a batch is keyed by its folder and a job by `Links.FileId`. Adding an existing link skips it, or re-queues it if it failed or was stopped.
+
+## Key Directories
+
+- `src/GymLocker/Core/`: download engine, site logic, persistence, logging.
+- `src/GymLocker/ViewModels/`: `MainViewModel` (form, commands, snapshot apply), `JobViewModel` / `BatchViewModel` rows.
+- `src/GymLocker/Views/`: `MainWindow`, `Dialogs/*.axaml` (Message, ErrorReport, Help, Setup), `DialogService`, `Converters`.
+- `src/GymLocker/Styles/AppStyles.axaml`: shared style classes and `State*Brush` resources.
+- `Tests/`: xUnit tests for pure `Core` logic.
+- `spikes/`: throwaway live-site probes. `Resolve` launches Playwright against Camoufox; `Smoke` runs a real end-to-end download through `Scheduler`.
+
+## Development Commands
+
+```sh
+dotnet build GymLocker.slnx --disable-build-servers         # VBCSCompiler fails with "Function not implemented" here
+dotnet run --project src/GymLocker
+dotnet test Tests/GymLocker.Tests.csproj                    # add --filter "FullyQualifiedName~LinksTests" for one class
+dotnet run --project spikes/Smoke -- [fitgirl-page] [files=2] [seconds=40]   # live network + Camoufox
+dotnet publish src/GymLocker -c Release -r linux-x64 --self-contained \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish/GymLocker-linux-x64
+csharpier format .                                          # or: hk fix --all
+```
+
+- **Builds:** the user prefers that agents don't run builds. Check C# with the csharp-ls LSP (`.omp/lsp.json`, `lsp diagnostics --file 'src/GymLocker/Core/*.cs'`), and let the user build in Rider.
+- **LSP limits:** csharp-ls cannot see `.axaml` files or the members AXAML generates (`InitializeComponent`, `x:Name` fields). Errors about those in `Views/Dialogs/*.axaml.cs` are expected until a build runs.
+- **Publishing:** `.playwright/` (the Node driver) cannot be folded into the single file. It must ship next to the `GymLocker` binary.
+
+## Code Conventions & Common Patterns
+
+- **Formatting:** CSharpier is the only formatter (`hk.pkl`). `.editorconfig` sets LF, 4-space C# and 2-space XML/AXAML indents, file-scoped namespaces, and `using` outside the namespace.
+- **Build settings:** implicit usings are on, so write no `using System…` lines.
+- **Analyzers:** `AnalysisLevel=latest-recommended`, and nullable warnings are errors. Watch for:
+  - CA1305: parse with `CultureInfo.InvariantCulture`.
+  - CA1310: compare strings with `StringComparison.Ordinal`.
+  - CA1001: classes that own a `SemaphoreSlim` or `CancellationTokenSource` must dispose it.
+- **MVVM:** CommunityToolkit 8.4 **partial properties**: `[ObservableProperty] public partial string X { get; set; }`, and `[RelayCommand] private async Task DoThingAsync()` generates `DoThingCommand`. Settings go through `MainViewModel` properties that wrap `Settings`.
+- **AXAML:**
+  - Compiled bindings are on project-wide. Every `DataTemplate` needs `x:DataType`.
+  - Row buttons bind with `$parent[ListBox].((vm:MainViewModel)DataContext).XCommand`.
+  - Long lists use `ListBox Classes="cards"`, which virtualizes, not `ItemsControl`.
+- **Errors:**
+  - Catch only expected failures, with filters: `catch (Exception e) when (Aria2.IsRpcFailure(e))` covers `Aria2Exception`, `HttpRequestException` and `TaskCanceledException`.
+  - Show the user's own mistakes with `IUi.InfoAsync` or `Toast`. Show real failures with `IUi.ErrorReportAsync`, which offers a copyable report plus `Log.Tail()`.
+  - Log through `Log.Info/Warn/Error`, never `Console`.
+- **Naming:**
+  - Private fields are `_camelCase`, and async methods end in `Async`.
+  - Partial files are named `Type.Concern.cs`.
+  - DTOs are records (`JobView`, `Snapshot`, `Aria2Status`).
+  - Regexes use `[GeneratedRegex]`.
+  - JSON uses source-generated `sealed partial` contexts in snake_case.
+- **HTTP:** use the shared `AppInfo.Downloads` client for one-off downloads, or the static clients in `Scraper`/`Aria2`. Never `new HttpClient()` per call.
+
+## Important Files
+
+- `src/GymLocker/App.axaml.cs`: composition root. It wires `MainWindow`, `DialogService`, `MainViewModel` and `Settings.Load()`.
+- `src/GymLocker/Core/BrowserSetup.cs`: Camoufox pin (version, URL, SHA-256). Also reuses a Python-installed copy from `~/.cache/camoufox/browsers/official/156.0.1-beta.36-*`.
+- `src/GymLocker/Core/Resolver.cs`: the click flow. It blocks images, ads and `dl.fuckingfast.co`, so the browser never downloads the file itself. Each browser is recycled every 25 resolves.
+- `src/GymLocker/Core/Aria2.cs`: daemon flags and the JSON-RPC client.
+- `src/GymLocker/Core/Config.cs`: `AppInfo` (paths, version, shared HTTP client) and `Settings`.
+- **Runtime files:**
+  - `~/.config/GymLocker/config.json`
+  - `~/.config/GymLocker/logs/{gymlocker,aria2}.log`
+  - `~/.local/share/GymLocker/{queue.json,camoufox/,aria2c}`
+
+## Runtime/Tooling Preferences
+
+- **mise** manages the toolchain (`mise.toml`): .NET 11 SDK, `dotnet:csharp-ls`, `dotnet:csharpier`, plus Fedora libraries for Avalonia (`libICE`, `libSM`, `libgdiplus`, `fontconfig`).
+- **Linux x64 only** for now (`RuntimeIdentifier=linux-x64`). `app.manifest` is a template leftover for Windows.
+- **Version pins:** `Microsoft.Playwright` **1.62.0** goes with Camoufox **156.0.1-beta.36**. Playwright 1.65 fails at `NewPage` with `setDownloadOptions … legacyInterceptor`, and ffgrab's Firefox 159 build gets a 403 on `/go`. Bump both together, and rerun `spikes/Resolve` first.
+- **fuckingfast limits:** keep `ConnectionsPerFile` at 1, since the host sends a broken `Content-Range` for split ranges, and speed comes from `ConcurrentFiles`. Never add `--lowest-speed-limit` to aria2.
+- **aria2's RPC** rejects chunked bodies. Send a sized `StringContent`, and use `system.multicall` for statuses.
+- **Git:**
+  - Commit as you go.
+  - `*PLAN*.md` files are local scratch and gitignored.
+  - Throwaway work lives on branches, such as `prototype/ui`, kept in a separate worktree.
+  - Use `gio trash`, not `rm`.
+  - Local `mise.toml` may set `HK = 0`, which turns the hk hooks off. That line is not committed.
+
+## Testing & QA
+
+- **Framework:** xUnit 2.9 (`Tests/CoreTests.cs`, one `…Tests` class per Core area, methods named as plain sentences like `FlagsSlowFileWhenAPeerIsFast`). The tests are offline and fast.
+- **Covered:** `Links`, `Scraper.Parse`, `StallMonitor`, `SysInfo.SafeResolverWorkers`, `Extractor.FirstVolumes`/`DeleteSet`, `Format.Eta`.
+- **Not covered:** `Scheduler`, `Resolver`, `Aria2`, `BrowserSetup`, `QueueStore` and all UI. For those, verify with `spikes/Smoke` against the live site, then have the user check the window in Rider.
+- **Visibility:** tests see public API only (there's no `InternalsVisibleTo`). `QueueStore` is `internal`.
+- **No coverage target.** Add a test for any new non-trivial pure logic in `Core/`.
