@@ -69,10 +69,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public ObservableCollection<BatchViewModel> Games { get; } = [];
 
     [ObservableProperty] public partial string Speed { get; set; } = Format.Speed(0);
-    [ObservableProperty] public partial string Peak { get; set; } = "";
+    [ObservableProperty] public partial string Peak { get; set; } = "peak –";
     [ObservableProperty] public partial string Eta { get; set; } = "--:--";
     [ObservableProperty] public partial string Files { get; set; } = "0/0";
-    [ObservableProperty] public partial string FilesNote { get; set; } = "";
+    [ObservableProperty] public partial string FilesNote { get; set; } = "–";
     [ObservableProperty] public partial string Downloaded { get; set; } = Format.Bytes(0);
     [ObservableProperty] public partial bool Running { get; set; }
     [ObservableProperty] public partial bool Paused { get; set; }
