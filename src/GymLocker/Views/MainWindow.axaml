@@ -5,7 +5,7 @@
   xmlns:v="using:GymLocker.Views"
   x:Class="GymLocker.Views.MainWindow"
   x:DataType="vm:MainViewModel"
-  Icon="/Assets/avalonia-logo.ico"
+  Icon="/Assets/icon.png"
   MinWidth="980"
   MinHeight="640"
   Title="{Binding AppName}"
