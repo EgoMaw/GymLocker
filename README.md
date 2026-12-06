@@ -31,7 +31,7 @@ GymLocker does that clicking for you, in a hidden browser, and then hands each r
 
 ### Install
 
-Grab `GymLocker-<version>-linux-x64.tar.gz` (Linux) or `GymLocker-<version>-win-x64.zip` (Windows) from the [releases page](https://github.com/EgoMaw/GymLocker/releases), unpack it anywhere, and run `GymLocker`. Keep the `.playwright` folder next to the program; it needs it.
+Grab `GymLocker-<version>-linux-x64.tar.gz` (Linux) or `GymLocker-<version>-win-x64.zip` (Windows) from the [releases page](https://github.com/EgoMaw/GymLocker/releases), unpack it anywhere, and run `GymLocker`.
 
 No .NET install needed; everything's inside.
 
@@ -131,7 +131,7 @@ Contributors and coding agents: see [AGENTS.md](AGENTS.md) for the architecture 
 ## Credits
 
 - [FitFast Downloader](https://github.com/DEM9N101/FitFast-Downloader): the original Python app this is ported from. The download tuning and slow-server swapping come from there.
-- [Camoufox](https://camoufox.com), [aria2](https://aria2.github.io/), [Avalonia](https://avaloniaui.net/), [Playwright](https://playwright.dev/dotnet/).
+- [Camoufox](https://camoufox.com), [aria2](https://aria2.github.io/), [Avalonia](https://avaloniaui.net/).
 
 ## License
 

@@ -574,6 +574,7 @@
                         Content="Download (1.3 GB)"
                         Command="{Binding DownloadBrowserCommand}"
                         IsVisible="{Binding !SetupRunning}"
+                        IsEnabled="{Binding !UsingPickedBrowser}"
                         ToolTip.Tip="{Binding AppName, StringFormat='A one-time download of the version {0} is tested with.'}"
                       />
                       <Button
@@ -581,6 +582,13 @@
                         Command="{Binding PickBrowserCommand}"
                         IsVisible="{Binding !SetupRunning}"
                         ToolTip.Tip="Already have CamouBrowser? Find its program file (camoufox-bin, or camoufox.exe on Windows)."
+                      />
+                      <Button
+                        Classes="icon"
+                        Content="✕"
+                        Command="{Binding ClearBrowserPathCommand}"
+                        IsVisible="{Binding UsingPickedBrowser}"
+                        ToolTip.Tip="Stop using the browser you picked."
                       />
                       <Button
                         Content="Cancel"

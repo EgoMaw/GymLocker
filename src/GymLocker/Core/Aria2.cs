@@ -145,7 +145,7 @@ public sealed partial class Aria2(
 
     private Task<JsonNode?> CallAsync(string method, params JsonNode?[] args)
     {
-        var parameters = new JsonArray { $"token:{_secret}" };
+        var parameters = new JsonArray(JsonValue.Create($"token:{_secret}"));
         foreach (var a in args)
             parameters.Add(a);
         return SendAsync(method, parameters);

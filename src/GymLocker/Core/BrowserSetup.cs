@@ -26,21 +26,26 @@ public sealed record BrowserCheck(
 }
 
 /// <summary>
-/// Installs the one Camoufox build this app is tested against.
-/// Pinned with Microsoft.Playwright 1.62.0: newer Playwright speaks a Juggler protocol
-/// this build rejects (`setDownloadOptions … legacyInterceptor`). Bump both together.
+/// Installs the Camoufox build this app is tested against. <see cref="Juggler"/> speaks its
+/// automation protocol directly, so a new build needs a live resolve check before bumping.
 /// </summary>
 public static class BrowserSetup
 {
-    public const string Version = "156.0.1-beta.36";
+    public const string Version = "159.0-beta.43";
+
+    /// <summary>
+    /// Builds that resolved fine, newest first. Older ones stay so existing installs keep working.
+    /// </summary>
+    internal static readonly string[] Tested = [Version, "156.0.1-beta.36"];
+
     private static readonly (string Asset, string Sha256) Build = OperatingSystem.IsWindows()
         ? (
             $"camoufox-{Version}-win.x86_64.zip",
-            "096fd4832a7a32f2aa7f7bdd07fe6253dda296cbe783acd7bc2c86cf5ae62031"
+            "e9bba4a1057dec1ecb84c40d860529b67ecd18a70a3ad47ad4055522f3b092b4"
         )
         : (
             $"camoufox-{Version}-lin.x86_64.zip",
-            "72637885ee67c93466ad377831c647192f8f08fb5c6fd9279de1320b49dd2b53"
+            "9315ff337b730b697a17298b37575945036a2607b888759e900bc31f7f910cb2"
         );
     private static string Url =>
         $"https://github.com/daijro/camoufox/releases/download/v{Version}/{Build.Asset}";
@@ -50,7 +55,10 @@ public static class BrowserSetup
     /// </summary>
     public static string ExeName => OperatingSystem.IsWindows() ? "camoufox.exe" : "camoufox-bin";
 
-    private static string InstallDir => Path.Combine(AppInfo.DataDir, "camoufox", Version);
+    private static string DirFor(string version) =>
+        Path.Combine(AppInfo.DataDir, "camoufox", version);
+
+    private static string InstallDir => DirFor(Version);
     private static string Marker => Path.Combine(InstallDir, ".installed");
 
     /// <summary>
@@ -60,10 +68,14 @@ public static class BrowserSetup
     public static async Task<BrowserCheck> CheckAsync(string? userPath, CancellationToken ct)
     {
         string exe;
+        // Our own install: the newest tested build that's on disk.
+        var installed = Tested
+            .Select(v => Path.Combine(DirFor(v), ".installed"))
+            .FirstOrDefault(File.Exists);
         if (!string.IsNullOrWhiteSpace(userPath))
             exe = ExecutableFor(userPath);
-        else if (File.Exists(Marker))
-            exe = Path.Combine(InstallDir, ExeName);
+        else if (installed is not null)
+            exe = Path.Combine(Path.GetDirectoryName(installed)!, ExeName);
         else
             return new(BrowserState.Missing, null, null, "Not installed yet.");
 
@@ -79,7 +91,11 @@ public static class BrowserSetup
 
         // The Windows build has no version.json, and our own install records its version.
         var version = ReadVersionFile(exe)
-            ?? (string.IsNullOrWhiteSpace(userPath) ? File.ReadAllText(Marker).Trim() : null);
+            ?? (
+                installed is not null && string.IsNullOrWhiteSpace(userPath)
+                    ? File.ReadAllText(installed).Trim()
+                    : null
+            );
         if (version is null)
         {
             Log.Info($"No version.json next to {exe}, asking the binary");
@@ -95,7 +111,7 @@ public static class BrowserSetup
                 )
             );
         return Logged(
-            version == Version
+            Tested.Contains(version)
                 ? new(BrowserState.Ready, exe, version, $"CamouBrowser {version}, found.")
                 : new(
                     BrowserState.Untested,

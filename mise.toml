@@ -8,13 +8,19 @@ dotnet = "11"
 "dotnet:csharpier" = "latest"
 
 [bootstrap.packages]
-"dnf:libICE" = "latest"
-"dnf:libSM" = "latest"
-"dnf:libgdiplus" = "latest"
-"dnf:fontconfig" = "latest"
+"libice" = { names = { apt = "libice6", dnf = "libICE" } }
+"libsm" = { names = { apt = "libsm6", dnf = "libSN" } }
+"fontconfig" = { names = { apt = "libfontconfig1", dnf = "fontconfig" } }
+"libgdiplus" = "latest"
+# for Native AOT
+"clang" = "latest"
 
 [tasks."publish:linux"]
 run = "dotnet publish src/GymLocker -c Release -r linux-x64 -o publish/linux-x64"
 
 [tasks."publish:windows"]
 run = "dotnet publish src/GymLocker -c Release -r win-x64 -o publish/win-x64"
+
+[tasks."publish:linux-aot"]
+description = "Native AOT build (experimental): no .NET runtime, Skia .so files ship next to the binary"
+run = "dotnet publish src/GymLocker -c Release -r linux-x64 -p:PublishAot=true -p:PublishSingleFile=false -p:IncludeNativeLibrariesForSelfExtract=false -o publish/linux-x64-aot"

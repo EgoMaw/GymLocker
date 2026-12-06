@@ -144,7 +144,7 @@ public sealed partial class Scheduler : IAsyncDisposable
 
             if (fresh.Count + again.Count > 0)
             {
-                var engine = _engine ?? await StartEngineAsync(fresh.Count + again.Count);
+                var engine = _engine ?? await StartEngineAsync();
                 await _gate.WaitAsync();
                 try
                 {
@@ -231,7 +231,7 @@ public sealed partial class Scheduler : IAsyncDisposable
         await _engineLock.WaitAsync();
         try
         {
-            var engine = _engine ?? await StartEngineAsync(1);
+            var engine = _engine ?? await StartEngineAsync();
             await _gate.WaitAsync();
             try
             {

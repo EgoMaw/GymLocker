@@ -2,7 +2,6 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymLocker.Core;
-using Microsoft.Playwright;
 
 namespace GymLocker.ViewModels;
 
@@ -260,8 +259,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
                         : $"{r.Skipped} link(s) were already in the list and were skipped."
                 );
         }
-        catch (Exception e)
-            when (e is Aria2Exception or IOException or HttpRequestException or PlaywrightException)
+        catch (Exception e) when (e is Aria2Exception or IOException or HttpRequestException)
         {
             Log.Error("Starting the download engine failed", e);
             await _ui.ErrorReportAsync(

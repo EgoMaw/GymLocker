@@ -34,6 +34,39 @@ var context = await juggler.SendAsync(
     new JsonObject { ["removeOnDetach"] = true }
 );
 var contextId = context!["browserContextId"]!.GetValue<string>();
+
+// Same context setup Playwright 1.62 sends before Browser.newPage (from a DEBUG=pw:protocol log).
+foreach (
+    var (method, extra) in new (string, JsonObject)[]
+    {
+        ("Browser.setInitScripts", new() { ["scripts"] = new JsonArray() }),
+        (
+            "Browser.setDownloadOptions",
+            new() { ["downloadOptions"] = new JsonObject { ["behavior"] = "cancel" } }
+        ),
+        (
+            "Browser.setDefaultViewport",
+            new()
+            {
+                ["viewport"] = new JsonObject
+                {
+                    ["viewportSize"] = new JsonObject { ["width"] = 1280, ["height"] = 720 },
+                    ["deviceScaleFactor"] = 1,
+                    ["isMobile"] = false,
+                },
+            }
+        ),
+        ("Browser.setColorScheme", new() { ["colorScheme"] = "light" }),
+        ("Browser.setReducedMotion", new() { ["reducedMotion"] = "no-preference" }),
+        ("Browser.setForcedColors", new() { ["forcedColors"] = "none" }),
+        ("Browser.setContrast", new() { ["contrast"] = "no-preference" }),
+    }
+)
+{
+    extra["browserContextId"] = contextId;
+    await juggler.SendAsync(method, extra);
+    Console.WriteLine($"  ok {method}");
+}
 var newPage = await juggler.SendAsync(
     "Browser.newPage",
     new JsonObject { ["browserContextId"] = contextId }
@@ -277,7 +310,7 @@ sealed class PageState
     public string? Session { get; set; }
     public string? MainFrameId { get; private set; }
     public string? GoStatus { get; private set; }
-    private int? _mainContextId;
+    private string? _mainContextId;
 
     public void Handle(string method, JsonNode? p, string? sessionId)
     {
@@ -289,6 +322,21 @@ sealed class PageState
             _sessions[p["targetInfo"]!["targetId"]!.GetValue<string>()] = attached;
             // One page only: claim its session now, so its first events (frame, JS context) aren't dropped.
             Session ??= attached;
+            // Juggler holds the page (and the Browser.newPage reply) until the client sets init scripts.
+            _ = Juggler!.SendAsync(
+                "Page.setInitScripts",
+                new JsonObject
+                {
+                    ["scripts"] = new JsonArray(
+                        new JsonObject
+                        {
+                            ["script"] = "(() => {})();",
+                            ["worldName"] = "__utility_world__",
+                        }
+                    ),
+                },
+                attached
+            );
             return;
         }
         if (sessionId is null || sessionId != Session)
@@ -303,7 +351,7 @@ sealed class PageState
                 OnContextCreated(p);
                 break;
             case "Runtime.executionContextDestroyed"
-                when p["executionContextId"]?.GetValue<int>() == _mainContextId:
+                when p["executionContextId"]?.GetValue<string>() == _mainContextId:
                 _mainContextId = null;
                 break;
             case "Page.eventFired"
@@ -327,7 +375,7 @@ sealed class PageState
             return;
         if (!string.IsNullOrEmpty(aux?["name"]?.GetValue<string>()))
             return; // utility world, not the page's own
-        _mainContextId = p["executionContextId"]!.GetValue<int>();
+        _mainContextId = p["executionContextId"]!.GetValue<string>();
     }
 
     private async Task OnRequestAsync(JsonNode p)

@@ -8,11 +8,11 @@ namespace GymLocker.Core;
 /// </summary>
 public static class SysInfo
 {
-    // A Firefox with a live page can pass 1 GB; budget high on purpose.
-    private const long BrowserBudgetMb = 900;
+    // (Camoufox 159 estimate): ~400 MB idle across its processes, ~230 MB more for the page.
+    private const long BrowserBudgetMb = 600;
 
     // Leave room for the desktop, aria2's cache and whatever else is open.
-    private const long HeadroomMb = 3072;
+    private const long HeadroomMb = 4096;
 
     /// <summary>
     /// Free RAM in MB, or null when unknown.
@@ -60,13 +60,9 @@ public static class SysInfo
     /// <summary>
     /// Workers this machine can afford, plus a plain note when the request was lowered.
     /// </summary>
-    public static (int Workers, string? Note) SafeResolverWorkers(
-        int requested,
-        int jobs,
-        long? availableMb
-    )
+    public static (int Workers, string? Note) SafeResolverWorkers(int requested, long? availableMb)
     {
-        var workers = Math.Max(1, Math.Min(requested, jobs));
+        var workers = Math.Max(1, requested);
         if (workers <= 1 || availableMb is not { } avail)
             return (workers, null);
         var affordable = (int)Math.Max(1, (avail - HeadroomMb) / BrowserBudgetMb);

@@ -1,6 +1,26 @@
 // Throwaway smoke run: scrape a FitGirl page, queue the first N parts, watch them download for a while, cancel.
 // Usage: dotnet run -- [fitgirl-page] [files] [seconds]
+using System.Text.Json;
 using GymLocker.Core;
+
+// Read the user's browser choice, then point the config folder (queue.json, config.json, logs) at a
+// temp dir before anything touches AppInfo, so a smoke run never lands in the real queue.
+// The data folder (Camoufox, aria2c) stays real.
+var realConfig = Path.Combine(
+    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+    "GymLocker",
+    "config.json"
+);
+string? browserPath = null;
+if (File.Exists(realConfig))
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(realConfig));
+    if (doc.RootElement.TryGetProperty("browser_path", out var bp))
+        browserPath = bp.GetString();
+}
+var configDir = Directory.CreateTempSubdirectory("fgdl-smoke-config-").FullName;
+Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", configDir);
+Environment.SetEnvironmentVariable("APPDATA", configDir);
 
 var page = args.ElementAtOrDefault(0) ?? throw new ArgumentException("Usage: Smoke <fitgirl-page> [files] [seconds]");
 var count = int.Parse(args.ElementAtOrDefault(1) ?? "2");
@@ -12,7 +32,7 @@ Console.WriteLine(
 );
 var urls = scraped.Links.Take(count).ToList();
 
-var browser = await BrowserSetup.CheckAsync(Settings.Load().BrowserPath, CancellationToken.None);
+var browser = await BrowserSetup.CheckAsync(browserPath, CancellationToken.None);
 if (!browser.Usable)
     throw new Exception($"no usable Camoufox: {browser.Message}");
 var dir = Directory.CreateTempSubdirectory("fgdl-smoke-").FullName;

@@ -84,4 +84,24 @@ public class BrowserSetupTests
         var check = await BrowserSetup.CheckAsync(file, default);
         Assert.Equal(BrowserState.Missing, check.State);
     }
+
+    [LinuxFact]
+    public async Task AnOlderTestedInstallStillWorksAfterABump()
+    {
+        var old = BrowserSetup.Tested[^1];
+        var dir = Path.Combine(AppInfo.DataDir, "camoufox", old);
+        Directory.CreateDirectory(dir);
+        TestEnv.Script(Path.Combine(dir, "camoufox-bin"), "exit 1");
+        File.WriteAllText(Path.Combine(dir, ".installed"), old);
+        try
+        {
+            var check = await BrowserSetup.CheckAsync(null, default);
+            Assert.Equal(BrowserState.Ready, check.State);
+            Assert.Equal(old, check.Version);
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
 }

@@ -3,7 +3,7 @@ namespace GymLocker.Core;
 // Engine lifetime (aria2 + Camoufox pool), resolver workers, and handing resolved links to aria2.
 public sealed partial class Scheduler
 {
-    private async Task<Engine> StartEngineAsync(int jobCount)
+    private async Task<Engine> StartEngineAsync()
     {
         var browser = BrowserExecutable
             ?? throw new InvalidOperationException("The hidden browser isn't set up yet.");
@@ -16,9 +16,10 @@ public sealed partial class Scheduler
         catch (IOException) { }
         var aria2 = new Aria2(_settings.ConnectionsPerFile, _settings.ConcurrentFiles, logPath);
 
+        // Not capped by the job count: the engine lives on as more files are queued or retried,
+        // and a resolver's browser only launches once it gets work.
         var (workers, note) = SysInfo.SafeResolverWorkers(
             _settings.ResolverWorkers,
-            jobCount,
             SysInfo.AvailableRamMb()
         );
         if (note is not null)
@@ -26,19 +27,9 @@ public sealed partial class Scheduler
             Log.Warn($"Resolver pool reduced: {note}");
             Notice?.Invoke(NoticeKind.Info, note);
         }
-        // aria2 and the browsers each clean up after themselves; the engine only needs both,
-        // so if either fails to start, stop the other.
-        ResolverPool pool;
-        try
-        {
-            await aria2.StartAsync(_life.Token);
-            pool = await ResolverPool.StartAsync(browser, workers);
-        }
-        catch
-        {
-            await aria2.DisposeAsync();
-            throw;
-        }
+        // The browsers launch lazily per resolver, so only aria2 can fail here.
+        await aria2.StartAsync(_life.Token);
+        var pool = new ResolverPool(browser, workers);
         // A little prefetch past the download slots, but few enough that signed links don't expire unused.
         var engine = new Engine(aria2, pool, _settings.ConcurrentFiles + workers);
         foreach (var r in pool.Resolvers)

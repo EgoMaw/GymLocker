@@ -92,6 +92,10 @@ public partial class MainViewModel
         );
     }
 
+    /// <summary>The user chose their own browser, so there's nothing for us to download.</summary>
+    [ObservableProperty]
+    public partial bool UsingPickedBrowser { get; set; }
+
     private void ApplyBrowser(BrowserCheck check)
     {
         _browser = check;
@@ -101,8 +105,9 @@ public partial class MainViewModel
             BrowserState.Untested => RowState.Warn,
             _ => RowState.Bad,
         };
+        UsingPickedBrowser = Settings.BrowserPath is not null;
         BrowserText =
-            check.Usable && Settings.BrowserPath is not null
+            check.Usable && UsingPickedBrowser
                 ? $"{check.Message} Using selected CamouBrowser at {check.Executable}."
                 : check.Message;
         if (_scheduler is not null)
@@ -304,6 +309,17 @@ public partial class MainViewModel
         Settings.BrowserPath = check.Executable;
         Settings.Save();
         ApplyBrowser(check);
+    }
+
+    [RelayCommand]
+    private async Task ClearBrowserPathAsync()
+    {
+        if (SetupRunning)
+            return;
+        Log.Info("User cleared the picked browser");
+        Settings.BrowserPath = null;
+        Settings.Save();
+        ApplyBrowser(await BrowserSetup.CheckAsync(null, CancellationToken.None));
     }
 
     [RelayCommand]

@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-GymLocker is a desktop app for Linux and Windows (C#, .NET 11, Avalonia 12) that downloads FitGirl repacks hosted on fuckingfast.co. It is a port of the Python app at `~/Git/FitFast-Downloader` and replaces an abandoned Rust fork (`~/Git/Personal/ffgrab`). fuckingfast shows each file on its own web page, so a headless **Camoufox** (patched Firefox) driven by Playwright opens the page and clicks Download to get a signed link, and **aria2c** downloads it.
+GymLocker is a desktop app for Linux and Windows (C#, .NET 11, Avalonia 12) that downloads FitGirl repacks hosted on fuckingfast.co. It is a port of the Python app at `~/Git/FitFast-Downloader` and replaces an abandoned Rust fork (`~/Git/Personal/ffgrab`). fuckingfast shows each file on its own web page, so a headless **Camoufox** (patched Firefox), driven over its Juggler pipe by our own client (`Core/Juggler.cs`, no Playwright or Node), opens the page and clicks Download to get a signed link, and **aria2c** downloads it.
 
 ## Architecture & Data Flow
 
@@ -14,7 +14,7 @@ FitGirl page ──HttpClient──▶ Scraper ──▶ links ──▶ Schedul
 ```
 
 - **`Core/` has no UI dependencies.** `Scheduler` is the hub, split into partial files by concern: `Scheduler.Types.cs` (`Batch`, `JobView`, `Snapshot`, enums), `Scheduler.cs` (commands, `PublishAsync`), `.Engine.cs` (engine start/stop, workers), `.Poll.cs` (loop, retries, stall swap, settle, extract, hook), `.Persistence.cs` (`queue.json`).
-- **The engine is lazy:** aria2 and the browsers start with the first work and stop once every job is terminal. `Aria2` and `ResolverPool` (Playwright + one `Resolver` per worker) each clean up after themselves; the engine only composes them and stops one if the other fails to start.
+- **The engine is lazy:** aria2 and the browsers start with the first work and stop once every job is terminal. `Aria2` and `ResolverPool` (one `Resolver` per worker, each launching its own `Juggler` browser on first use) each clean up after themselves.
 - **aria2 calls stay outside `_gate`** where possible: the poll collects finished gids under the gate and purges/removes them after release.
 - **Locks:**
   - `_gate` guards `_jobs`, `_byId`, job fields and `_engine`.
@@ -33,7 +33,7 @@ FitGirl page ──HttpClient──▶ Scraper ──▶ links ──▶ Schedul
 - `src/GymLocker/Views/`: `MainWindow` (includes the welcome/readiness card), `Dialogs/*.axaml` (Message, ErrorReport, Help), `DialogService`, `Converters`.
 - `src/GymLocker/Styles/AppStyles.axaml`: shared style classes and `State*Brush` resources.
 - `Tests/`: xUnit tests for pure `Core` logic.
-- `spikes/`: throwaway live-site probes. `Resolve` launches Playwright against Camoufox; `Smoke` runs a real end-to-end download through `Scheduler`.
+- `spikes/`: throwaway live-site probes. `Juggler` resolves one link over the raw Juggler pipe (the reference for `Core/Juggler.cs`); `Resolve` is the old Playwright version, kept for protocol comparisons (`DEBUG=pw:protocol`); `Smoke` runs a real end-to-end download through `Scheduler`.
 
 ## Development Commands
 
@@ -50,12 +50,11 @@ csharpier format .                                          # or: hk fix --all
 - **LSP limits:**
   - csharp-ls cannot see the members AXAML generates (`InitializeComponent`, `x:Name` fields). Errors about those in `Views/Dialogs/*.axaml.cs` are expected until a build runs.
   - axsg-lsp cannot see `[RelayCommand]`-generated commands, so it flags every `…Command` binding with AXSG0111. Ignore those; any other AXSG warning is real.
-- **Publishing:** `.playwright/` (the Node driver) cannot be folded into the single file. It must ship next to the `GymLocker` binary.
 
 ## Code Conventions & Common Patterns
 
 - **UI and user-facing text:** before building or changing UI or any text the user sees, read `DESIGN.md`. For UI or copy changes, propose options (current vs. draft) and wait for the user's pick before editing.
-- **Comments:** short, and only where the code can't explain itself: non-obvious intent, or a constraint from outside the code (e.g. the Camoufox/Playwright pin). Never restate what the code does. If code needs a comment because it is complex or convoluted, the comment also carries a `TODO: rethink/simplify …`.
+- **Comments:** short, and only where the code can't explain itself: non-obvious intent, or a constraint from outside the code (e.g. a Juggler protocol quirk). Never restate what the code does. If code needs a comment because it is complex or convoluted, the comment also carries a `TODO: rethink/simplify …`.
 - **Formatting:** CSharpier is the only formatter (`hk.pkl`). `.editorconfig` sets LF, 4-space C# and 2-space XML/AXAML indents, file-scoped namespaces, and `using` outside the namespace.
 - **Build settings:** implicit usings are on, so write no `using System…` lines.
 - **Analyzers:** `AnalysisLevel=latest-recommended`, and nullable warnings are errors. Watch for:
@@ -99,7 +98,7 @@ csharpier format .                                          # or: hk fix --all
 - **mise** manages the toolchain (`mise.toml`): .NET 11 SDK, `dotnet:csharp-ls`, `dotnet:csharpier`, plus Fedora libraries for Avalonia (`libICE`, `libSM`, `libgdiplus`, `fontconfig`).
 - **Linux x64 and Windows x64.** No fixed `RuntimeIdentifier`; the `publish:*` mise tasks pass `-r`. Per-OS differences live in `Tools.Exe`, `BrowserSetup` (asset, SHA, `camoufox.exe`), `Aria2.Install` (official Windows zip), `Extractor.FindTool` (7-Zip/WinRAR install folders) and `SysInfo.AvailableRamMb`. Windows users install 7-Zip or WinRAR themselves; nothing is bundled. `app.manifest` turns on `longPathAware`.
 - **Tests:** ones that run `/bin/sh` stand-ins use `[LinuxFact]` and skip elsewhere; don't add Windows variants of them.
-- **Version pins:** `Microsoft.Playwright` **1.62.0** goes with Camoufox **156.0.1-beta.36**. Playwright 1.65 fails at `NewPage` with `setDownloadOptions … legacyInterceptor`, and ffgrab's Firefox 159 build gets a 403 on `/go`. Bump both together, and rerun `spikes/Resolve` first.
+- **Camoufox pin:** **159.0-beta.43** (`BrowserSetup.Version`, installed for new users). `BrowserSetup.Tested` also lists 156.0.1-beta.36, so existing installs stay Ready; each version installs to its own folder. Before bumping, run `spikes/Juggler` against the new build, then add it to the front of `Tested`. Juggler quirks: `executionContextId` is a string; `Browser.close` never replies; Windows takes the pipe handles from `PW_PIPE_READ` / `PW_PIPE_WRITE`.
 - **fuckingfast limits:** keep `ConnectionsPerFile` at 1, since the host sends a broken `Content-Range` for split ranges, and speed comes from `ConcurrentFiles`. Never add `--lowest-speed-limit` to aria2.
 - **aria2's RPC** rejects chunked bodies. Send a sized `StringContent`, and use `system.multicall` for statuses.
 
