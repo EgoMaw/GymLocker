@@ -212,12 +212,13 @@ public sealed partial class Aria2(
         var calls = new JsonArray();
         foreach (var gid in gids)
             calls.Add(
-                new JsonObject
-                {
-                    ["methodName"] = "aria2.tellStatus",
-                    // multicall itself takes no token; each inner call carries its own.
-                    ["params"] = new JsonArray($"token:{_secret}", gid, StatusKeys()),
-                }
+                (JsonNode)
+                    new JsonObject
+                    {
+                        ["methodName"] = "aria2.tellStatus",
+                        // multicall itself takes no token; each inner call carries its own.
+                        ["params"] = new JsonArray($"token:{_secret}", gid, StatusKeys()),
+                    }
             );
         return ParseMulticall(
             (JsonArray)(await SendAsync("system.multicall", new JsonArray(calls)))!

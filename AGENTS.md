@@ -46,8 +46,10 @@ mise run publish:linux                                      # or publish:windows
 csharpier format .                                          # or: hk fix --all
 ```
 
-- **Builds:** the user prefers that agents don't run builds. Check C# with the csharp-ls LSP (`.omp/lsp.json`, `lsp diagnostics --file 'src/GymLocker/Core/*.cs'`), and let the user build in Rider.
-- **LSP limits:** csharp-ls cannot see `.axaml` files or the members AXAML generates (`InitializeComponent`, `x:Name` fields). Errors about those in `Views/Dialogs/*.axaml.cs` are expected until a build runs.
+- **Builds:** the user prefers that agents don't run builds. Check C# with csharp-ls and AXAML with axsg-lsp (both in `.omp/lsp.json`, installed by mise): `lsp diagnostics --file 'src/GymLocker/Core/*.cs'` or `--file 'src/GymLocker/**/*.axaml'`. Let the user build in Rider.
+- **LSP limits:**
+  - csharp-ls cannot see the members AXAML generates (`InitializeComponent`, `x:Name` fields). Errors about those in `Views/Dialogs/*.axaml.cs` are expected until a build runs.
+  - axsg-lsp cannot see `[RelayCommand]`-generated commands, so it flags every `…Command` binding with AXSG0111. Ignore those; any other AXSG warning is real.
 - **Publishing:** `.playwright/` (the Node driver) cannot be folded into the single file. It must ship next to the `GymLocker` binary.
 
 ## Code Conventions & Common Patterns

@@ -455,9 +455,9 @@ sealed class PageState
     {
         var script = $$"""
             (() => {
-              const el = document.querySelector({{System.Text.Json.JsonSerializer.Serialize(
+              const el = document.querySelector({{System.Text.Json.Nodes.JsonValue.Create(
                 selector
-            )}});
+            )!.ToJsonString()}});
               if (!el) return null;
               el.scrollIntoView({ block: 'center', inline: 'center' });
               const r = el.getBoundingClientRect();

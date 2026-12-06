@@ -142,7 +142,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             return;
         // Unfinished games and nothing to set up: land where Resume / retry lives.
         if (!WelcomeOpen && Aria2Row == RowState.Ok)
-            ViewTab = 2;
+            ViewTab = 1;
         _ui.Toast(
             NoticeKind.Info,
             $"{_scheduler.RestoredUnfinished} file(s) didn't finish last time. Click Resume / retry on the game to continue."
@@ -324,7 +324,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private async Task RetryFailedAsync(BatchViewModel game)
     {
-        var failed = AllJobs.Where(j => j.CanRetry && j.Batch == game.Batch).ToList();
+        var failed = game.Files.Where(j => j.CanRetry).ToList();
         Log.Info($"User retried {failed.Count} file(s) in {game.Name}");
         foreach (var j in failed)
             await _scheduler.RetryAsync(j.Id);

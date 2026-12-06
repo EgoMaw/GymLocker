@@ -3,6 +3,7 @@ HK = 1
 
 [tools]
 dotnet = "11"
+"dotnet:XamlToCSharpGenerator.LanguageServer.Tool" = { version = "latest", prerelease = "true" }
 "dotnet:csharp-ls" = "latest"
 "dotnet:csharpier" = "latest"
 

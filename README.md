@@ -54,7 +54,7 @@ Nothing downloads until you click. You can keep using the app while the browser 
 2. Check **Save to**: the folder and the game's folder name (filled in for you).
 3. Click **Add to downloads**.
 
-Watch progress in **Active**, every file in **All files**, and each game's status and unzip progress in **Games**. Hover any setting for a short explanation.
+Watch progress in **Active**, and each game's status, files and unzip progress in **Games**. Hover any setting for a short explanation.
 
 To take a game off the list, click **Remove** on its card. You can also delete its downloaded `.rar` files. The unzipped game is never touched.
 

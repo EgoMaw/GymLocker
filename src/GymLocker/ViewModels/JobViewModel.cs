@@ -96,6 +96,7 @@ public partial class BatchViewModel(Batch batch) : ObservableObject
     public Batch Batch { get; } = batch;
     public string Name => Batch.Name;
     public string Folder => Batch.Folder;
+    public System.Collections.ObjectModel.ObservableCollection<JobViewModel> Files { get; } = [];
 
     [ObservableProperty]
     public partial double Progress { get; set; }

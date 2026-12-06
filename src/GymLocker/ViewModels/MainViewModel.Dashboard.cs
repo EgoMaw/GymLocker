@@ -11,7 +11,6 @@ public partial class MainViewModel
     private readonly Dictionary<Batch, BatchViewModel> _batches = new();
     private readonly HashSet<int> _activeIds = [];
 
-    public ObservableCollection<JobViewModel> AllJobs { get; } = [];
     public ObservableCollection<JobViewModel> ActiveJobs { get; } = [];
     public ObservableCollection<BatchViewModel> Games { get; } = [];
 
@@ -46,7 +45,7 @@ public partial class MainViewModel
     public partial string SpeedTestLabel { get; set; } = "Test my connection";
 
     /// <summary>
-    /// Right-side tab: 0 Active, 1 All files, 2 Games.
+    /// Right-side tab: 0 Active, 1 Games.
     /// </summary>
     [ObservableProperty]
     public partial int ViewTab { get; set; }
@@ -69,6 +68,7 @@ public partial class MainViewModel
 
         public double ProgressSum;
         public long Completed;
+        public readonly List<JobViewModel> Rows = [];
     }
 
     private void Apply(Snapshot s)
@@ -79,10 +79,7 @@ public partial class MainViewModel
         {
             seen.Add(v.Id);
             if (!_rows.TryGetValue(v.Id, out var row))
-            {
                 _rows[v.Id] = row = new JobViewModel(v.Id);
-                AllJobs.Add(row);
-            }
 
             row.Update(v);
             if (row.IsActive && _activeIds.Add(v.Id))
@@ -93,6 +90,7 @@ public partial class MainViewModel
             if (!tallies.TryGetValue(v.Batch, out var t))
                 tallies[v.Batch] = t = new GameTally();
             t.Count++;
+            t.Rows.Add(row);
             t.Completed += v.Completed;
             t.ProgressSum += row.Progress;
             switch (v.State)
@@ -111,7 +109,6 @@ public partial class MainViewModel
 
         foreach (var gone in _rows.Keys.Where(id => !seen.Contains(id)).ToList())
         {
-            AllJobs.Remove(_rows[gone]);
             if (_activeIds.Remove(gone))
                 ActiveJobs.Remove(_rows[gone]);
             _rows.Remove(gone);
@@ -132,6 +129,7 @@ public partial class MainViewModel
                 + (t.Stopped > 0 ? $" · {t.Stopped} stopped" : "")
                 + $" · {Format.Bytes(t.Completed)}";
             game.HasFailed = t.Failed + t.Stopped > 0;
+            Sync(game.Files, t.Rows);
             game.Extract = batch.ExtractStatus ?? (batch.AutoExtract ? "Unzips when finished" : "");
         }
 
@@ -150,6 +148,20 @@ public partial class MainViewModel
         Files = $"{s.Done}/{s.Jobs.Count}";
         FilesNote = s.Failed > 0 ? $"{s.Failed} failed" : $"{s.Resolved} started";
         Eta = EstimateEta(s);
+    }
+
+    // Resets only when membership changes, so open expanders and scroll survive the 500 ms ticks.
+    private static void Sync(
+        ObservableCollection<JobViewModel> target,
+        IEnumerable<JobViewModel> want
+    )
+    {
+        var list = want.ToList();
+        if (target.SequenceEqual(list))
+            return;
+        target.Clear();
+        foreach (var j in list)
+            target.Add(j);
     }
 
     /// <summary>

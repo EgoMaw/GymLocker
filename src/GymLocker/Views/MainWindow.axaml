@@ -365,52 +365,16 @@
             </ListBox>
           </TabItem>
 
-          <TabItem Header="All files">
-            <ListBox ItemsSource="{Binding AllJobs}">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:JobViewModel">
-                  <Grid ColumnDefinitions="Auto,*,180,Auto" ColumnSpacing="10" Height="28">
-                    <Ellipse
-                      Width="8"
-                      Height="8"
-                      Fill="{Binding State, Converter={x:Static v:Converters.StateBrush}}"
-                    />
-                    <TextBlock
-                      Grid.Column="1"
-                      Text="{Binding FileName}"
-                      TextTrimming="CharacterEllipsis"
-                      FontSize="12"
-                      VerticalAlignment="Center"
-                      ToolTip.Tip="{Binding Details}"
-                    />
-                    <TextBlock
-                      Grid.Column="2"
-                      Classes="muted"
-                      Text="{Binding Status}"
-                      FontSize="12"
-                      VerticalAlignment="Center"
-                      TextTrimming="CharacterEllipsis"
-                    />
-                    <Button
-                      Grid.Column="3"
-                      Content="Retry"
-                      IsVisible="{Binding CanRetry}"
-                      Padding="8,2"
-                      Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).RetryCommand}"
-                      CommandParameter="{Binding}"
-                    />
-                  </Grid>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-          </TabItem>
-
           <TabItem Header="Games">
             <ListBox Classes="cards" ItemsSource="{Binding Games}">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:BatchViewModel">
                   <Border Padding="14" Classes="card">
-                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+                    <Grid
+                      ColumnDefinitions="*,Auto"
+                      RowDefinitions="Auto,Auto,Auto,Auto"
+                      RowSpacing="6"
+                    >
                       <StackPanel>
                         <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
                         <TextBlock Classes="caption" Text="{Binding Folder}" />
@@ -482,6 +446,43 @@
                           FontSize="12"
                         />
                       </Grid>
+                      <!-- One square per file; hover for the name, click a failed one to retry. -->
+                      <Expander
+                        Grid.Row="3"
+                        Grid.ColumnSpan="2"
+                        Header="Files"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                      >
+                        <ItemsControl ItemsSource="{Binding Files}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <WrapPanel />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:JobViewModel">
+                              <Button
+                                Width="16"
+                                Height="16"
+                                Margin="0,0,3,3"
+                                Padding="0"
+                                CornerRadius="3"
+                                Background="{Binding State, Converter={x:Static v:Converters.StateBrush}}"
+                                IsHitTestVisible="{Binding CanRetry}"
+                                Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).RetryCommand}"
+                                CommandParameter="{Binding}"
+                              >
+                                <ToolTip.Tip>
+                                  <TextBlock>
+                                    <Run Text="{Binding ShortName}" /><Run Text=" · " /><Run Text="{Binding Status}" />
+                                  </TextBlock>
+                                </ToolTip.Tip>
+                              </Button>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </Expander>
                     </Grid>
                   </Border>
                 </DataTemplate>
