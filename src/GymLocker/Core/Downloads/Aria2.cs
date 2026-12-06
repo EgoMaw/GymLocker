@@ -62,6 +62,7 @@ public sealed partial class Aria2(
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
+            CreateNoWindow = true,
         };
         string[] args =
         [

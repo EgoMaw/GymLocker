@@ -176,6 +176,7 @@ public static class BrowserSetup
             {
                 RedirectStandardOutput = true,
                 UseShellExecute = false,
+                CreateNoWindow = true,
             };
             proc = Process.Start(psi);
             if (proc is null)

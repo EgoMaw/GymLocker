@@ -69,6 +69,7 @@ public static partial class Extractor
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
+            CreateNoWindow = true,
         };
         string[] args = Path.GetFileNameWithoutExtension(tool) switch
         {
