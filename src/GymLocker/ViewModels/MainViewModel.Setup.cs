@@ -367,7 +367,7 @@ public partial class MainViewModel
         WelcomeOpen = false;
         _ui.Toast(
             NoticeKind.Info,
-            "Good to know: closing the app doesn't lose progress, and slow files switch to a faster server on their own."
+            "Good to know: closing the app doesn't lose progress, and slow files switch to a faster server automatically."
         );
     }
 }

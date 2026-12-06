@@ -279,7 +279,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             Log.Error("Starting the download engine failed", e);
             await _ui.ErrorReportAsync(
                 "starting the downloads",
-                $"{AppInfo.Name} couldn't start its download engine (aria2c or CamouBrowser). Install aria2 from your package manager, or check the log.",
+                $"{AppInfo.Name} couldn't start the download engine (aria2c or CamouBrowser). Install aria2 from your package manager, or check the log.",
                 e.ToString()
             );
             return;
@@ -376,6 +376,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             await _ui.InfoAsync("Can't extract", "No extract tool found. See Setup.");
             return;
         }
+
         Log.Info($"User extracted {game.Name}");
         await _scheduler.ExtractNowAsync(game.Batch);
     }

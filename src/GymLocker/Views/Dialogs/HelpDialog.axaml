@@ -38,14 +38,14 @@
       <StackPanel Spacing="6">
         <TextBlock Classes="section" Text="How to use" />
         <TextBlock Text="1.  Source: paste a FitGirl game page and click Fetch links, or paste fuckingfast.co links in the Links tab." />
-        <TextBlock Text="2.  Save to: pick a folder. Each game gets its own subfolder." />
+        <TextBlock Text="2.  Save to: pick a folder. Each game gets a separate subfolder." />
         <TextBlock Text="3.  Click Add to downloads. You can queue more games while one is downloading." />
       </StackPanel>
 
       <StackPanel Spacing="6">
         <TextBlock Classes="section" Text="Good to know" />
         <TextBlock Text="•  Closing keeps your progress. Reopen and click Resume / retry on the game." />
-        <TextBlock Text="•  Slow parts switch to a faster server on their own." />
+        <TextBlock Text="•  Slow parts switch to a faster server automatically." />
         <TextBlock Text="•  With Extract when finished on, finished games are ready to install." />
         <TextBlock Text="•  Hover any setting for a short explanation." />
       </StackPanel>

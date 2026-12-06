@@ -140,8 +140,8 @@
               <StackPanel Spacing="8">
                 <TextBlock
                   Classes="label"
-                  Text="Files at once"
-                  ToolTip.Tip="Your main speed control: each file is one connection. 4 is a good start; try 2 and 8 and keep the fastest." />
+                  Text="Parallel downloads"
+                  ToolTip.Tip="How many files download at the same time. Start with 4, and try 2 or 8 if it feels slow." />
                 <ComboBox
                   ItemsSource="{Binding ConcurrentChoices}"
                   SelectedItem="{Binding Concurrent}"
@@ -163,7 +163,7 @@
                           <TextBlock
                             MaxWidth="260"
                             TextWrapping="Wrap"
-                            Text="Keep at 1. fuckingfast.co sends bad range headers, so split downloads fail. Raise Files at once for speed." />
+                            Text="Keep at 1. fuckingfast.co sends bad range headers, so split downloads fail. Raise Parallel downloads for speed." />
                         </ToolTip.Tip>
                       </TextBlock>
                     </StackPanel>
@@ -656,7 +656,7 @@
                         Content="I already have it…"
                         Command="{Binding PickBrowserCommand}"
                         IsVisible="{Binding !SetupRunning}"
-                        ToolTip.Tip="Already have CamouBrowser? Find its program file (camoufox-bin, or camoufox.exe on Windows)." />
+                        ToolTip.Tip="Already have CamouBrowser? Find the program file (camoufox-bin, or camoufox.exe on Windows)." />
                       <Button
                         Classes="icon"
                         Content="✕"

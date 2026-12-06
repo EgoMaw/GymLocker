@@ -25,7 +25,7 @@ To extract games, install `unrar` (Linux) or 7-Zip/WinRAR (Windows).
 2. Choose where to Download the files.
 3. Click **Add to downloads**.
 
-**Run when done** runs a program/script once a game finishes downloading all its parts.
+**Run when done** runs a program/script once a game finishes downloading all the parts.
 It gets `GYMLOCKER_FOLDER`, `GYMLOCKER_NAME` and `GYMLOCKER_UNZIP` (`ok`, `failed` or `off`). Only pick programs you trust.
 
 Hover over any setting for a short explanation.
