@@ -423,8 +423,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             await _ui.InfoAsync(
                 "Connection test",
                 $"Peak {Format.Speed(peak)}, average {Format.Speed(avg)} from Cloudflare.\n\n"
-                    + "That is what your line can do to a fast server. If fuckingfast downloads are much slower, "
-                    + "the host is the bottleneck, and swapping slow files may help."
+                    + "This is your internet's top speed. If downloads are much slower, the file host may be the bottleneck."
             );
         }
         catch (Exception e) when (e is Aria2Exception or IOException or HttpRequestException)
