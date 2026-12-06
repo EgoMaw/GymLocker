@@ -165,7 +165,7 @@ public partial class BatchViewModel(Batch batch) : ObservableObject
         }
     }
 
-    public string? HookName => Hook is null ? null : $"Runs: {Path.GetFileName(Hook)}";
+    public string? HookName => Hook is null ? null : Path.GetFileName(Hook);
 
     [RelayCommand]
     private void ClearHook() => Hook = null;
