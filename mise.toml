@@ -23,13 +23,29 @@ run = "dotnet publish src/GymLocker -c Release -r linux-x64 -o publish/linux-x64
 [tasks."publish:windows"]
 run = "dotnet publish src/GymLocker -c Release -r win-x64 -o publish/win-x64"
 
+[tasks.publish]
+description = "Publish Linux and Windows at the same time"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+dotnet restore src/GymLocker -p:Configuration=Release -p:_IsPublishing=true
+dotnet publish src/GymLocker -c Release -r linux-x64 -o publish/linux-x64 --no-restore &
+linux=$!
+dotnet publish src/GymLocker -c Release -r win-x64 -o publish/win-x64 --no-restore &
+win=$!
+l=0 w=0
+wait "$linux" || l=$?
+wait "$win" || w=$?
+exit $((l | w))
+'''
+
 [tasks."publish:linux-aot"]
 description = "Native AOT build (experimental): no .NET runtime, Skia .so files ship next to the binary"
-run = "dotnet publish src/GymLocker -c Release -r linux-x64 -p:PublishAot=true -p:PublishSingleFile=false -p:IncludeNativeLibrariesForSelfExtract=false -o publish/linux-x64-aot"
+run = "dotnet publish src/GymLocker -c Release -r linux-x64 -p:PublishAot=true -p:PublishReadyToRun=false -p:PublishSingleFile=false -p:IncludeNativeLibrariesForSelfExtract=false -o publish/linux-x64-aot"
 
 [tasks.release]
 description = "Build Linux + Windows, package them and open a draft GitHub release for the csproj version"
-depends = ["publish:linux", "publish:windows"]
+depends = ["publish"]
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail

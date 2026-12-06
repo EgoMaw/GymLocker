@@ -14,7 +14,7 @@ GymLocker: C# / .NET 11 / Avalonia 12 desktop app (Linux + Windows) that downloa
 
 - Don't run builds; the user builds in Rider. Check with LSP: `lsp diagnostics --file 'src/GymLocker/**/*.cs'` (csharp-ls) or `'**/*.axaml'` (axsg-lsp).
 - Expected LSP noise: csharp-ls can't see AXAML-generated members (`InitializeComponent`, `x:Name` fields); axsg-lsp flags every `[RelayCommand]` binding with AXSG0111.
-- If a build is needed: `dotnet build GymLocker.slnx --disable-build-servers` (VBCSCompiler fails here).
+- If a build is needed: `dotnet build GymLocker.slnx`.
 
 ## Conventions
 
