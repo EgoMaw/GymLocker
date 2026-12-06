@@ -1,8 +1,6 @@
 amends "hk:/Config.pkl"
 import "hk:/Builtins.pkl"
 
-local linters = new Mapping {
+steps {
     ["csharpier"] = Builtins.csharpier
 }
-
-steps = linters

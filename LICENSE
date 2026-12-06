@@ -1,7 +1,6 @@
 MIT License
 
 Copyright (c) 2026 EgoMaw
-Copyright (c) 2026 FitFast Downloader contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -21,8 +20,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Note: GymLocker is a C# port of FitFast Downloader
-(https://github.com/DEM9N101/FitFast-Downloader, MIT). Third-party tools it
-downloads or uses at runtime keep their own licenses: Camoufox (MPL-2.0),
-aria2 (GPLv2), Playwright (Apache-2.0), Avalonia (MIT), and unrar/7z/bsdtar
-from your system.
+Note: Third-party tools the Software uses, come with their own licenses:
+Camoufox (MPL-2.0), aria2 (GPLv2), Avalonia (MIT), and unrar/7z/bsdtar from your system.

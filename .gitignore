@@ -24,6 +24,7 @@ mono_crash.*
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
+[Pp]ublish/
 x64/
 x86/
 [Ww][Ii][Nn]32/
@@ -185,9 +186,6 @@ DocProject/Help/*.hhk
 DocProject/Help/*.hhp
 DocProject/Help/Html2
 DocProject/Help/html
-
-# Click-Once directory
-publish/
 
 # Publish Web Output
 *.[Pp]ublish.xml
@@ -476,3 +474,4 @@ $RECYCLE.BIN/
 
 # Plan / scratch docs stay local
 *PLAN*.md
+DESIGN.md
