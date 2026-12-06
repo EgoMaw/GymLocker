@@ -5,26 +5,44 @@ HK_LIBGIT2 = "0"
 [tools]
 hk = "latest"
 dotnet = "11"
-"dotnet:XamlToCSharpGenerator.LanguageServer.Tool" = { version = "latest", prerelease = "true" }
-"dotnet:csharp-ls" = "latest"
-"dotnet:csharpier" = "latest"
+"dotnet:XamlToCSharpGenerator.LanguageServer.Tool" = { version = "latest", prerelease = "true", lazy = true, lazy_bins = [
+  "axsg-lsp",
+] }
+"dotnet:csharp-ls" = { version = "latest", lazy = true, lazy_bins = [
+  "csharp-ls",
+] }
+"dotnet:csharpier" = { version = "latest", lazy = true, lazy_bins = [
+  "csharpier",
+] }
 
 [bootstrap.packages]
 "libice" = { names = { apt = "libice6", dnf = "libICE" } }
-"libsm" = { names = { apt = "libsm6", dnf = "libSN" } }
+"libsm" = { names = { apt = "libsm6", dnf = "libSM" } }
 "fontconfig" = { names = { apt = "libfontconfig1", dnf = "fontconfig" } }
 "libgdiplus" = "latest"
 # for Native AOT
 "clang" = "latest"
 
+[tasks.pre-commit]
+run = "hk run pre-commit"
+
+[tasks.pre-push]
+run = "hk run pre-push"
+
 [tasks."publish:linux"]
 run = "dotnet publish src/GymLocker -c Release -r linux-x64 -o publish/linux-x64"
+sources = ["src/GymLocker/**", "!src/GymLocker/{bin,obj}/**"]
+outputs = ["publish/linux-x64/GymLocker"]
 
 [tasks."publish:windows"]
 run = "dotnet publish src/GymLocker -c Release -r win-x64 -o publish/win-x64"
+sources = ["src/GymLocker/**", "!src/GymLocker/{bin,obj}/**"]
+outputs = ["publish/win-x64/GymLocker.exe"]
 
 [tasks.publish]
 description = "Publish Linux and Windows at the same time"
+sources = ["src/GymLocker/**", "!src/GymLocker/{bin,obj}/**"]
+outputs = ["publish/linux-x64/GymLocker", "publish/win-x64/GymLocker.exe"]
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
@@ -41,6 +59,8 @@ exit $((l | w))
 
 [tasks."publish:linux-aot"]
 description = "Native AOT build (experimental): no .NET runtime, Skia .so files ship next to the binary"
+sources = ["src/GymLocker/**", "!src/GymLocker/{bin,obj}/**"]
+outputs = ["publish/linux-x64-aot/GymLocker"]
 run = "dotnet publish src/GymLocker -c Release -r linux-x64 -p:PublishAot=true -p:PublishReadyToRun=false -p:PublishSingleFile=false -p:IncludeNativeLibrariesForSelfExtract=false -o publish/linux-x64-aot"
 
 [tasks.release]
