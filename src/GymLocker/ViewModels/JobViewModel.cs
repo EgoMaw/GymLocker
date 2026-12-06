@@ -95,17 +95,33 @@ public partial class JobViewModel(int id) : ObservableObject
 public partial class BatchViewModel(Batch batch) : ObservableObject
 {
     public Batch Batch { get; } = batch;
-    public string Name
+    public string Name => Batch.Name;
+
+    [ObservableProperty]
+    public partial bool Renaming { get; set; }
+
+    [ObservableProperty]
+    public partial string Draft { get; set; } = "";
+
+    [RelayCommand]
+    public void StartRename()
     {
-        get => Batch.Name;
-        set
+        Draft = Name;
+        Renaming = true;
+    }
+
+    public async Task FinishRenameAsync(bool save)
+    {
+        if (!Renaming)
+            return;
+        Renaming = false;
+        if (save && !string.IsNullOrWhiteSpace(Draft) && Draft.Trim() != Name)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                return;
-            Batch.Name = value.Trim();
-            OnPropertyChanged();
+            await Owner.RenameGameAsync(this, Draft.Trim());
+            OnPropertyChanged(nameof(Name));
         }
     }
+
     public string Folder => Batch.Folder;
     public System.Collections.ObjectModel.ObservableCollection<JobViewModel> Files { get; } = [];
 

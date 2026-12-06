@@ -334,6 +334,9 @@
                     <Border.ContextMenu>
                       <ContextMenu>
                         <MenuItem
+                          Header="Rename"
+                          Command="{Binding StartRenameCommand}" />
+                        <MenuItem
                           Header="Open folder"
                           Command="{Binding Owner.OpenFolderCommand}"
                           CommandParameter="{Binding}" />
@@ -381,8 +384,35 @@
                       ColumnDefinitions="*,Auto"
                       RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                       RowSpacing="6">
-                      <StackPanel>
-                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
+                      <StackPanel Spacing="8">
+                        <!-- The title keeps its space while hidden, so the box never moves the card. -->
+                        <Panel>
+                          <TextBlock
+                            Text="{Binding Name}"
+                            FontSize="16"
+                            FontWeight="SemiBold"
+                            Classes.renaming="{Binding Renaming}"
+                            ToolTip.Tip="Double-click to rename. The folder stays the same."
+                            DoubleTapped="GameTitle_DoubleTapped">
+                            <TextBlock.Styles>
+                              <Style Selector="TextBlock.renaming">
+                                <Setter Property="Opacity" Value="0" />
+                              </Style>
+                            </TextBlock.Styles>
+                          </TextBlock>
+                          <TextBox
+                            Text="{Binding Draft}"
+                            FontSize="16"
+                            FontWeight="SemiBold"
+                            MinHeight="0"
+                            Padding="8,2"
+                            Margin="-9,-3,12,-3"
+                            VerticalContentAlignment="Center"
+                            IsVisible="{Binding Renaming}"
+                            KeyDown="RenameBox_KeyDown"
+                            LostFocus="RenameBox_LostFocus"
+                            PropertyChanged="RenameBox_PropertyChanged" />
+                        </Panel>
                         <TextBlock Classes="caption" Text="{Binding Folder}" />
                       </StackPanel>
                       <StackPanel
@@ -485,13 +515,6 @@
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Stretch">
                         <StackPanel Spacing="8">
-                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                            <TextBlock Text="Name" VerticalAlignment="Center" />
-                            <TextBox
-                              Grid.Column="1"
-                              Text="{Binding Name, UpdateSourceTrigger=LostFocus}"
-                              ToolTip.Tip="Only the name shown here. The folder stays the same." />
-                          </Grid>
                           <CheckBox Content="Extract when finished" IsChecked="{Binding AutoExtract}" />
                           <CheckBox
                             Content="Then delete the .rar files"

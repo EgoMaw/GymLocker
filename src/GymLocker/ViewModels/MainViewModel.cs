@@ -371,6 +371,12 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private void RunHookNow(BatchViewModel game) => _scheduler.RunHookNow(game.Batch);
 
+    public async Task RenameGameAsync(BatchViewModel game, string name)
+    {
+        Log.Info($"User renamed {game.Name} to {name}");
+        await _scheduler.RenameAsync(game.Batch, name);
+    }
+
     [RelayCommand]
     private Task OpenSaveToAsync() => _ui.OpenAsync(ExpandHome(Destination.Trim()));
 

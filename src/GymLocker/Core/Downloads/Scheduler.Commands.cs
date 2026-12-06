@@ -271,5 +271,23 @@ public sealed partial class Scheduler
         }
     }
 
+    /// <summary>
+    /// Changes only the shown name; the folder and its files stay where they are.
+    /// </summary>
+    public async Task RenameAsync(Batch batch, string name)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            batch.Name = name;
+            Save();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+        await PublishAsync();
+    }
+
     public void RunHookNow(Batch batch) => StartHook(batch, "off");
 }
