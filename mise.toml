@@ -26,3 +26,23 @@ run = "dotnet publish src/GymLocker -c Release -r win-x64 -o publish/win-x64"
 [tasks."publish:linux-aot"]
 description = "Native AOT build (experimental): no .NET runtime, Skia .so files ship next to the binary"
 run = "dotnet publish src/GymLocker -c Release -r linux-x64 -p:PublishAot=true -p:PublishSingleFile=false -p:IncludeNativeLibrariesForSelfExtract=false -o publish/linux-x64-aot"
+
+[tasks.release]
+description = "Build Linux + Windows, package them and open a draft GitHub release for the csproj version"
+depends = ["publish:linux", "publish:windows"]
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+ver=$(grep -oP '(?<=<Version>)[^<]+' src/GymLocker/GymLocker.csproj)
+tag="v$ver"
+[ -z "$(git status --porcelain)" ] || { echo "Commit your changes first."; exit 1; }
+git fetch -q origin
+[ "$(git rev-parse HEAD)" = "$(git rev-parse '@{u}')" ] || { echo "Push this branch first."; exit 1; }
+! gh release view "$tag" >/dev/null 2>&1 || { echo "Release $tag already exists. Bump <Version> in the csproj."; exit 1; }
+mkdir -p publish/release
+rm -f "publish/release/GymLocker-$tag-"*
+tar -czf "publish/release/GymLocker-$tag-linux-x64.tar.gz" -C publish/linux-x64 GymLocker
+zip -qj "publish/release/GymLocker-$tag-win-x64.zip" publish/win-x64/GymLocker.exe
+gh release create "$tag" publish/release/GymLocker-"$tag"-* --draft --target "$(git rev-parse HEAD)" --title "GymLocker $tag" --generate-notes
+echo "Draft $tag created. Review and publish it on GitHub."
+'''
