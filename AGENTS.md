@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-GymLocker is a desktop app for Linux and Windows (C#, .NET 11, Avalonia 12) that downloads FitGirl repacks hosted on fuckingfast.co. It is a port of the Python app at `~/Git/FitFast-Downloader` and replaces an abandoned Rust fork (`~/Git/Personal/ffgrab`). fuckingfast shows each file on its own web page, so a headless **Camoufox** (patched Firefox), driven over its Juggler pipe by our own client (`Core/Juggler.cs`, no Playwright or Node), opens the page and clicks Download to get a signed link, and **aria2c** downloads it.
+GymLocker is a desktop app for Linux and Windows (C#, .NET 11, Avalonia 12) that downloads FitGirl repacks hosted on fuckingfast.co. It is a port of the Python app at `~/Git/FitFast-Downloader` and replaces an abandoned Rust fork (`~/Git/Personal/ffgrab`). fuckingfast shows each file on its own web page, so a headless **Camoufox** (Firefox), driven over its Juggler pipe by our own client (`Core/Browser/Juggler.cs`, no Playwright or Node), opens the page, clicks Download to get a signed link, and **aria2c** downloads it.
 
 ## Architecture & Data Flow
 
