@@ -1,7 +1,9 @@
 [env]
-HK = 1
+HK = "1"
+HK_LIBGIT2 = "0"
 
 [tools]
+hk = "latest"
 dotnet = "11"
 "dotnet:XamlToCSharpGenerator.LanguageServer.Tool" = { version = "latest", prerelease = "true" }
 "dotnet:csharp-ls" = "latest"
