@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
 using Avalonia.Platform.Storage;
 using GymLocker.Core;
+using GymLocker.Core.Downloads;
 using GymLocker.ViewModels;
 using GymLocker.Views.Dialogs;
 

@@ -1,4 +1,4 @@
-using GymLocker.Core;
+using GymLocker.Core.Site;
 
 namespace GymLocker.Tests;
 

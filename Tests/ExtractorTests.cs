@@ -1,4 +1,4 @@
-using GymLocker.Core;
+using GymLocker.Core.Unpack;
 
 namespace GymLocker.Tests;
 
@@ -51,7 +51,7 @@ public class ExtractorTests
     }
 
     [LinuxFact]
-    public async Task AFailedUnzipIsReportedNotSwallowed()
+    public async Task AFailedExtractIsReportedNotSwallowed()
     {
         var tool = FakeUnrar("echo 'CRC failed' >&2; exit 3");
         var e = await Assert.ThrowsAsync<IOException>(() =>

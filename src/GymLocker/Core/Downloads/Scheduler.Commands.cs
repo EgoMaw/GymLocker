@@ -1,100 +1,9 @@
-using System.Diagnostics;
-using System.Threading.Channels;
+using GymLocker.Core.Site;
 
-namespace GymLocker.Core;
+namespace GymLocker.Core.Downloads;
 
-/// <summary>
-/// Runs every download: a pool of Camoufox resolvers feeds aria2, a 500 ms loop polls aria2,
-/// retries failures with a fresh link and swaps stalled files. The engine (aria2 + browsers)
-/// starts with the first batch and stops when nothing is left to download.
-/// </summary>
-public sealed partial class Scheduler : IAsyncDisposable
+public sealed partial class Scheduler
 {
-    private const int MaxDownloadRetries = 3;
-    private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(500);
-
-    private readonly Settings _settings;
-    private readonly List<Job> _jobs = [];
-    private readonly Dictionary<int, Job> _byId = [];
-    private int _publishedKey;
-    private readonly SemaphoreSlim _gate = new(1, 1);
-    private readonly SemaphoreSlim _engineLock = new(1, 1);
-    private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private readonly CancellationTokenSource _life = new();
-    private readonly Task _loop;
-    private Engine? _engine;
-    private Task _extracting = Task.CompletedTask;
-    private bool _paused;
-    private double _lastSwapAt = double.NegativeInfinity;
-    private int _nextId;
-    private int _savedSignature;
-
-    public event Action<Snapshot>? Changed;
-    public event Action<NoticeKind, string>? Notice;
-
-    /// <summary>
-    /// Files from the saved queue that were unfinished when the app last closed.
-    /// </summary>
-    public int RestoredUnfinished { get; }
-
-    /// <summary>
-    /// Camoufox binary for the resolvers. The scheduler exists (and shows the saved list) before
-    /// the browser is set up; the engine only needs this when downloads start.
-    /// </summary>
-    public string? BrowserExecutable { get; set; }
-
-    public Scheduler(Settings settings)
-    {
-        _settings = settings;
-        RestoredUnfinished = Restore();
-        _savedSignature = Signature();
-        _loop = Task.Run(LoopAsync);
-    }
-
-    private double Now => _clock.Elapsed.TotalSeconds;
-
-    private sealed class Job(int id, string url, Batch batch, string fileName)
-    {
-        public readonly int Id = id;
-        public readonly string Url = url;
-        public readonly Batch Batch = batch;
-        public string FileName = fileName;
-        public JobState State = JobState.Queued;
-        public string Status = "Queued";
-        public string? Error;
-        public string? Gid;
-        public long Total,
-            Completed,
-            Speed;
-        public int Retries,
-            Swaps;
-        public bool PermitHeld;
-
-        public bool Terminal => State is JobState.Done or JobState.Error or JobState.Cancelled;
-
-        public JobView View() =>
-            new(Id, Batch, FileName, State, Status, Total, Completed, Speed, Error);
-    }
-
-    private sealed class Engine(Aria2 aria2, ResolverPool pool, int permits) : IDisposable
-    {
-        public readonly Aria2 Aria2 = aria2;
-        public readonly ResolverPool Pool = pool;
-        public readonly SemaphoreSlim Permits = new(permits, permits);
-        public readonly Channel<Job> Fresh = Channel.CreateUnbounded<Job>();
-        public readonly Channel<Job> Reresolve = Channel.CreateUnbounded<Job>();
-        public readonly CancellationTokenSource Stop = new();
-        public readonly StallMonitor Stall = new();
-        public List<Task> Workers = [];
-
-        public void Dispose()
-        {
-            Permits.Dispose();
-            Stop.Dispose();
-        }
-    }
-
-    // ------------------------------------------------------------------ commands
     public sealed record AddResult(int Queued, int Requeued, int Skipped);
 
     /// <summary>
@@ -154,7 +63,7 @@ public sealed partial class Scheduler : IAsyncDisposable
                         _byId[j.Id] = j;
                         engine.Fresh.Writer.TryWrite(j);
                     }
-                    // New files in a finished game: unzip and the hook must run again.
+                    // New files in a finished game: extract and the hook must run again.
                     if (fresh.Count > 0)
                     {
                         batch.Settled = false;
@@ -294,7 +203,7 @@ public sealed partial class Scheduler : IAsyncDisposable
 
     /// <summary>
     /// Stops a game's files and drops it from the list. With <paramref name="deleteFiles"/>,
-    /// its downloaded archives and .aria2 files go too; the unzipped game is never touched.
+    /// its downloaded archives and .aria2 files go too; the extracted game is never touched.
     /// </summary>
     public async Task RemoveBatchAsync(Batch batch, bool deleteFiles)
     {
@@ -344,123 +253,5 @@ public sealed partial class Scheduler : IAsyncDisposable
                 }
             }
         await PublishAsync();
-    }
-
-    private Job? Find(int id) => _byId.GetValueOrDefault(id);
-
-    private async Task WithEngine(Func<Engine, Task> action)
-    {
-        await _gate.WaitAsync();
-        try
-        {
-            if (_engine is { } e)
-                await action(e);
-        }
-        catch (Exception ex) when (Aria2.IsRpcFailure(ex))
-        {
-            Notice?.Invoke(NoticeKind.Error, ex.Message);
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    // ------------------------------------------------------------------ snapshot
-
-    /// <summary>
-    /// Changes whenever something worth saving changes, not on every byte of progress. With
-    /// <paramref name="view"/>, also when anything only the UI shows changes. One loop serves both,
-    /// so a new field can't be added to one and forgotten in the other.
-    /// </summary>
-    private int Signature(bool view = false)
-    {
-        var h = new HashCode();
-        if (view)
-        {
-            h.Add(_engine is not null);
-            h.Add(_paused);
-        }
-        foreach (var j in _jobs)
-        {
-            h.Add(j.Id);
-            h.Add(j.State == JobState.Done);
-            h.Add(j.FileName);
-            h.Add(j.Total);
-            h.Add(j.Batch.Settled);
-            h.Add(j.Batch.ExtractStatus);
-            h.Add(j.Batch.Hook);
-            if (view)
-            {
-                h.Add(j.State);
-                h.Add(j.Status);
-                h.Add(j.Completed);
-                h.Add(j.Speed);
-            }
-        }
-        return h.ToHashCode();
-    }
-
-    /// <summary>
-    /// Never call while holding the gate: it takes it to read a consistent job list.
-    /// Skips the snapshot when nothing the UI shows has changed since the last one.
-    /// </summary>
-    private async Task PublishAsync()
-    {
-        if (Changed is null)
-            return;
-        Snapshot snap;
-        await _gate.WaitAsync();
-        try
-        {
-            var hash = Signature(view: true);
-            if (hash == _publishedKey)
-                return;
-            _publishedKey = hash;
-
-            var views = _jobs.Select(j => j.View()).ToList();
-            snap = new(
-                views,
-                _engine is not null,
-                _paused,
-                views.Sum(v => v.Speed),
-                _settings.PeakSpeedBps,
-                views.Sum(v => v.Completed),
-                views.Count(v => v.State == JobState.Done),
-                views.Count(v => v.State == JobState.Error),
-                views.Count(v =>
-                    v.State is JobState.Downloading or JobState.Paused or JobState.Done
-                )
-            );
-        }
-        finally
-        {
-            _gate.Release();
-        }
-        Changed.Invoke(snap);
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        var started = Stopwatch.StartNew();
-        await _life.CancelAsync();
-        try
-        {
-            await _loop;
-        }
-        catch (OperationCanceledException) { }
-        await _gate.WaitAsync();
-        try
-        {
-            foreach (var j in _jobs)
-                j.State = j.Terminal ? j.State : JobState.Cancelled;
-            Save();
-        }
-        finally
-        {
-            _gate.Release();
-        }
-        await StopEngineAsync();
-        Log.Info($"Shut down in {started.ElapsedMilliseconds} ms");
     }
 }

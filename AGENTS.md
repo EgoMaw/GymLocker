@@ -13,7 +13,13 @@ FitGirl page ──HttpClient──▶ Scraper ──▶ links ──▶ Schedul
   ──▶ retry ×3 / stall swap ──▶ batch settled ──▶ Extractor ──▶ queue.json
 ```
 
-- **`Core/` has no UI dependencies.** `Scheduler` is the hub, split into partial files by concern: `Scheduler.Types.cs` (`Batch`, `JobView`, `Snapshot`, enums), `Scheduler.cs` (commands, `PublishAsync`), `.Engine.cs` (engine start/stop, workers), `.Poll.cs` (loop, retries, stall swap, settle, extract, hook), `.Persistence.cs` (`queue.json`).
+- **`Core/` has no UI dependencies.** It's grouped by feature, and each folder is its own namespace:
+  - `Core/` (`GymLocker.Core`): shared bits: `AppInfo`, `Settings`, `Log`, `Format`, `SysInfo`, `Tools`.
+  - `Core/Browser/` (`.Browser`): `Juggler` (pipe client), `Resolver` (+ `Resolver.Page.cs`), `ResolverPool`, `BrowserSetup`.
+  - `Core/Downloads/` (`.Downloads`): `Scheduler`, `Aria2`, `StallMonitor`, `QueueStore`, `SpeedTest`.
+  - `Core/Site/` (`.Site`): `Scraper`, `Links`. `Core/Unpack/` (`.Unpack`): `Extractor`, `Hook`.
+- **`Scheduler` is the hub,** split into partial files by concern: `.Types.cs` (`Batch`, `JobView`, `Snapshot`, enums), `Scheduler.cs` (state, `Job`, `Engine`, dispose), `.Commands.cs` (add, pause, retry, cancel, remove), `.Snapshot.cs` (`PublishAsync`, change signature), `.Engine.cs` (engine start/stop, workers), `.Poll.cs` (loop, retries, stall swap, settle, extract, hook), `.Persistence.cs` (`queue.json`).
+- **Types only `Core` uses are `internal`** (tests see them via `InternalsVisibleTo`). Keep a type `public` only when the UI or `spikes/Smoke` needs it.
 - **The engine is lazy:** aria2 and the browsers start with the first work and stop once every job is terminal. `Aria2` and `ResolverPool` (one `Resolver` per worker, each launching its own `Juggler` browser on first use) each clean up after themselves.
 - **aria2 calls stay outside `_gate`** where possible: the poll collects finished gids under the gate and purges/removes them after release.
 - **Locks:**
@@ -46,7 +52,7 @@ mise run publish:linux                                      # or publish:windows
 csharpier format .                                          # or: hk fix --all
 ```
 
-- **Builds:** the user prefers that agents don't run builds. Check C# with csharp-ls and AXAML with axsg-lsp (both in `.omp/lsp.json`, installed by mise): `lsp diagnostics --file 'src/GymLocker/Core/*.cs'` or `--file 'src/GymLocker/**/*.axaml'`. Let the user build in Rider.
+- **Builds:** the user prefers that agents don't run builds. Check C# with csharp-ls and AXAML with axsg-lsp (both in `.omp/lsp.json`, installed by mise): `lsp diagnostics --file 'src/GymLocker/Core/**/*.cs'` or `--file 'src/GymLocker/**/*.axaml'`. Let the user build in Rider.
 - **LSP limits:**
   - csharp-ls cannot see the members AXAML generates (`InitializeComponent`, `x:Name` fields). Errors about those in `Views/Dialogs/*.axaml.cs` are expected until a build runs.
   - axsg-lsp cannot see `[RelayCommand]`-generated commands, so it flags every `…Command` binding with AXSG0111. Ignore those; any other AXSG warning is real.
@@ -82,11 +88,11 @@ csharpier format .                                          # or: hk fix --all
 
 - `src/GymLocker/GymLocker.csproj` `<Product>`: the app's display name (still being decided). Code reads it as `AppInfo.Name`, XAML as `{Binding AppName}`; it also names the config/data folders. UI naming rules (app name, CamouBrowser, link resolvers) are in `DESIGN.md` › Copy.
 - `src/GymLocker/App.axaml.cs`: composition root. It wires `MainWindow`, `DialogService`, `MainViewModel` and `Settings.Load()`.
-- `src/GymLocker/Core/BrowserSetup.cs`: Camoufox pin (version, URL, SHA-256) and `CheckAsync`. The browser is either the user's `browser_path` from `config.json` (used exactly as given) or our own install. Nothing else is searched. The version comes from `version.json` next to the binary, falling back to `camoufox-bin --version`. Any version other than the pin is `Untested`: usable, but flagged.
+- `src/GymLocker/Core/Browser/BrowserSetup.cs`: Camoufox pin (version, URL, SHA-256), the `Tested` list, and `CheckAsync`. The browser is either the user's `browser_path` from `config.json` (used exactly as given) or our own install (the newest tested version on disk). Nothing else is searched. The version comes from `version.json` next to the binary, falling back to `camoufox-bin --version`. A version not in `Tested` is `Untested`: usable, but flagged.
 - `src/GymLocker/ViewModels/MainViewModel.Setup.cs`: first-launch readiness (browser, aria2, unzip tool, disk space) and the background setup download. Nothing downloads until the user clicks Download; Add waits for a running setup.
-- `src/GymLocker/Core/Resolver.cs`: the click flow. It blocks images, ads and `dl.fuckingfast.co`, so the browser never downloads the file itself. Each browser is recycled every 25 resolves.
-- `src/GymLocker/Core/Aria2.cs`: daemon flags and the JSON-RPC client.
-- `src/GymLocker/Core/Config.cs`: `AppInfo` (paths, version, shared HTTP client) and `Settings`.
+- `src/GymLocker/Core/Browser/Resolver.cs`: the click flow. It blocks images, ads and `dl.fuckingfast.co`, so the browser never downloads the file itself. Each browser is recycled every 25 resolves.
+- `src/GymLocker/Core/Downloads/Aria2.cs`: daemon flags and the JSON-RPC client.
+- `src/GymLocker/Core/AppInfo.cs` (paths, version, shared HTTP client) and `Core/Settings.cs` (`Settings`, saved as `config.json`).
 - **Runtime files:**
   - `~/.config/GymLocker/{config.json,queue.json}`
   - `~/.config/GymLocker/logs/{gymlocker,aria2}.log`

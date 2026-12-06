@@ -1,4 +1,4 @@
-using GymLocker.Core;
+using GymLocker.Core.Downloads;
 using GymLocker.ViewModels;
 
 namespace GymLocker.Tests;

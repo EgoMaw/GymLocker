@@ -1,6 +1,6 @@
 # GymLocker
 
-**Download FitGirl Repacks from fuckingfast.co without the clicking.** Paste a game page, pick a folder, hit Add. GymLocker fetches every part, opens each part's page for you, downloads several parts at once, and unzips the game when it's done.
+**Download FitGirl Repacks from fuckingfast.co without the clicking.** Paste a game page, pick a folder, hit Add. GymLocker fetches every part, opens each part's page for you, downloads several parts at once, and extracts the game when it's done.
 
 A desktop app for Linux and Windows, written in C# with Avalonia. It started as a port of [FitFast Downloader](https://github.com/DEM9N101/FitFast-Downloader), a Windows app written in Python.
 
@@ -22,7 +22,7 @@ GymLocker does that clicking for you, in a hidden browser, and then hands each r
 - **One link in, whole game out.** Paste the FitGirl game page; GymLocker collects every fuckingfast link on it, in part order.
 - **Several downloads at once.** Speed comes from running many parts at the same time (fuckingfast only allows one connection per file).
 - **Fixes slow and failed parts by itself.** A part stuck on a slow server gets moved to a fresh link and carries on where it stopped. Failed parts retry automatically.
-- **Unzips when done.** Once every part is in, the game is extracted into its own folder, ready to install. Optionally deletes the `.rar` files afterwards.
+- **Extracts when done.** Once every part is in, the game is extracted into its own folder, ready to install. Optionally deletes the `.rar` files afterwards.
 - **Queue several games.** Add a second game while the first is still downloading. Each gets its own folder.
 - **Survives restarts.** Close the app mid-download; your list comes back next time and the parts resume where they left off.
 - **Won't eat your RAM.** Each hidden browser uses about 1 GB, so GymLocker runs fewer of them when memory is tight.
@@ -43,8 +43,8 @@ A short setup card shows what's ready:
 |---|---|---|
 | **CamouBrowser** | The hidden browser that gets download links | Click **Download (1.3 GB)** once, or **I already have it…** to use a Camoufox you already have |
 | **aria2** | The downloader | Downloaded automatically (8 MB) if not installed |
-| **Unzip** | `unrar`, `7z` or `bsdtar` | Optional. Install `unrar` from your package manager for auto-unzip |
-| **Disk space** | Free space where you save games | Big games need 100 GB+ while unzipping |
+| **Extract** | `unrar`, `7z` or `bsdtar` | Optional. Install `unrar` from your package manager to extract games automatically |
+| **Disk space** | Free space where you save games | Big games need 100 GB+ while extracting |
 
 Nothing downloads until you click. You can keep using the app while the browser downloads.
 
@@ -54,9 +54,9 @@ Nothing downloads until you click. You can keep using the app while the browser 
 2. Check **Save to**: the folder and the game's folder name (filled in for you).
 3. Click **Add to downloads**.
 
-Watch progress in **Active**, and each game's status, files and unzip progress in **Games**. Hover any setting for a short explanation.
+Watch progress in **Active**, and each game's status, files and extract progress in **Games**. Hover any setting for a short explanation.
 
-To take a game off the list, click **Remove** on its card. You can also delete its downloaded `.rar` files. The unzipped game is never touched.
+To take a game off the list, click **Remove** on its card. You can also delete its downloaded `.rar` files. The extracted game is never touched.
 
 ### Run a program when a game is done
 
@@ -64,8 +64,8 @@ Pick a program under **Save to › Run when done**. Each new game copies it. To 
 
 **MAKE SURE YOU CAN TRUST/VERIFY THE HOOKS YOU WANT TO RUN**
 
-- It runs once, after all files of the game have been downloaded, regardless of unzipping status. It doesn't run if any file failed or was stopped.
-- When unzip is on, it waits for unzipping to finish.
+- It runs once, after all files of the game have been downloaded, whether or not extracting worked. It doesn't run if any file failed or was stopped.
+- When **Extract when finished** is on, it waits for extracting to finish.
 - On Linux it must be executable (`chmod +x`), and scripts need a `#!` first line. On Windows, pick an `.exe`, `.bat` or `.cmd`.
 - It starts inside the game folder and gets:
 
@@ -94,8 +94,8 @@ That's fuckingfast handing you a slow server. Leave **Swap slow files to a faste
 **Some parts failed.**
 Signed links expire. Click **Resume / retry** on the game in the **Games** tab; finished parts are kept and the rest pick up where they stopped.
 
-**It downloaded but didn't unzip.**
-No unzip tool was found. On Linux, install `unrar` (the full non-free one works best) or `7z`. On Windows, install [7-Zip](https://www.7-zip.org) or [WinRAR](https://www.win-rar.com). Then click **Recheck** under Setup.
+**It downloaded but didn't extract.**
+No extract tool was found. On Linux, install `unrar` (the full non-free one works best) or `7z`. On Windows, install [7-Zip](https://www.7-zip.org) or [WinRAR](https://www.win-rar.com). Then click **Recheck** under Setup.
 
 **Something else broke.**
 The error window has **Copy details** and **Report on GitHub**: paste the details into the issue it opens. Logs live in `~/.config/GymLocker/logs/` on Linux and `%APPDATA%\GymLocker\logs\` on Windows.

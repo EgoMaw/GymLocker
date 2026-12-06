@@ -118,7 +118,7 @@
                 ToolTip.Tip="The folder made inside the place above. Adding the same game again reuses it, so downloads resume."
               />
               <CheckBox
-                Content="Unzip when finished"
+                Content="Extract when finished"
                 IsChecked="{Binding AutoExtract}"
                 ToolTip.Tip="Unpacks the .rar files when every part is in, leaving a ready-to-install folder."
               />
@@ -253,7 +253,7 @@
           <Button
             Content="Setup"
             Command="{Binding OpenSetupCommand}"
-            ToolTip.Tip="Hidden browser, aria2, unzip tool and disk space."
+            ToolTip.Tip="CamouBrowser, aria2, extract tool and disk space."
           />
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
@@ -609,14 +609,14 @@
                   <Border Classes="divider" />
 
                   <Grid Classes="check-row" ColumnDefinitions="Auto,*">
-                    <ContentControl Content="{Binding UnzipRow}" />
+                    <ContentControl Content="{Binding ExtractRow}" />
                     <StackPanel Grid.Column="1" Spacing="2">
-                      <TextBlock Text="Unzip" FontWeight="SemiBold" />
-                      <TextBlock Text="{Binding UnzipText}" TextWrapping="Wrap" Classes="label" />
+                      <TextBlock Text="Extract" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding ExtractText}" TextWrapping="Wrap" Classes="label" />
                       <SelectableTextBlock
-                        IsVisible="{Binding UnzipMissing}"
+                        IsVisible="{Binding ExtractMissing}"
                         Margin="0,4,0,0"
-                        Text="{Binding UnzipInstallCommand}"
+                        Text="{Binding ExtractInstallCommand}"
                         FontFamily="monospace"
                         FontSize="12"
                       />

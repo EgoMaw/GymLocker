@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using GymLocker.Core;
+using GymLocker.Core.Downloads;
 
 namespace GymLocker.Tests;
 

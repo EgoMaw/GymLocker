@@ -1,6 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymLocker.Core;
+using GymLocker.Core.Browser;
+using GymLocker.Core.Downloads;
+using GymLocker.Core.Unpack;
 
 namespace GymLocker.ViewModels;
 
@@ -12,7 +15,7 @@ public enum RowState
     Busy,
 }
 
-// First launch: the welcome card and its readiness checklist (browser, aria2, unzip tool, disk).
+// First launch: the welcome card and its readiness checklist (browser, aria2, extract tool, disk).
 public partial class MainViewModel
 {
     private const long LowDiskBytes = 60L << 30;
@@ -55,13 +58,13 @@ public partial class MainViewModel
     public partial string Aria2Text { get; set; } = "Checking…";
 
     [ObservableProperty]
-    public partial RowState UnzipRow { get; set; } = RowState.Busy;
+    public partial RowState ExtractRow { get; set; } = RowState.Busy;
 
     [ObservableProperty]
-    public partial string UnzipText { get; set; } = "Checking…";
+    public partial string ExtractText { get; set; } = "Checking…";
 
     [ObservableProperty]
-    public partial bool UnzipMissing { get; set; }
+    public partial bool ExtractMissing { get; set; }
 
     [ObservableProperty]
     public partial RowState DiskRow { get; set; } = RowState.Busy;
@@ -69,7 +72,7 @@ public partial class MainViewModel
     [ObservableProperty]
     public partial string DiskText { get; set; } = "Checking…";
 
-    public static string UnzipInstallCommand =>
+    public static string ExtractInstallCommand =>
         OperatingSystem.IsWindows()
             ? "https://www.7-zip.org    # or: https://www.win-rar.com"
             : "sudo apt install unrar    # or: sudo dnf install unrar";
@@ -84,11 +87,11 @@ public partial class MainViewModel
     {
         ApplyBrowser(await BrowserSetup.CheckAsync(Settings.BrowserPath, CancellationToken.None));
         CheckAria2();
-        CheckUnzip();
+        CheckExtract();
         CheckDisk();
         Log.Info(
             $"Readiness: browser {_browser.State}, aria2 {Aria2.FindBinary() ?? "missing"}, "
-                + $"unzip {Extractor.FindTool() ?? "missing"}, disk \"{DiskText}\""
+                + $"extract {Extractor.FindTool() ?? "missing"}, disk \"{DiskText}\""
         );
     }
 
@@ -125,14 +128,14 @@ public partial class MainViewModel
         UpdateReady();
     }
 
-    private void CheckUnzip()
+    private void CheckExtract()
     {
         var tool = Extractor.FindTool();
-        UnzipMissing = tool is null;
-        UnzipRow = tool is null ? RowState.Warn : RowState.Ok;
-        UnzipText = tool is null
+        ExtractMissing = tool is null;
+        ExtractRow = tool is null ? RowState.Warn : RowState.Ok;
+        ExtractText = tool is null
             ? OperatingSystem.IsWindows()
-                ? "No unzip tool found. Install 7-Zip or WinRAR, then click Recheck:"
+                ? "No extract tool found. Install 7-Zip or WinRAR, then click Recheck:"
                 : "No unrar tool found, optionally install unrar/WinRAR, then click Recheck:"
             : $"Ready, using {Path.GetFileName(tool)}.";
     }
@@ -149,7 +152,7 @@ public partial class MainViewModel
         DiskRow = bytes < LowDiskBytes ? RowState.Warn : RowState.Ok;
         DiskText =
             bytes < LowDiskBytes
-                ? $"Only {Format.Bytes(bytes)} free. Big games need 100 GB or more while unzipping."
+                ? $"Only {Format.Bytes(bytes)} free. Big games need 100 GB or more while extracting."
                 : $"{Format.Bytes(bytes)} free.";
     }
 

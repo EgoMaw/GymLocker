@@ -2,6 +2,8 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymLocker.Core;
+using GymLocker.Core.Downloads;
+using GymLocker.Core.Site;
 
 namespace GymLocker.ViewModels;
 
@@ -134,8 +136,8 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         Log.Info($"{Log.Environment} starting");
         Peak = $"peak {Format.Speed(Settings.PeakSpeedBps)}";
         await CheckReadinessAsync();
-        if (!Settings.Onboarded && UnzipMissing)
-            AutoExtract = false; // first run without an unzip tool: don't promise an unzip that will fail
+        if (!Settings.Onboarded && ExtractMissing)
+            AutoExtract = false; // first run without an extract tool: don't promise an extract that will fail
         WelcomeOpen = !Settings.Onboarded || !_browser.Usable;
         if (_scheduler.RestoredUnfinished == 0)
             return;

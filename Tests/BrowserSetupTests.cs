@@ -1,4 +1,5 @@
 using GymLocker.Core;
+using GymLocker.Core.Browser;
 
 namespace GymLocker.Tests;
 

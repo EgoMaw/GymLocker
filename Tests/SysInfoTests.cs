@@ -7,7 +7,7 @@ public class SysInfoTests
     [Fact]
     public void LowRamCapsWorkersWithNote()
     {
-        var (n, note) = SysInfo.SafeResolverWorkers(4, 3072 + 600 * 2);
+        var (n, note) = SysInfo.SafeResolverWorkers(4, 4096 + 600 * 2);
         Assert.Equal(2, n);
         Assert.NotNull(note);
     }

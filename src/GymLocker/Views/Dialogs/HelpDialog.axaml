@@ -46,7 +46,7 @@
         <TextBlock Classes="section" Text="Good to know" />
         <TextBlock Text="•  Closing keeps your progress. Reopen and click Resume / retry on the game." />
         <TextBlock Text="•  Slow parts switch to a faster server on their own." />
-        <TextBlock Text="•  With Unzip on, finished games are extracted and ready to install." />
+        <TextBlock Text="•  With Extract when finished on, finished games are ready to install." />
         <TextBlock Text="•  Hover any setting for a short explanation." />
       </StackPanel>
 

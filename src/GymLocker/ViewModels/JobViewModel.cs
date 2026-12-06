@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymLocker.Core;
+using GymLocker.Core.Downloads;
 
 namespace GymLocker.ViewModels;
 

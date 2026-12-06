@@ -2,6 +2,9 @@
 // Usage: dotnet run -- [fitgirl-page] [files] [seconds]
 using System.Text.Json;
 using GymLocker.Core;
+using GymLocker.Core.Browser;
+using GymLocker.Core.Downloads;
+using GymLocker.Core.Site;
 
 // Read the user's browser choice, then point the config folder (queue.json, config.json, logs) at a
 // temp dir before anything touches AppInfo, so a smoke run never lands in the real queue.

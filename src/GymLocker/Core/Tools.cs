@@ -1,6 +1,6 @@
 namespace GymLocker.Core;
 
-public static class Tools
+internal static class Tools
 {
     /// <summary>
     /// The file name of a program on this OS: <c>aria2c</c> on Linux, <c>aria2c.exe</c> on Windows.

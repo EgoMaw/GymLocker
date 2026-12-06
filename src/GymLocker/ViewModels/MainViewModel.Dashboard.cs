@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GymLocker.Core;
+using GymLocker.Core.Downloads;
 
 namespace GymLocker.ViewModels;
 
@@ -130,7 +131,8 @@ public partial class MainViewModel
                 + $" · {Format.Bytes(t.Completed)}";
             game.HasFailed = t.Failed + t.Stopped > 0;
             Sync(game.Files, t.Rows);
-            game.Extract = batch.ExtractStatus ?? (batch.AutoExtract ? "Unzips when finished" : "");
+            game.Extract = batch.ExtractStatus
+                ?? (batch.AutoExtract ? "Extracts when finished" : "");
         }
 
         foreach (var gone in _batches.Keys.Where(b => !tallies.ContainsKey(b)).ToList())

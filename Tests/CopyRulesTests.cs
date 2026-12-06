@@ -1,3 +1,5 @@
+using GymLocker.Core;
+
 namespace GymLocker.Tests;
 
 /// <summary>

@@ -6,7 +6,7 @@ namespace GymLocker.Core;
 /// <summary>
 /// Caps the resolver count by free RAM: each resolver is a real Firefox.
 /// </summary>
-public static class SysInfo
+internal static class SysInfo
 {
     // (Camoufox 159 estimate): ~400 MB idle across its processes, ~230 MB more for the page.
     private const long BrowserBudgetMb = 600;

@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
-using GymLocker.Core;
+using GymLocker.Core.Downloads;
 using GymLocker.ViewModels;
 
 namespace GymLocker.Views;

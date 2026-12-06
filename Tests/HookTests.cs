@@ -1,4 +1,5 @@
-using GymLocker.Core;
+using GymLocker.Core.Downloads;
+using GymLocker.Core.Unpack;
 
 namespace GymLocker.Tests;
 

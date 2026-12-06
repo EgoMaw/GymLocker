@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using GymLocker.Core;
 using GymLocker.ViewModels;
 
 namespace GymLocker.Views;
