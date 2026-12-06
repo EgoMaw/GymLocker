@@ -17,23 +17,23 @@ public sealed partial class Scheduler
         }
         foreach (var j in _jobs)
         {
-            h.Add(j.Id);
-            h.Add(j.State == JobState.Done);
-            h.Add(j.FileName);
-            h.Add(j.Total);
-            h.Add(j.Batch.Settled);
-            h.Add(j.Batch.ExtractStatus);
-            h.Add(j.Batch.Hook);
-            h.Add(j.Batch.Name);
-            h.Add(j.Batch.AutoExtract);
-            h.Add(j.Batch.DeleteAfter);
+            h.Add(
+                (
+                    j.Id,
+                    j.State == JobState.Done,
+                    j.FileName,
+                    j.Total,
+                    j.Batch.Settled,
+                    j.Batch.ExtractStatus,
+                    j.Batch.Hook,
+                    j.Batch.HookWindow,
+                    j.Batch.Name,
+                    j.Batch.AutoExtract,
+                    j.Batch.DeleteAfter
+                )
+            );
             if (view)
-            {
-                h.Add(j.State);
-                h.Add(j.Status);
-                h.Add(j.Completed);
-                h.Add(j.Speed);
-            }
+                h.Add((j.State, j.Status, j.Completed, j.Speed));
         }
         return h.ToHashCode();
     }

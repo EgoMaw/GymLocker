@@ -126,6 +126,11 @@
                 <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseHookCommand}" />
                 <Button Grid.Column="2" Content="Clear" Command="{Binding ClearHookCommand}" />
               </Grid>
+              <CheckBox
+                Content="Show Console window"
+                IsChecked="{Binding ShowHookWindow}"
+                IsVisible="{Binding IsWindows}"
+                ToolTip.Tip="Show the program's window while it runs." />
             </StackPanel>
 
             <Expander HorizontalAlignment="Stretch">
@@ -373,6 +378,11 @@
                           Header="Don't run a program"
                           IsEnabled="{Binding Hook, Converter={x:Static ObjectConverters.IsNotNull}}"
                           Command="{Binding ClearHookCommand}" />
+                        <MenuItem
+                          Header="Show Console window"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding HookWindow, Mode=TwoWay}"
+                          IsVisible="{Binding Owner.IsWindows}" />
                         <Separator />
                         <MenuItem
                           Header="Remove…"
@@ -551,6 +561,11 @@
                                 Command="{Binding ClearHookCommand}" />
                             </StackPanel>
                           </Grid>
+                          <CheckBox
+                            Content="Show Console window"
+                            IsChecked="{Binding HookWindow}"
+                            IsVisible="{Binding Owner.IsWindows}"
+                            ToolTip.Tip="Shows the program's window while it runs." />
                         </StackPanel>
                       </Expander>
                     </Grid>

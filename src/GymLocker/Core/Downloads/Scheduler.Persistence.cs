@@ -24,7 +24,8 @@ public sealed partial class Scheduler
                             j.Total
                         ))
                         .ToList(),
-                    g.Key.Hook
+                    g.Key.Hook,
+                    g.Key.HookWindow
                 ))
                 .ToList()
         );
@@ -34,7 +35,14 @@ public sealed partial class Scheduler
         var unfinished = 0;
         foreach (var b in QueueStore.Load())
         {
-            var batch = new Batch(b.Name, b.Folder, b.AutoExtract, b.DeleteAfter, b.Hook)
+            var batch = new Batch(
+                b.Name,
+                b.Folder,
+                b.AutoExtract,
+                b.DeleteAfter,
+                b.Hook,
+                b.HookWindow
+            )
             {
                 Settled = b.Settled,
                 ExtractStatus = b.ExtractStatus,

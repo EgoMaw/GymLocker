@@ -181,6 +181,16 @@ public partial class BatchViewModel(Batch batch) : ObservableObject
         }
     }
 
+    public bool HookWindow
+    {
+        get => Batch.HookWindow;
+        set
+        {
+            Batch.HookWindow = value;
+            OnPropertyChanged();
+        }
+    }
+
     public string? HookName => Hook is null ? null : Path.GetFileName(Hook);
 
     [RelayCommand]

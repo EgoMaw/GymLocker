@@ -20,6 +20,7 @@ internal static class Hook
         {
             WorkingDirectory = batch.Folder,
             UseShellExecute = false,
+            CreateNoWindow = !batch.HookWindow,
             ArgumentList = { batch.Folder, batch.Name },
             Environment =
             {

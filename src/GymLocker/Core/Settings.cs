@@ -33,6 +33,7 @@ public sealed class Settings
     public bool AutoExtract { get; set; } = true;
     public bool DeleteArchivesAfter { get; set; }
     public string? DefaultHook { get; set; }
+    public bool ShowHookWindow { get; set; }
     public double WindowWidth { get; set; } = 1180;
     public double WindowHeight { get; set; } = 760;
 

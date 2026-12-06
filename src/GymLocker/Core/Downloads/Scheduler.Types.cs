@@ -16,7 +16,8 @@ public sealed class Batch(
     string folder,
     bool autoExtract,
     bool deleteAfter,
-    string? hook = null
+    string? hook = null,
+    bool hookWindow = false
 )
 {
     /// <summary>
@@ -31,6 +32,11 @@ public sealed class Batch(
     /// Program run once every file is downloaded; copied from the default hook when added.
     /// </summary>
     public string? Hook { get; set; } = hook;
+
+    /// <summary>
+    /// Shows the hook's console window. Windows only.
+    /// </summary>
+    public bool HookWindow { get; set; } = hookWindow;
 
     /// <summary>
     /// Set once the batch has been handed to the extractor (or skipped), so it runs once.

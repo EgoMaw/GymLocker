@@ -113,8 +113,7 @@ public partial class MainViewModel
             check.Usable && UsingPickedBrowser
                 ? $"{check.Message} Using selected CamouBrowser at {check.Executable}."
                 : check.Message;
-        if (_scheduler is not null)
-            _scheduler.BrowserExecutable = check.Usable ? check.Executable : null;
+        _scheduler.BrowserExecutable = check.Usable ? check.Executable : null;
         UpdateReady();
     }
 

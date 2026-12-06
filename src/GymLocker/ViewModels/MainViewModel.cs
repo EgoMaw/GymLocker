@@ -116,6 +116,14 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
+    public bool ShowHookWindow
+    {
+        get => Settings.ShowHookWindow;
+        set => Settings.ShowHookWindow = value;
+    }
+
+    public bool IsWindows => OperatingSystem.IsWindows();
+
     [RelayCommand]
     private async Task BrowseHookAsync()
     {
@@ -168,10 +176,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         var url = FitGirlUrl.Trim();
         if (!Links.IsFitGirlPage(url))
         {
-            await _ui.InfoAsync(
-                "Not a FitGirl page",
-                "Paste a FitGirl game page address."
-            );
+            await _ui.InfoAsync("Not a FitGirl page", "Paste a FitGirl game page address.");
             return;
         }
 
@@ -249,7 +254,14 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             var r = await _scheduler.AddBatchAsync(
                 urls,
-                new Batch(Path.GetFileName(folder), folder, AutoExtract, DeleteAfter, DefaultHook)
+                new Batch(
+                    Path.GetFileName(folder),
+                    folder,
+                    AutoExtract,
+                    DeleteAfter,
+                    DefaultHook,
+                    ShowHookWindow
+                )
             );
             Log.Info(
                 $"Added {Path.GetFileName(folder)}: {r.Queued} new, {r.Requeued} re-queued, {r.Skipped} already listed, {skipped} bad line(s)"
