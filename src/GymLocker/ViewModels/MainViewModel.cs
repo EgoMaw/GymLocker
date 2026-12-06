@@ -122,7 +122,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         set => Settings.ShowHookWindow = value;
     }
 
-    public bool IsWindows => OperatingSystem.IsWindows();
+    public static bool IsWindows => OperatingSystem.IsWindows();
 
     [RelayCommand]
     private async Task BrowseHookAsync()
