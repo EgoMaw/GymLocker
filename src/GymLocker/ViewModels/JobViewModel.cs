@@ -95,9 +95,49 @@ public partial class JobViewModel(int id) : ObservableObject
 public partial class BatchViewModel(Batch batch) : ObservableObject
 {
     public Batch Batch { get; } = batch;
-    public string Name => Batch.Name;
+    public string Name
+    {
+        get => Batch.Name;
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return;
+            Batch.Name = value.Trim();
+            OnPropertyChanged();
+        }
+    }
     public string Folder => Batch.Folder;
     public System.Collections.ObjectModel.ObservableCollection<JobViewModel> Files { get; } = [];
+
+    /// <summary>
+    /// Flyout menus live outside the ListBox, so they reach the main view model through this.
+    /// </summary>
+    public required MainViewModel Owner { get; init; }
+
+    /// <summary>
+    /// Like <see cref="Hook"/>, saved with the queue on the next tick.
+    /// </summary>
+    public bool AutoExtract
+    {
+        get => Batch.AutoExtract;
+        set
+        {
+            Batch.AutoExtract = value;
+            OnPropertyChanged();
+            if (Batch.ExtractStatus is null)
+                Extract = value ? "Extracts when finished" : "";
+        }
+    }
+
+    public bool DeleteAfter
+    {
+        get => Batch.DeleteAfter;
+        set
+        {
+            Batch.DeleteAfter = value;
+            OnPropertyChanged();
+        }
+    }
 
     [ObservableProperty]
     public partial double Progress { get; set; }

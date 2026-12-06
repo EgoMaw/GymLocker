@@ -254,4 +254,22 @@ public sealed partial class Scheduler
             }
         await PublishAsync();
     }
+
+    /// <summary>
+    /// Extracts a game's archives now, after any extraction already running. Doesn't run its program.
+    /// </summary>
+    public async Task ExtractNowAsync(Batch batch)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            _extracting = _extracting.ContinueWith(_ => ExtractAsync(batch, false)).Unwrap();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public void RunHookNow(Batch batch) => StartHook(batch, "off");
 }

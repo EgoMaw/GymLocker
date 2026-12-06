@@ -119,7 +119,7 @@ public partial class MainViewModel
         {
             if (!_batches.TryGetValue(batch, out var game))
             {
-                _batches[batch] = game = new BatchViewModel(batch);
+                _batches[batch] = game = new BatchViewModel(batch) { Owner = this };
                 Games.Add(game);
             }
 

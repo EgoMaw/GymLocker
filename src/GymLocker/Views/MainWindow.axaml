@@ -370,9 +370,55 @@
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:BatchViewModel">
                   <Border Padding="14" Classes="card">
+                    <Border.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem
+                          Header="Open folder"
+                          Command="{Binding Owner.OpenFolderCommand}"
+                          CommandParameter="{Binding}" />
+                        <MenuItem
+                          Header="Resume / retry"
+                          IsVisible="{Binding HasFailed}"
+                          Command="{Binding Owner.RetryFailedCommand}"
+                          CommandParameter="{Binding}" />
+                        <Separator />
+                        <MenuItem
+                          Header="Extract when finished"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding AutoExtract, Mode=TwoWay}" />
+                        <MenuItem
+                          Header="Then delete the .rar files"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding DeleteAfter, Mode=TwoWay}"
+                          IsEnabled="{Binding AutoExtract}" />
+                        <MenuItem
+                          Header="Extract now"
+                          Command="{Binding Owner.ExtractNowCommand}"
+                          CommandParameter="{Binding}" />
+                        <Separator />
+                        <MenuItem
+                          Header="Choose program…"
+                          Command="{Binding Owner.PickGameHookCommand}"
+                          CommandParameter="{Binding}" />
+                        <MenuItem
+                          Header="Run program now"
+                          IsEnabled="{Binding Hook, Converter={x:Static ObjectConverters.IsNotNull}}"
+                          Command="{Binding Owner.RunHookNowCommand}"
+                          CommandParameter="{Binding}" />
+                        <MenuItem
+                          Header="Don't run a program"
+                          IsEnabled="{Binding Hook, Converter={x:Static ObjectConverters.IsNotNull}}"
+                          Command="{Binding ClearHookCommand}" />
+                        <Separator />
+                        <MenuItem
+                          Header="Remove…"
+                          Command="{Binding Owner.RemoveGameCommand}"
+                          CommandParameter="{Binding}" />
+                      </ContextMenu>
+                    </Border.ContextMenu>
                     <Grid
                       ColumnDefinitions="*,Auto"
-                      RowDefinitions="Auto,Auto,Auto,Auto"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                       RowSpacing="6"
                     >
                       <StackPanel>
@@ -383,13 +429,15 @@
                         Grid.Row="0"
                         Grid.Column="1"
                         Orientation="Horizontal"
-                        Spacing="6"
+                        Spacing="4"
                         VerticalAlignment="Top"
                       >
                         <Button
-                          Content="Resume / retry"
+                          Classes="icon"
+                          Content="↻"
+                          ToolTip.Tip="Resume / retry"
                           IsVisible="{Binding HasFailed}"
-                          Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).RetryFailedCommand}"
+                          Command="{Binding Owner.RetryFailedCommand}"
                           CommandParameter="{Binding}"
                         />
                         <Button
@@ -482,6 +530,58 @@
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                      </Expander>
+                      <Expander
+                        Grid.Row="4"
+                        Grid.ColumnSpan="2"
+                        Header="Settings"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="8">
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <TextBlock Text="Name" VerticalAlignment="Center" />
+                            <TextBox
+                              Grid.Column="1"
+                              Text="{Binding Name, UpdateSourceTrigger=LostFocus}"
+                              ToolTip.Tip="Only the name shown here. The folder stays the same." />
+                          </Grid>
+                          <CheckBox Content="Extract when finished" IsChecked="{Binding AutoExtract}" />
+                          <CheckBox
+                            Content="Then delete the .rar files"
+                            Margin="24,0,0,0"
+                            IsChecked="{Binding DeleteAfter}"
+                            IsEnabled="{Binding AutoExtract}" />
+                          <Button
+                            Content="Extract now"
+                            Command="{Binding Owner.ExtractNowCommand}"
+                            CommandParameter="{Binding}" />
+                          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <TextBlock Text="Run when done" VerticalAlignment="Center" />
+                            <TextBlock
+                              Grid.Column="1"
+                              Classes="muted"
+                              Text="{Binding HookName, TargetNullValue='Nothing'}"
+                              VerticalAlignment="Center"
+                              TextTrimming="CharacterEllipsis" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                              <Button
+                                Content="Choose…"
+                                Command="{Binding Owner.PickGameHookCommand}"
+                                CommandParameter="{Binding}" />
+                              <Button
+                                Content="Run now"
+                                IsEnabled="{Binding Hook, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Command="{Binding Owner.RunHookNowCommand}"
+                                CommandParameter="{Binding}" />
+                              <Button
+                                Classes="icon"
+                                Content="✕"
+                                ToolTip.Tip="Don't run a program"
+                                IsEnabled="{Binding Hook, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Command="{Binding ClearHookCommand}" />
+                            </StackPanel>
+                          </Grid>
+                        </StackPanel>
                       </Expander>
                     </Grid>
                   </Border>

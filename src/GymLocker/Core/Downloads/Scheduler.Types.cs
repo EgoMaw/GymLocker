@@ -19,10 +19,13 @@ public sealed class Batch(
     string? hook = null
 )
 {
-    public string Name { get; } = name;
+    /// <summary>
+    /// Display name only; renaming never moves <see cref="Folder"/>.
+    /// </summary>
+    public string Name { get; set; } = name;
     public string Folder { get; } = folder;
-    public bool AutoExtract { get; } = autoExtract;
-    public bool DeleteAfter { get; } = deleteAfter;
+    public bool AutoExtract { get; set; } = autoExtract;
+    public bool DeleteAfter { get; set; } = deleteAfter;
 
     /// <summary>
     /// Program run once every file is downloaded; copied from the default hook when added.

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using GymLocker.Core;
 using GymLocker.Core.Downloads;
 using GymLocker.Core.Site;
+using GymLocker.Core.Unpack;
 
 namespace GymLocker.ViewModels;
 
@@ -354,6 +355,21 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         )
             game.Hook = path;
     }
+
+    [RelayCommand]
+    private async Task ExtractNowAsync(BatchViewModel game)
+    {
+        if (Extractor.FindTool() is null)
+        {
+            await _ui.InfoAsync("Can't extract", "No extract tool found. See Setup.");
+            return;
+        }
+        Log.Info($"User extracted {game.Name}");
+        await _scheduler.ExtractNowAsync(game.Batch);
+    }
+
+    [RelayCommand]
+    private void RunHookNow(BatchViewModel game) => _scheduler.RunHookNow(game.Batch);
 
     [RelayCommand]
     private Task OpenSaveToAsync() => _ui.OpenAsync(ExpandHome(Destination.Trim()));

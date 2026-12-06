@@ -24,6 +24,9 @@ public sealed partial class Scheduler
             h.Add(j.Batch.Settled);
             h.Add(j.Batch.ExtractStatus);
             h.Add(j.Batch.Hook);
+            h.Add(j.Batch.Name);
+            h.Add(j.Batch.AutoExtract);
+            h.Add(j.Batch.DeleteAfter);
             if (view)
             {
                 h.Add(j.State);
