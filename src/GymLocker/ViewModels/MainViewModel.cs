@@ -226,7 +226,8 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             );
             return;
         }
-
+        if (await LeaveOutExtrasAsync(urls) is not { } extras)
+            return;
         if (await PrepareFolderAsync(urls) is not { } folder || !await EnsureReadyForAddAsync())
             return;
         try
@@ -240,7 +241,8 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
                     DeleteAfter,
                     DefaultHook,
                     ShowHookWindow
-                )
+                ),
+                extras
             );
             Log.Info(
                 $"Added {Path.GetFileName(folder)}: {r.Queued} new, {r.Requeued} re-queued, {r.Skipped} already listed, {skipped} bad line(s)"

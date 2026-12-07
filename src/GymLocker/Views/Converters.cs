@@ -25,6 +25,22 @@ public static class Converters
         )
     );
 
+    /// <summary>
+    /// Like <see cref="StateBrush"/>, but a paused file stays blue: the file squares draw a pause mark on it.
+    /// </summary>
+    public static readonly FuncValueConverter<JobState, IBrush?> SquareBrush = new(s =>
+        Brush(
+            s switch
+            {
+                JobState.Done => "StateDoneBrush",
+                JobState.InAria2 => "StateActiveBrush",
+                JobState.Resolving => "StateBusyBrush",
+                JobState.Failed => "StateFailedBrush",
+                _ => "StateIdleBrush",
+            }
+        )
+    );
+
     private static IBrush? Brush(string key) =>
         Application.Current?.TryFindResource(key, out var b) == true ? b as IBrush : null;
 

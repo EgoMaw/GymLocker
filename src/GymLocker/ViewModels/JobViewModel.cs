@@ -106,6 +106,10 @@ public partial class BatchViewModel(int id, Batch batch) : ObservableObject
     public string Folder => Batch.Folder;
     public string? HookName => Hook is null ? null : Path.GetFileName(Hook);
     public ObservableCollection<JobViewModel> Files { get; } = [];
+    public ObservableCollection<ExtraOffer> Extras { get; } = [];
+
+    [ObservableProperty]
+    public partial bool HasExtras { get; set; }
 
     public bool AutoExtract
     {

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GymLocker.Core;
 using GymLocker.Core.Downloads;
+using GymLocker.Core.Site;
 
 namespace GymLocker.ViewModels;
 
@@ -107,7 +108,7 @@ public partial class MainViewModel
         foreach (var v in g.Files)
         {
             if (!_rows.TryGetValue(v.Id, out var row))
-                _rows[v.Id] = row = new JobViewModel(v.Id);
+                _rows[v.Id] = row = new JobViewModel(v.Id) { Owner = this };
             row.Update(v, g.Batch.Name);
             rows.Add(row);
             if (row.IsActive && _activeIds.Add(v.Id))
@@ -125,6 +126,19 @@ public partial class MainViewModel
             + $" · {Format.Bytes(g.Files.Sum(j => j.Completed))}";
         game.HasFailed = failed + stopped > 0;
         game.Extract = g.ExtractStatus ?? (g.Batch.AutoExtract ? "Extracts when finished" : "");
+        var offers = LinkGroups.Group(g.Skipped);
+        if (
+            !game
+                .Extras.Select(o => o.Group.Key)
+                .SequenceEqual(offers.Select(o => o.Key), StringComparer.Ordinal)
+        )
+        {
+            game.Extras.Clear();
+            foreach (var o in offers)
+                game.Extras.Add(new(game, o));
+            game.HasExtras = offers.Count > 0;
+        }
+        game.UpdateSections(rows);
         // Resets only when membership changes, so open expanders and scroll survive the 500 ms ticks.
         if (game.Files.SequenceEqual(rows))
             return;
