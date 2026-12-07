@@ -75,10 +75,13 @@ tag="v$ver"
 git fetch -q origin
 [ "$(git rev-parse HEAD)" = "$(git rev-parse '@{u}')" ] || { echo "Push this branch first."; exit 1; }
 ! gh release view "$tag" >/dev/null 2>&1 || { echo "Release $tag already exists. Bump <Version> in the csproj."; exit 1; }
+git rev-parse -q --verify "refs/tags/$tag" >/dev/null || git tag -a "$tag" -m "GymLocker $tag"
+[ "$(git rev-parse "$tag^{commit}")" = "$(git rev-parse HEAD)" ] || { echo "Tag $tag points at another commit."; exit 1; }
+git push -q origin "$tag"
 mkdir -p publish/release
 rm -f "publish/release/GymLocker-$tag-"*
 tar -czf "publish/release/GymLocker-$tag-linux-x64.tar.gz" -C publish/linux-x64 GymLocker
 zip -qj "publish/release/GymLocker-$tag-win-x64.zip" publish/win-x64/GymLocker.exe
-gh release create "$tag" publish/release/GymLocker-"$tag"-* --draft --target "$(git rev-parse HEAD)" --title "GymLocker $tag" --generate-notes
+gh release create "$tag" publish/release/GymLocker-"$tag"-* --draft --verify-tag --title "GymLocker $tag" --generate-notes
 echo "Draft $tag created. Review and publish it on GitHub."
 '''
