@@ -126,18 +126,7 @@ public partial class MainViewModel
             + $" · {Format.Bytes(g.Files.Sum(j => j.Completed))}";
         game.HasFailed = failed + stopped > 0;
         game.Extract = g.ExtractStatus ?? (g.Batch.AutoExtract ? "Extracts when finished" : "");
-        var offers = LinkGroups.Group(g.Skipped);
-        if (
-            !game
-                .Extras.Select(o => o.Group.Key)
-                .SequenceEqual(offers.Select(o => o.Key), StringComparer.Ordinal)
-        )
-        {
-            game.Extras.Clear();
-            foreach (var o in offers)
-                game.Extras.Add(new(game, o));
-            game.HasExtras = offers.Count > 0;
-        }
+        game.UpdateExtras([.. g.Files.Select(f => f.Url)], g.Skipped);
         game.UpdateSections(rows);
         // Resets only when membership changes, so open expanders and scroll survive the 500 ms ticks.
         if (game.Files.SequenceEqual(rows))

@@ -13,7 +13,10 @@ public class JobViewModelTests
     private static JobViewModel Row(JobState state, long total, long done, long speed)
     {
         var row = new JobViewModel(1);
-        row.Update(new JobView(1, Name, state, total, done, speed), "ELDEN RING");
+        row.Update(
+            new JobView(1, "https://fuckingfast.co/a", Name, state, total, done, speed),
+            "ELDEN RING"
+        );
         return row;
     }
 

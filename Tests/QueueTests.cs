@@ -111,6 +111,26 @@ public class QueueTests
     }
 
     [Fact]
+    public async Task TurningAnExtraOffDeletesOnlyItsFilesAndRemembersIt()
+    {
+        var game = Game("Hades", ("a", true), ("b", true));
+        Directory.CreateDirectory(game.Folder);
+        foreach (var f in new[] { "a.rar", "b.rar", "b.rar.aria2" })
+            File.WriteAllText(Path.Combine(game.Folder, f), "x");
+        QueueStore.Save([game]);
+        var extra = "https://fuckingfast.co/b";
+
+        var (scheduler, snap) = await StartAsync();
+        await scheduler.RemoveFilesAsync(snap.Games.Single().Id, [extra]);
+        await scheduler.DisposeAsync();
+
+        Assert.Equal(["a.rar"], Directory.GetFiles(game.Folder).Select(Path.GetFileName));
+        var saved = QueueStore.Load().Single();
+        Assert.Equal(["a.rar"], saved.Jobs.Select(j => j.FileName));
+        Assert.Equal([extra], saved.Skipped);
+    }
+
+    [Fact]
     public void ADamagedQueueFileStartsEmptyInsteadOfCrashing()
     {
         Directory.CreateDirectory(AppInfo.ConfigDir);

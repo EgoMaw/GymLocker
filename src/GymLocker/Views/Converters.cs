@@ -10,25 +10,10 @@ namespace GymLocker.Views;
 public static class Converters
 {
     /// <summary>
-    /// File state → one of the State*Brush resources in Styles/AppStyles.axaml.
+    /// File state → one of the State*Brush resources in Styles/AppStyles.axaml. A paused file stays
+    /// blue; the file squares draw a pause mark on it.
     /// </summary>
     public static readonly FuncValueConverter<JobState, IBrush?> StateBrush = new(s =>
-        Brush(
-            s switch
-            {
-                JobState.Done => "StateDoneBrush",
-                JobState.Downloading => "StateActiveBrush",
-                JobState.Resolving => "StateBusyBrush",
-                JobState.Failed => "StateFailedBrush",
-                _ => "StateIdleBrush",
-            }
-        )
-    );
-
-    /// <summary>
-    /// Like <see cref="StateBrush"/>, but a paused file stays blue: the file squares draw a pause mark on it.
-    /// </summary>
-    public static readonly FuncValueConverter<JobState, IBrush?> SquareBrush = new(s =>
         Brush(
             s switch
             {

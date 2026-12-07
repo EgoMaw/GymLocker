@@ -101,7 +101,7 @@ public sealed class Scheduler : IAsyncDisposable
         public int Retries;
         public int Swaps;
 
-        public JobView View() => new(Id, FileName, State, Total, Completed, Speed);
+        public JobView View() => new(Id, Url, FileName, State, Total, Completed, Speed);
     }
 
     private sealed class Engine(Aria2 aria2, List<Resolver> resolvers, int slots) : IDisposable
@@ -390,16 +390,16 @@ public sealed class Scheduler : IAsyncDisposable
                 $"Removed {game.Batch.Name} ({game.Jobs.Count} file(s)), delete files: {deleteFiles}"
             );
             if (deleteFiles)
-                DeleteDownloads(game);
+                DeleteDownloads(game.Batch.Folder, game.Jobs);
         });
 
-    private static void DeleteDownloads(Game game)
+    private static void DeleteDownloads(string folder, IEnumerable<Job> jobs)
     {
-        foreach (var name in game.Jobs.SelectMany(j => new[] { j.FileName, j.FileName + ".aria2" }))
+        foreach (var name in jobs.SelectMany(j => new[] { j.FileName, j.FileName + ".aria2" }))
         {
             try
             {
-                File.Delete(Path.Combine(game.Batch.Folder, name));
+                File.Delete(Path.Combine(folder, name));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -407,6 +407,25 @@ public sealed class Scheduler : IAsyncDisposable
             }
         }
     }
+
+    /// <summary>
+    /// Takes files out of a game (an extra turned off): stops them, deletes their downloads and
+    /// remembers them as skipped, so they can be added again later.
+    /// </summary>
+    public Task RemoveFilesAsync(int id, IReadOnlyList<string> urls) =>
+        Do(async () =>
+        {
+            if (_games.Find(g => g.Id == id) is not { } game)
+                return;
+            var drop = urls.ToHashSet(StringComparer.Ordinal);
+            var jobs = game.Jobs.Where(j => drop.Contains(j.Url)).ToList();
+            foreach (var job in jobs.Where(j => !j.State.Terminal))
+                await StopAsync(job);
+            game.Jobs.RemoveAll(jobs.Contains);
+            game.Skipped = [.. game.Skipped.Union(urls, StringComparer.Ordinal)];
+            DeleteDownloads(game.Batch.Folder, jobs);
+            Log.Info($"Removed {jobs.Count} file(s) from {game.Batch.Name}");
+        });
 
     /// <summary>
     /// Changes a game's options (name, extract, program). The folder never moves.

@@ -25,9 +25,20 @@ public partial class ExtraChoice(LinkGroup group, bool chosen) : ObservableObjec
 }
 
 /// <summary>
-/// An extra left out when a game was added, offered on the game card.
+/// One extra on a game card: on when the game has its files, off when it was left out or removed.
 /// </summary>
-public sealed record ExtraOffer(BatchViewModel Game, LinkGroup Group);
+public sealed partial class GameExtra(BatchViewModel game, LinkGroup group, bool has)
+    : ObservableObject
+{
+    public BatchViewModel Game { get; } = game;
+    public LinkGroup Group { get; } = group;
+
+    [ObservableProperty]
+    public partial bool Has { get; set; } = has;
+
+    /// <summary>Puts the toggle back when the user cancels.</summary>
+    public void Refresh() => OnPropertyChanged(nameof(Has));
+}
 
 // The Extras section of the form: FitGirl's optional and language files, as toggles.
 public partial class MainViewModel
@@ -51,8 +62,16 @@ public partial class MainViewModel
 
     partial void OnLinksTextChanged(string value)
     {
-        var was = Extras.ToDictionary(c => c.Group.Key, c => c.Chosen, StringComparer.Ordinal);
         var groups = LinkGroups.Group(Links.ParseLinks(value).Links);
+        // Most keystrokes don't touch an extra's links: keep the toggles as they are.
+        if (
+            groups
+                .Where(g => g.Kind != LinkKind.Main)
+                .SelectMany(g => g.Urls)
+                .SequenceEqual(Extras.SelectMany(c => c.Group.Urls), StringComparer.Ordinal)
+        )
+            return;
+        var was = Extras.ToDictionary(c => c.Group.Key, c => c.Chosen, StringComparer.Ordinal);
         // English voices start on: most players want them and the installer may need one language.
         Fill(Languages, groups.Where(g => g.Kind == LinkKind.Language), was, g =>
             g.Key.StartsWith("english", StringComparison.Ordinal)
@@ -107,20 +126,33 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// Downloads an extra that was left out when the game was added, into the same game folder.
+    /// A game card's extra toggle: downloads the extra into the game folder, or removes it.
     /// </summary>
     [RelayCommand]
-    private async Task AddExtraAsync(ExtraOffer offer)
+    private Task ToggleExtraAsync(GameExtra extra) =>
+        extra.Has ? RemoveExtraAsync(extra) : AddExtraAsync(extra);
+
+    private Task RemoveExtraAsync(GameExtra extra)
+    {
+        Log.Info($"User removed {extra.Group.Label} from {extra.Game.Name}");
+        return _scheduler.RemoveFilesAsync(extra.Game.Id, extra.Group.Urls);
+    }
+
+    private async Task AddExtraAsync(GameExtra extra)
     {
         if (!await EnsureReadyForAddAsync())
+        {
+            extra.Refresh();
             return;
-        Log.Info($"User added {offer.Group.Label} to {offer.Game.Name}");
+        }
+        Log.Info($"User added {extra.Group.Label} to {extra.Game.Name}");
         try
         {
-            await _scheduler.AddBatchAsync(offer.Group.Urls, offer.Game.Batch);
+            await _scheduler.AddBatchAsync(extra.Group.Urls, extra.Game.Batch);
         }
         catch (Exception e) when (e is Aria2Exception or IOException or HttpRequestException)
         {
+            extra.Refresh();
             Log.Error("Starting the download engine failed", e);
             await _ui.ErrorReportAsync(
                 "adding an extra to a game",

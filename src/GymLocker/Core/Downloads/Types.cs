@@ -45,6 +45,7 @@ public sealed record Batch(
 
 public sealed record JobView(
     int Id,
+    string Url,
     string FileName,
     JobState State,
     long Total,

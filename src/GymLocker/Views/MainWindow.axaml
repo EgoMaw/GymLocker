@@ -30,7 +30,7 @@
     </DataTemplate>
   </Window.DataTemplates>
 
-  <!-- A game card's file square, file row and squares block (Files and File list sections). -->
+  <!-- A game card's file square and file row (Files and File list sections). -->
   <Window.Resources>
     <DataTemplate x:Key="FileSquare" x:DataType="vm:JobViewModel">
       <Button
@@ -54,13 +54,13 @@
           </StackPanel>
         </ToolTip.Tip>
         <Panel Width="18" Height="18">
-          <Border CornerRadius="3" BorderThickness="1.5" BorderBrush="{Binding State, Converter={x:Static v:Converters.SquareBrush}}" />
-          <Border CornerRadius="3" Background="{Binding State, Converter={x:Static v:Converters.SquareBrush}}" Opacity="{Binding BaseOpacity}" />
+          <Border CornerRadius="3" BorderThickness="1.5" BorderBrush="{Binding State, Converter={x:Static v:Converters.StateBrush}}" />
+          <Border CornerRadius="3" Background="{Binding State, Converter={x:Static v:Converters.StateBrush}}" Opacity="{Binding BaseOpacity}" />
           <Border
             VerticalAlignment="Bottom"
             Height="{Binding FillHeight}"
             CornerRadius="0,0,3,3"
-            Background="{Binding State, Converter={x:Static v:Converters.SquareBrush}}" />
+            Background="{Binding State, Converter={x:Static v:Converters.StateBrush}}" />
           <TextBlock
             Text="!"
             FontSize="12"
@@ -85,7 +85,7 @@
 
     <DataTemplate x:Key="FileRow" x:DataType="vm:JobViewModel">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,3">
-        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding State, Converter={x:Static v:Converters.SquareBrush}}" />
+        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding State, Converter={x:Static v:Converters.StateBrush}}" />
         <StackPanel Grid.Column="1">
           <TextBlock Text="{Binding ShortName}" TextTrimming="CharacterEllipsis" />
           <TextBlock Classes="caption" Text="{Binding RowCaption}" TextTrimming="CharacterEllipsis" />
@@ -102,35 +102,6 @@
           <Button Classes="icon" Content="↻" ToolTip.Tip="Retry" IsVisible="{Binding CanRetry}" Command="{Binding Owner.RetryCommand}" CommandParameter="{Binding}" />
         </Panel>
       </Grid>
-    </DataTemplate>
-
-    <DataTemplate x:Key="SquaresBlock" x:DataType="vm:BatchViewModel">
-      <StackPanel Spacing="8">
-        <ItemsControl ItemsSource="{Binding Files}" ItemTemplate="{StaticResource FileSquare}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <WrapPanel ItemSpacing="3" LineSpacing="3" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-        </ItemsControl>
-        <WrapPanel ItemSpacing="12" LineSpacing="4">
-          <WrapPanel.Styles>
-            <Style Selector="Border.swatch">
-              <Setter Property="Width" Value="10" />
-              <Setter Property="Height" Value="10" />
-              <Setter Property="CornerRadius" Value="2" />
-              <Setter Property="BorderThickness" Value="1.5" />
-              <Setter Property="VerticalAlignment" Value="Center" />
-            </Style>
-          </WrapPanel.Styles>
-          <StackPanel Orientation="Horizontal" Spacing="4"><Border Classes="swatch" BorderBrush="{DynamicResource StateIdleBrush}" /><TextBlock Classes="caption" Text="Queued" /></StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4"><Border Classes="swatch" Background="{DynamicResource StateBusyBrush}" BorderBrush="{DynamicResource StateBusyBrush}" /><TextBlock Classes="caption" Text="Getting link" /></StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4"><Border Classes="swatch" Background="{DynamicResource StateActiveBrush}" BorderBrush="{DynamicResource StateActiveBrush}" /><TextBlock Classes="caption" Text="Downloading" /></StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4"><Border Classes="swatch" Background="{DynamicResource StateDoneBrush}" BorderBrush="{DynamicResource StateDoneBrush}" /><TextBlock Classes="caption" Text="Done" /></StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4"><Border Classes="swatch" Background="{DynamicResource StateFailedBrush}" BorderBrush="{DynamicResource StateFailedBrush}" /><TextBlock Classes="caption" Text="Failed" /></StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4"><Border Classes="swatch" Background="{DynamicResource StateIdleBrush}" BorderBrush="{DynamicResource StateIdleBrush}" /><TextBlock Classes="caption" Text="Stopped" /></StackPanel>
-        </WrapPanel>
-      </StackPanel>
     </DataTemplate>
   </Window.Resources>
 
@@ -631,7 +602,7 @@
                           Text="{Binding Extract}"
                           FontSize="12" />
                       </Grid>
-                      <!-- Extras left out at Add: one click downloads it into the same folder. -->
+                      <!-- The game's extras: on downloads one into the same folder, off removes it. -->
                       <ItemsControl
                         Grid.Row="3"
                         Grid.ColumnSpan="2"
@@ -643,14 +614,15 @@
                           </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="vm:ExtraOffer">
-                            <Button
-                              Content="{Binding Group.Label, StringFormat='+ {0}'}"
+                          <DataTemplate x:DataType="vm:GameExtra">
+                            <ToggleButton
+                              Content="{Binding Group.Label}"
+                              IsChecked="{Binding Has, Mode=OneWay}"
                               Padding="10,3"
                               CornerRadius="12"
                               FontSize="12"
-                              ToolTip.Tip="Download this extra too."
-                              Command="{Binding Game.Owner.AddExtraCommand}"
+                              ToolTip.Tip="Turn on to download this extra. Turn off to remove it."
+                              Command="{Binding Game.Owner.ToggleExtraCommand}"
                               CommandParameter="{Binding}" />
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -663,30 +635,53 @@
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Stretch">
                         <StackPanel Spacing="10">
-                          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SquaresBlock}" />
+                          <ItemsControl ItemsSource="{Binding Files}" ItemTemplate="{StaticResource FileSquare}">
+                            <ItemsControl.ItemsPanel>
+                              <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="3" LineSpacing="3" />
+                              </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                          </ItemsControl>
+                          <WrapPanel ItemSpacing="12" LineSpacing="4">
+                            <WrapPanel.Styles>
+                              <Style Selector="Border.swatch">
+                                <Setter Property="Width" Value="10" />
+                                <Setter Property="Height" Value="10" />
+                                <Setter Property="CornerRadius" Value="2" />
+                                <Setter Property="BorderThickness" Value="1.5" />
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                              </Style>
+                            </WrapPanel.Styles>
+                            <StackPanel Orientation="Horizontal" Spacing="4"><Border Classes="swatch" BorderBrush="{DynamicResource StateIdleBrush}" /><TextBlock Classes="caption" Text="Queued" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4"><Border Classes="swatch" Background="{DynamicResource StateBusyBrush}" BorderBrush="{DynamicResource StateBusyBrush}" /><TextBlock Classes="caption" Text="Getting link" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4"><Border Classes="swatch" Background="{DynamicResource StateActiveBrush}" BorderBrush="{DynamicResource StateActiveBrush}" /><TextBlock Classes="caption" Text="Downloading" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4"><Border Classes="swatch" Background="{DynamicResource StateDoneBrush}" BorderBrush="{DynamicResource StateDoneBrush}" /><TextBlock Classes="caption" Text="Done" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4"><Border Classes="swatch" Background="{DynamicResource StateFailedBrush}" BorderBrush="{DynamicResource StateFailedBrush}" /><TextBlock Classes="caption" Text="Failed" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4"><Border Classes="swatch" Background="{DynamicResource StateIdleBrush}" BorderBrush="{DynamicResource StateIdleBrush}" /><TextBlock Classes="caption" Text="Stopped" /></StackPanel>
+                          </WrapPanel>
                           <TextBlock Classes="caption" Text="Click a square for details." IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNull}}" />
                           <Border Classes="card" Padding="12,6" IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <ContentControl Content="{Binding Selected}" ContentTemplate="{StaticResource FileRow}" />
                           </Border>
                         </StackPanel>
                       </Expander>
-                      <!-- Every file as a row, grouped by what needs doing; finished files fold away. -->
+                      <!-- Every file as a row, grouped by what needs doing. -->
                       <Expander
                         Grid.Row="5"
                         Grid.ColumnSpan="2"
                         Header="File list"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Stretch">
-                        <StackPanel Spacing="6">
-                          <TextBlock Classes="label" Text="Needs attention" IsVisible="{Binding HasAttention}" />
-                          <ItemsControl ItemsSource="{Binding Attention}" ItemTemplate="{StaticResource FileRow}" />
-                          <TextBlock Classes="label" Text="Downloading" IsVisible="{Binding HasMoving}" />
-                          <ItemsControl ItemsSource="{Binding Moving}" ItemTemplate="{StaticResource FileRow}" />
-                          <TextBlock Classes="label" Text="Queued" IsVisible="{Binding HasWaiting}" />
-                          <ItemsControl ItemsSource="{Binding Waiting}" ItemTemplate="{StaticResource FileRow}" />
-                          <TextBlock Classes="label" Text="Done" IsVisible="{Binding HasFinished}" />
-                          <ItemsControl ItemsSource="{Binding Finished}" ItemTemplate="{StaticResource FileRow}" />
-                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Sections}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FileSection">
+                              <StackPanel Margin="0,0,0,6">
+                                <TextBlock Classes="label" Text="{Binding Title}" />
+                                <ItemsControl ItemsSource="{Binding Files}" ItemTemplate="{StaticResource FileRow}" />
+                              </StackPanel>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                       </Expander>
                       <Expander
                         Grid.Row="6"
