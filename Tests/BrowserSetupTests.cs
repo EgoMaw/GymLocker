@@ -28,8 +28,8 @@ public class BrowserSetupTests
     {
         var dir = FakeBrowser(PinnedVersionJson);
         var check = await BrowserSetup.CheckAsync(Path.Combine(dir, "camoufox-bin"), default);
-        Assert.Equal(BrowserState.Ready, check.State);
-        Assert.Equal(BrowserSetup.Version, check.Version);
+        var found = Assert.IsType<BrowserCheck.Found>(check);
+        Assert.Equal((BrowserSetup.Version, true), (found.Version, found.Tested));
     }
 
     [LinuxFact]
@@ -37,8 +37,8 @@ public class BrowserSetupTests
     {
         var dir = FakeBrowser(PinnedVersionJson);
         var check = await BrowserSetup.CheckAsync(dir, default);
-        Assert.Equal(BrowserState.Ready, check.State);
-        Assert.Equal(Path.Combine(dir, "camoufox-bin"), check.Executable);
+        var found = Assert.IsType<BrowserCheck.Found>(check);
+        Assert.Equal(Path.Combine(dir, "camoufox-bin"), found.Executable);
     }
 
     [LinuxFact]
@@ -46,9 +46,8 @@ public class BrowserSetupTests
     {
         var dir = FakeBrowser("""{"version":"159.0","build":"beta.1"}""");
         var check = await BrowserSetup.CheckAsync(dir, default);
-        Assert.Equal(BrowserState.Untested, check.State);
-        Assert.True(check.Usable);
-        Assert.Equal("159.0-beta.1", check.Version);
+        var found = Assert.IsType<BrowserCheck.Found>(check);
+        Assert.Equal(("159.0-beta.1", false), (found.Version, found.Tested));
     }
 
     [LinuxFact]
@@ -56,7 +55,7 @@ public class BrowserSetupTests
     {
         var dir = FakeBrowser(null, "echo 'Camoufox Camoufox 156.0.1-beta.36'");
         var check = await BrowserSetup.CheckAsync(dir, default);
-        Assert.Equal(BrowserState.Ready, check.State);
+        Assert.True(Assert.IsType<BrowserCheck.Found>(check).Tested);
     }
 
     [LinuxFact]
@@ -64,8 +63,7 @@ public class BrowserSetupTests
     {
         var dir = FakeBrowser(null, "echo hello");
         var check = await BrowserSetup.CheckAsync(dir, default);
-        Assert.Equal(BrowserState.Missing, check.State);
-        Assert.False(check.Usable);
+        Assert.IsType<BrowserCheck.Missing>(check);
     }
 
     [Fact]
@@ -73,7 +71,7 @@ public class BrowserSetupTests
     {
         var gone = Path.Combine(TestEnv.NewDir(), "camoufox-bin");
         var check = await BrowserSetup.CheckAsync(gone, default);
-        Assert.Equal(BrowserState.Missing, check.State);
+        Assert.IsType<BrowserCheck.Missing>(check);
         Assert.Contains(gone, check.Message, StringComparison.Ordinal);
     }
 
@@ -83,7 +81,7 @@ public class BrowserSetupTests
         var file = Path.Combine(TestEnv.NewDir(), "camoufox-bin");
         File.WriteAllText(file, "not a program");
         var check = await BrowserSetup.CheckAsync(file, default);
-        Assert.Equal(BrowserState.Missing, check.State);
+        Assert.IsType<BrowserCheck.Missing>(check);
     }
 
     [LinuxFact]
@@ -97,8 +95,8 @@ public class BrowserSetupTests
         try
         {
             var check = await BrowserSetup.CheckAsync(null, default);
-            Assert.Equal(BrowserState.Ready, check.State);
-            Assert.Equal(old, check.Version);
+            var found = Assert.IsType<BrowserCheck.Found>(check);
+            Assert.Equal((old, true), (found.Version, found.Tested));
         }
         finally
         {

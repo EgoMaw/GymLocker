@@ -54,14 +54,10 @@ public class QueueTests
 
         Assert.Equal(2, scheduler.RestoredUnfinished);
         Assert.Equal(
-            [
-                ("a.rar", JobState.Done),
-                ("b.rar", JobState.Cancelled),
-                ("c.rar", JobState.Cancelled),
-            ],
-            snap.Jobs.Select(j => (j.FileName, j.State)).OrderBy(x => x.FileName)
+            [("a.rar", "Done"), ("b.rar", "Stopped"), ("c.rar", "Stopped")],
+            snap.Jobs.Select(j => (j.FileName, j.Status)).OrderBy(x => x.FileName)
         );
-        Assert.Equal(2, snap.Jobs.Select(j => j.Batch).Distinct().Count());
+        Assert.Equal(2, snap.Games.Count);
     }
 
     [Fact]
@@ -92,8 +88,8 @@ public class QueueTests
         QueueStore.Save([keep, gone]);
 
         var (scheduler, snap) = await StartAsync();
-        var elden = snap.Jobs.First(j => j.Batch.Name == "Elden").Batch;
-        await scheduler.RemoveBatchAsync(elden, deleteFiles: true);
+        var elden = snap.Games.Single(g => g.Batch.Name == "Elden");
+        await scheduler.RemoveGameAsync(elden.Id, deleteFiles: true);
         await scheduler.DisposeAsync();
 
         Assert.Equal(["Game.exe"], Directory.GetFiles(gone.Folder).Select(Path.GetFileName));

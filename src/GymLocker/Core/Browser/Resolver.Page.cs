@@ -32,7 +32,9 @@ internal sealed partial class Resolver
         ];
 
         private readonly Juggler _juggler;
-        private readonly ConcurrentDictionary<string, string> _requestUrls = new();
+        private readonly ConcurrentDictionary<string, string> _requestUrls = new(
+            StringComparer.Ordinal
+        );
         private readonly TaskCompletionSource<string> _session = New<string>();
         private readonly TaskCompletionSource<string> _mainFrame = New<string>();
         private readonly TaskCompletionSource _domReady = New();
@@ -232,8 +234,8 @@ internal sealed partial class Resolver
             if (p["isIntercepted"]?.GetValue<bool>() != true)
                 return;
             var block =
-                BlockedCauses.Contains(p["cause"]?.GetValue<string>() ?? "")
-                || AdHosts.Any(requestUrl.Contains)
+                BlockedCauses.Contains(p["cause"]?.GetValue<string>() ?? "", StringComparer.Ordinal)
+                || AdHosts.Any(h => requestUrl.Contains(h, StringComparison.Ordinal))
                 || requestUrl.Contains("dl.fuckingfast.co", StringComparison.Ordinal);
             try
             {

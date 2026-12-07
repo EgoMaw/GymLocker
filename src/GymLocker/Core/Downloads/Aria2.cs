@@ -64,6 +64,26 @@ public sealed partial class Aria2(
             UseShellExecute = false,
             CreateNoWindow = true,
         };
+        foreach (var a in Args())
+            psi.ArgumentList.Add(a);
+        _proc = Process.Start(psi) ?? throw new Aria2Exception("aria2c did not start");
+        // Console output: stdout is progress plus the exit summary (info); stderr is real warnings.
+        _proc.OutputDataReceived += (_, e) => LogOutput(e.Data);
+        _proc.ErrorDataReceived += (_, e) =>
+        {
+            if (!string.IsNullOrWhiteSpace(e.Data))
+                Log.Warn($"aria2c: {e.Data}");
+        };
+        _proc.BeginOutputReadLine();
+        _proc.BeginErrorReadLine();
+        Log.Info(
+            $"aria2c started on port {_port}: {connectionsPerFile} connection(s)/file, {concurrentFiles} file(s) at once"
+        );
+        await WaitForRpcAsync(ct);
+    }
+
+    private IEnumerable<string> Args()
+    {
         string[] args =
         [
             "--enable-rpc=true",
@@ -85,30 +105,14 @@ public sealed partial class Aria2(
             "--retry-wait=3",
             "--connect-timeout=15",
             "--timeout=60",
-            // Exit with us even if we crash before StopAsync.
+            // Exit with us even if we crash before DisposeAsync.
             $"--stop-with-process={Environment.ProcessId}",
         ];
-        foreach (var a in args)
-            psi.ArgumentList.Add(a);
-        if (logPath is not null)
-        {
-            psi.ArgumentList.Add($"--log={logPath}");
-            psi.ArgumentList.Add("--log-level=notice");
-        }
-        _proc = Process.Start(psi) ?? throw new Aria2Exception("aria2c did not start");
-        // Console output: stdout is progress plus the exit summary (info); stderr is real warnings.
-        _proc.OutputDataReceived += (_, e) => LogOutput(e.Data);
-        _proc.ErrorDataReceived += (_, e) =>
-        {
-            if (!string.IsNullOrWhiteSpace(e.Data))
-                Log.Warn($"aria2c: {e.Data}");
-        };
-        _proc.BeginOutputReadLine();
-        _proc.BeginErrorReadLine();
-        Log.Info(
-            $"aria2c started on port {_port}: {connectionsPerFile} connection(s)/file, {concurrentFiles} file(s) at once"
-        );
+        return logPath is null ? args : [.. args, $"--log={logPath}", "--log-level=notice"];
+    }
 
+    private async Task WaitForRpcAsync(CancellationToken ct)
+    {
         var deadline = DateTime.UtcNow.AddSeconds(10);
         Exception? last = null;
         while (DateTime.UtcNow < deadline)
@@ -144,7 +148,7 @@ public sealed partial class Aria2(
         return ((IPEndPoint)l.LocalEndpoint).Port;
     }
 
-    private Task<JsonNode?> CallAsync(string method, params JsonNode?[] args)
+    public Task<JsonNode?> CallAsync(string method, params JsonNode?[] args)
     {
         var parameters = new JsonArray(JsonValue.Create($"token:{_secret}"));
         foreach (var a in args)
@@ -199,9 +203,6 @@ public sealed partial class Aria2(
     private static JsonArray StatusKeys() =>
         new("status", "totalLength", "completedLength", "downloadSpeed", "errorMessage");
 
-    public async Task<Aria2Status> StatusAsync(string gid) =>
-        ParseStatus((await CallAsync("aria2.tellStatus", gid, StatusKeys()))!);
-
     /// <summary>
     /// Status of many downloads in one request (system.multicall), in the order given.
     /// A gid aria2 no longer knows comes back as null.
@@ -242,40 +243,36 @@ public sealed partial class Aria2(
             r["errorMessage"]?.GetValue<string>()
         );
 
-    private static long Num(JsonNode? n) => long.TryParse(n?.GetValue<string>(), out var v) ? v : 0;
-
-    public Task PauseAsync(string gid) => CallAsync("aria2.pause", gid);
-
-    public Task UnpauseAsync(string gid) => CallAsync("aria2.unpause", gid);
-
-    public Task PauseAllAsync() => CallAsync("aria2.pauseAll");
-
-    public Task UnpauseAllAsync() => CallAsync("aria2.unpauseAll");
+    private static long Num(JsonNode? n) =>
+        long.TryParse(
+            n?.GetValue<string>(),
+            System.Globalization.CultureInfo.InvariantCulture,
+            out var v
+        )
+            ? v
+            : 0;
 
     /// <summary>
-    /// aria2 keeps stopped results until purged; unpurged they grow ~10 MB per 1000 downloads.
+    /// Stops a download (gracefully, else forced) and drops its result: unpurged results grow ~10 MB
+    /// per 1000 downloads. Best effort: a step fails harmlessly when the download is already gone.
     /// </summary>
-    public async Task PurgeAsync(string gid)
-    {
-        try
-        {
-            await CallAsync("aria2.removeDownloadResult", gid);
-        }
-        catch (Aria2Exception) { }
-    }
-
     public async Task RemoveAsync(string gid)
     {
-        foreach (var m in new[] { "aria2.remove", "aria2.forceRemove" })
+        foreach (
+            var method in new[]
+            {
+                "aria2.remove",
+                "aria2.forceRemove",
+                "aria2.removeDownloadResult",
+            }
+        )
         {
             try
             {
-                await CallAsync(m, gid);
-                break;
+                await CallAsync(method, gid);
             }
-            catch (Aria2Exception) { }
+            catch (Exception e) when (IsRpcFailure(e)) { }
         }
-        await PurgeAsync(gid);
     }
 
     public async ValueTask DisposeAsync()

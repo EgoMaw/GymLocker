@@ -50,16 +50,18 @@ internal static class QueueStore
         }
     }
 
-    public static void Save(List<BatchRecord> batches)
+    public static string Serialize(List<BatchRecord> batches) =>
+        JsonSerializer.Serialize(batches, QueueJson.Default.ListBatchRecord);
+
+    public static void Save(List<BatchRecord> batches) => Write(Serialize(batches));
+
+    public static void Write(string json)
     {
         try
         {
             Directory.CreateDirectory(AppInfo.ConfigDir);
             var tmp = FilePath + ".tmp";
-            File.WriteAllText(
-                tmp,
-                JsonSerializer.Serialize(batches, QueueJson.Default.ListBatchRecord)
-            );
+            File.WriteAllText(tmp, json);
             File.Move(tmp, FilePath, true); // never leave a half-written queue behind
         }
         catch (IOException e)

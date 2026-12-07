@@ -19,7 +19,7 @@ public static class Converters
                 JobState.Done => "StateDoneBrush",
                 JobState.Downloading => "StateActiveBrush",
                 JobState.Resolving => "StateBusyBrush",
-                JobState.Error => "StateFailedBrush",
+                JobState.Failed => "StateFailedBrush",
                 _ => "StateIdleBrush",
             }
         )

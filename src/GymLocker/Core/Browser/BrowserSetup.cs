@@ -5,24 +5,18 @@ using System.Text.Json;
 
 namespace GymLocker.Core.Browser;
 
-public enum BrowserState
-{
-    Missing,
-    Ready,
-    Untested,
-}
-
 /// <summary>
-/// Result of checking a browser: usable or not, which binary, which version, and a line for the UI.
+/// Result of checking a browser, with a line for the UI. Only <see cref="Found"/> can be used.
 /// </summary>
-public sealed record BrowserCheck(
-    BrowserState State,
-    string? Executable,
-    string? Version,
-    string Message
-)
+public closed record BrowserCheck(string Message)
 {
-    public bool Usable => State is BrowserState.Ready or BrowserState.Untested;
+    public bool Usable => this is Found;
+
+    public sealed record Missing(string Message) : BrowserCheck(Message);
+
+    /// <summary><paramref name="Tested"/>: one of the builds this app is tested with.</summary>
+    public sealed record Found(string Executable, string Version, bool Tested, string Message)
+        : BrowserCheck(Message);
 }
 
 /// <summary>
@@ -67,67 +61,55 @@ public static class BrowserSetup
     /// </summary>
     public static async Task<BrowserCheck> CheckAsync(string? userPath, CancellationToken ct)
     {
-        string exe;
         // Our own install: the newest tested build that's on disk.
         var installed = Tested
             .Select(v => Path.Combine(DirFor(v), ".installed"))
             .FirstOrDefault(File.Exists);
-        if (!string.IsNullOrWhiteSpace(userPath))
-            exe = ExecutableFor(userPath);
-        else if (installed is not null)
-            exe = Path.Combine(Path.GetDirectoryName(installed)!, ExeName);
-        else
-            return new(BrowserState.Missing, null, null, "Not installed yet.");
+        var picked = !string.IsNullOrWhiteSpace(userPath);
+        if (!picked && installed is null)
+            return new BrowserCheck.Missing("Not installed yet.");
+        var exe = picked
+            ? ExecutableFor(userPath!)
+            : Path.Combine(Path.GetDirectoryName(installed)!, ExeName);
+        var check = await CheckExecutableAsync(exe, picked ? null : installed, ct);
+        Log.Info($"Browser check: {check}");
+        return check;
+    }
 
+    private static async Task<BrowserCheck> CheckExecutableAsync(
+        string exe,
+        string? marker,
+        CancellationToken ct
+    )
+    {
+        var name = Path.GetFileName(exe);
         if (!File.Exists(exe))
-            return Logged(new(BrowserState.Missing, exe, null, $"Browser not found at {exe}."));
+            return new BrowserCheck.Missing($"Browser not found at {exe}.");
         if (
             !OperatingSystem.IsWindows()
             && !File.GetUnixFileMode(exe).HasFlag(UnixFileMode.UserExecute)
         )
-            return Logged(
-                new(BrowserState.Missing, exe, null, $"{Path.GetFileName(exe)} is not executable.")
-            );
-
+            return new BrowserCheck.Missing($"{name} is not executable.");
         // The Windows build has no version.json, and our own install records its version.
         var version = ReadVersionFile(exe)
-            ?? (
-                installed is not null && string.IsNullOrWhiteSpace(userPath)
-                    ? File.ReadAllText(installed).Trim()
-                    : null
-            );
-        if (version is null)
+            ?? (marker is null ? null : (await File.ReadAllTextAsync(marker, ct)).Trim())
+            ?? await ReadVersionCliAsync(exe, ct);
+        return version switch
         {
-            Log.Info($"No version.json next to {exe}, asking the binary");
-            version = await ReadVersionCliAsync(exe, ct);
-        }
-        if (version is null)
-            return Logged(
-                new(
-                    BrowserState.Missing,
-                    exe,
-                    null,
-                    $"{Path.GetFileName(exe)} doesn't look like CamouBrowser."
-                )
-            );
-        return Logged(
-            Tested.Contains(version)
-                ? new(BrowserState.Ready, exe, version, $"CamouBrowser {version}, found.")
-                : new(
-                    BrowserState.Untested,
-                    exe,
-                    version,
-                    $"CamouBrowser {version} may work, but {AppInfo.Name} is tested with {Version}. If links fail, download the tested one."
-                )
-        );
-    }
-
-    private static BrowserCheck Logged(BrowserCheck check)
-    {
-        Log.Info(
-            $"Browser check: {check.State} {check.Version ?? "-"} at {check.Executable ?? "-"}"
-        );
-        return check;
+            null => new BrowserCheck.Missing($"{name} doesn't look like CamouBrowser."),
+            _ when Tested.Contains(version, StringComparer.Ordinal) => new BrowserCheck.Found(
+                exe,
+                version,
+                true,
+                $"CamouBrowser {version}, found."
+            ),
+            _ => new BrowserCheck.Found(
+                exe,
+                version,
+                false,
+                $"CamouBrowser {version} may work, but {AppInfo.Name} is tested with {Version}. If links fail, download the tested one."
+            ),
+        };
     }
 
     /// <summary>
@@ -219,44 +201,7 @@ public static class BrowserSetup
         Log.Info($"Downloading Camoufox {Version}");
         try
         {
-            using (
-                var resp = await AppInfo.Downloads.GetAsync(
-                    Url,
-                    HttpCompletionOption.ResponseHeadersRead,
-                    ct
-                )
-            )
-            {
-                resp.EnsureSuccessStatusCode();
-                var total = resp.Content.Headers.ContentLength ?? 0;
-                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                await using (var src = await resp.Content.ReadAsStreamAsync(ct))
-                await using (var dst = File.Create(zip))
-                {
-                    var buf = new byte[1 << 20];
-                    long done = 0,
-                        lastReport = 0;
-                    int n;
-                    while ((n = await src.ReadAsync(buf, ct)) > 0)
-                    {
-                        hash.AppendData(buf, 0, n);
-                        await dst.WriteAsync(buf.AsMemory(0, n), ct);
-                        done += n;
-                        if (done - lastReport >= 4 << 20)
-                        {
-                            progress?.Report((done, total));
-                            lastReport = done;
-                        }
-                    }
-                    progress?.Report((done, total));
-                }
-                var got = Convert.ToHexStringLower(hash.GetHashAndReset());
-                if (got != Build.Sha256)
-                    throw new InvalidDataException(
-                        $"Camoufox download is corrupt (sha256 {got}, expected {Build.Sha256})."
-                    );
-            }
-
+            await DownloadVerifiedAsync(zip, progress, ct);
             if (Directory.Exists(InstallDir))
                 Directory.Delete(InstallDir, true); // half-extracted leftovers
             ZipFile.ExtractToDirectory(zip, InstallDir);
@@ -279,5 +224,46 @@ public static class BrowserSetup
         File.WriteAllText(Marker, Version);
         Log.Info("Camoufox installed");
         return exe;
+    }
+
+    private static async Task DownloadVerifiedAsync(
+        string zip,
+        IProgress<(long Done, long Total)>? progress,
+        CancellationToken ct
+    )
+    {
+        using var resp = await AppInfo.Downloads.GetAsync(
+            Url,
+            HttpCompletionOption.ResponseHeadersRead,
+            ct
+        );
+        resp.EnsureSuccessStatusCode();
+        var total = resp.Content.Headers.ContentLength ?? 0;
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        await using (var src = await resp.Content.ReadAsStreamAsync(ct))
+        await using (var dst = File.Create(zip))
+        {
+            var buf = new byte[1 << 20];
+            long done = 0;
+            long lastReport = 0;
+            int n;
+            while ((n = await src.ReadAsync(buf, ct)) > 0)
+            {
+                hash.AppendData(buf, 0, n);
+                await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                done += n;
+                if (done - lastReport >= 4 << 20)
+                {
+                    progress?.Report((done, total));
+                    lastReport = done;
+                }
+            }
+            progress?.Report((done, total));
+        }
+        var got = Convert.ToHexStringLower(hash.GetHashAndReset());
+        if (got != Build.Sha256)
+            throw new InvalidDataException(
+                $"Camoufox download is corrupt (sha256 {got}, expected {Build.Sha256})."
+            );
     }
 }

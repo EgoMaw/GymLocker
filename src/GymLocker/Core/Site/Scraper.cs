@@ -4,23 +4,29 @@ using GymLocker.Core.Downloads;
 
 namespace GymLocker.Core.Site;
 
-public sealed record ScrapeResult(List<string> Links, string? Title);
+public sealed record ScrapeResult(IReadOnlyList<string> Links, string? Title);
 
 /// <summary>
 /// FitGirl repack page → its fuckingfast links, over plain HTTP.
 /// </summary>
 public static partial class Scraper
 {
-    [GeneratedRegex(@"href\s*=\s*[""'](https?://[^""']*)[""']", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(
+        @"href\s*=\s*[""'](?<v>https?://[^""']*)[""']",
+        RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture
+    )]
     private static partial Regex Href();
 
     [GeneratedRegex(
-        @"<h1[^>]*class=""[^""]*entry-title[^""]*""[^>]*>(.*?)</h1>",
-        RegexOptions.IgnoreCase | RegexOptions.Singleline
+        @"<h1[^>]*class=""[^""]*entry-title[^""]*""[^>]*>(?<v>.*?)</h1>",
+        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.ExplicitCapture
     )]
     private static partial Regex H1();
 
-    [GeneratedRegex(@"<title>(.*?)</title>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    [GeneratedRegex(
+        @"<title>(?<v>.*?)</title>",
+        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.ExplicitCapture
+    )]
     private static partial Regex TitleTag();
 
     [GeneratedRegex("<[^>]+>")]
@@ -33,7 +39,7 @@ public static partial class Scraper
     public static async Task<ScrapeResult> FetchAsync(string pageUrl, CancellationToken ct)
     {
         if (!Links.IsFitGirlPage(pageUrl))
-            throw new ArgumentException("Not a FitGirl game page URL");
+            throw new ArgumentException("Not a FitGirl game page URL", nameof(pageUrl));
         var html = await Http.GetStringAsync(pageUrl.Trim(), ct);
         var result = Parse(html);
         if (result.Links.Count == 0)
@@ -48,16 +54,16 @@ public static partial class Scraper
     /// </summary>
     public static ScrapeResult Parse(string html)
     {
-        var seen = new HashSet<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         var links = new List<string>();
         foreach (Match m in Href().Matches(html))
         {
-            var href = WebUtility.HtmlDecode(m.Groups[1].Value);
+            var href = WebUtility.HtmlDecode(m.Groups["v"].Value);
             if (Links.IsFileLink(href) && seen.Add(href.Split('#', 2)[0]))
                 links.Add(href);
         }
         var h1 = H1().Match(html);
-        var raw = h1.Success ? h1.Groups[1].Value : TitleTag().Match(html).Groups[1].Value;
+        var raw = (h1.Success ? h1 : TitleTag().Match(html)).Groups["v"].Value;
         var title = Links.CleanTitle(WebUtility.HtmlDecode(Tags().Replace(raw, "")));
         return new(Links.SortByPart(links), title);
     }

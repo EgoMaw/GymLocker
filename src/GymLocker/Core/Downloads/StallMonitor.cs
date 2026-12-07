@@ -12,7 +12,9 @@ internal sealed class StallMonitor
     private const double RelativeFloor = 0.30;
     public const int MaxReresolves = 3;
 
-    private readonly Dictionary<string, Queue<(double T, long Bytes)>> _samples = new();
+    private readonly Dictionary<string, Queue<(double T, long Bytes)>> _samples = new(
+        StringComparer.Ordinal
+    );
 
     public void Record(string gid, long completed, double now)
     {

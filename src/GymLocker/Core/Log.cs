@@ -69,10 +69,10 @@ public static class Log
                 using var reader = new StreamReader(
                     new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)
                 );
-                var all = new List<string>();
-                while (reader.ReadLine() is { } line)
-                    all.Add(line);
-                return string.Join('\n', all.TakeLast(lines));
+                return string.Join(
+                    '\n',
+                    reader.ReadToEnd().TrimEnd('\n').Split('\n').TakeLast(lines)
+                );
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

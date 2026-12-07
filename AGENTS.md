@@ -5,9 +5,10 @@ GymLocker: C# / .NET 11 / Avalonia 12 desktop app (Linux + Windows) that downloa
 ## Architecture
 
 - `Core/` has no UI dependencies; each subfolder is its own namespace (`Browser`, `Downloads`, `Site`, `Unpack`). Types only `Core` uses are `internal`.
-- `Scheduler` (`Core/Downloads/Scheduler.*.cs`, partial files by concern) is the hub. The engine is lazy: aria2 and browsers start with the first job and stop when all jobs are terminal.
-- **Locks:** `_gate` guards jobs and `_engine`; `_engineLock` serializes engine start/stop. Never call `PublishAsync` while holding `_gate`. Keep aria2 calls outside `_gate`.
-- `Scheduler.Changed`/`Notice` fire off the UI thread; `MainViewModel` marshals with `Dispatcher.UIThread.Post`.
+- `Scheduler` (`Core/Downloads/Scheduler.cs`) is the hub, built as an actor: one loop owns every game and job, and commands (`Do`), the 500 ms poll and resolver results (`Post`) run there one at a time. No locks. Resolving and extracting run off the loop and post results back; off-loop code reads game state only through `Ask`. Never await anything that waits on the loop from inside a step (deadlock).
+- The engine is lazy: aria2 and browsers start with the first job and stop when all jobs are terminal.
+- State is typed: `JobState` and `BrowserCheck` are C# 15 `closed` records (switches need no default arm); `ResolveOutcome` is a `union`. Only `JobState.InAria2` carries a gid.
+- `Scheduler.Changed` (a full `Snapshot` after every step) and `Notice` fire off the UI thread; `MainViewModel` marshals with `Dispatcher.UIThread.Post`.
 - View models reach the UI only through `IUi` (`ViewModels/MainViewModel.cs`).
 
 ## Building and checking
@@ -20,7 +21,7 @@ GymLocker: C# / .NET 11 / Avalonia 12 desktop app (Linux + Windows) that downloa
 
 - Before changing UI or user-facing text, read `DESIGN.md`, propose options (current vs. draft) and wait for the user's pick.
 - Comments only for what the code can't say. A comment explaining convoluted code also gets `TODO: rethink/simplify …`.
-- Analyzers are strict (nullable = errors): `CultureInfo.InvariantCulture` for parsing, `StringComparison.Ordinal`, dispose owned `SemaphoreSlim`/`CancellationTokenSource`.
+- Analyzers are strict: `Directory.Build.props` sets warnings as errors, `latest-recommended`, code style in build, Meziantou and Roslynator (spikes opt out). Noisy rules are off in `.editorconfig` with the reason. Keep methods under 60 lines (MA0051), `CultureInfo.InvariantCulture` for parsing, `StringComparison.Ordinal`/`StringComparer.Ordinal`, dispose owned `CancellationTokenSource`s.
 - CommunityToolkit partial properties (`[ObservableProperty] public partial …`). Every AXAML `DataTemplate` needs `x:DataType`; long lists use `ListBox Classes="cards"`.
 - Catch only expected failures with filters (e.g. `when (Aria2.IsRpcFailure(e))`). User mistakes → `IUi.InfoAsync`/`Toast`; real failures → `IUi.ErrorReportAsync`. Log via `Log`, never `Console`.
 - Reuse the shared HTTP clients (`AppInfo.Downloads`, `Scraper`, `Aria2`); never `new HttpClient()` per call.

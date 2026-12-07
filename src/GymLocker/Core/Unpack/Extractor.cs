@@ -17,14 +17,9 @@ public static partial class Extractor
     [GeneratedRegex(@"(\d{1,3})%")]
     private static partial Regex Percent();
 
-    public static string? FindTool()
-    {
-        var bundled = Path.Combine(AppInfo.VendorDir, Tools.Exe("unrar"));
-        if (File.Exists(bundled))
-            return bundled;
-        return Tools.Which("unrar", "rar", "7z", "bsdtar")
-            ?? (OperatingSystem.IsWindows() ? WindowsInstalls().FirstOrDefault(File.Exists) : null);
-    }
+    public static string? FindTool() =>
+        Tools.Which("unrar", "rar", "7z", "bsdtar")
+        ?? (OperatingSystem.IsWindows() ? WindowsInstalls().FirstOrDefault(File.Exists) : null);
 
     // WinRAR and 7-Zip don't add themselves to PATH, so look where their installers put them.
     private static IEnumerable<string> WindowsInstalls()
@@ -45,7 +40,7 @@ public static partial class Extractor
     /// <summary>
     /// First volume of every RAR set in the folder (a .rar without .partNN is its own set).
     /// </summary>
-    public static List<string> FirstVolumes(string folder) =>
+    public static IReadOnlyList<string> FirstVolumes(string folder) =>
         !Directory.Exists(folder)
             ? []
             : Directory

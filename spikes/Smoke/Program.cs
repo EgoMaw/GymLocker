@@ -25,7 +25,8 @@ var configDir = Directory.CreateTempSubdirectory("fgdl-smoke-config-").FullName;
 Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", configDir);
 Environment.SetEnvironmentVariable("APPDATA", configDir);
 
-var page = args.ElementAtOrDefault(0) ?? throw new ArgumentException("Usage: Smoke <fitgirl-page> [files] [seconds]");
+var page = args.ElementAtOrDefault(0)
+    ?? throw new ArgumentException("Usage: Smoke <fitgirl-page> [files] [seconds]");
 var count = int.Parse(args.ElementAtOrDefault(1) ?? "2");
 var seconds = int.Parse(args.ElementAtOrDefault(2) ?? "40");
 
@@ -36,11 +37,11 @@ Console.WriteLine(
 var urls = scraped.Links.Take(count).ToList();
 
 var browser = await BrowserSetup.CheckAsync(browserPath, CancellationToken.None);
-if (!browser.Usable)
+if (browser is not BrowserCheck.Found found)
     throw new Exception($"no usable Camoufox: {browser.Message}");
 var dir = Directory.CreateTempSubdirectory("fgdl-smoke-").FullName;
 var settings = new Settings { ConcurrentFiles = count, ResolverWorkers = 2 };
-await using var s = new Scheduler(settings) { BrowserExecutable = browser.Executable };
+await using var s = new Scheduler(settings) { BrowserExecutable = found.Executable };
 s.Notice += (k, m) => Console.WriteLine($"[{k}] {m}");
 Snapshot? last = null;
 s.Changed += snap => last = snap;
@@ -51,12 +52,13 @@ for (var t = 0; t < seconds; t += 5)
     await Task.Delay(5000);
     if (last is null)
         continue;
+    var jobs = last.Jobs.ToList();
     Console.WriteLine(
-        $"t={t + 5}s running={last.Running} speed={Format.Speed(last.Speed)} done={last.Done} failed={last.Failed}"
+        $"t={t + 5}s running={last.Running} speed={Format.Speed(jobs.Sum(j => j.Speed))} done={jobs.Count(j => j.State is JobState.Done)} failed={jobs.Count(j => j.State is JobState.Failed)}"
     );
-    foreach (var j in last.Jobs)
+    foreach (var j in jobs)
         Console.WriteLine(
-            $"   {j.State, -11} {j.Status, -22} {Format.Bytes(j.Completed)}/{Format.Bytes(j.Total)} {j.FileName} {j.Error}"
+            $"   {j.State, -40} {j.Status, -22} {Format.Bytes(j.Completed)}/{Format.Bytes(j.Total)} {j.FileName}"
         );
 }
 await s.CancelAllAsync();

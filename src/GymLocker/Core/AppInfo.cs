@@ -37,30 +37,15 @@ public static class AppInfo
     // .NET maps these per OS: Linux $XDG_CONFIG_HOME / $XDG_DATA_HOME (or ~/.config, ~/.local/share),
     // Windows %APPDATA% / %LOCALAPPDATA%, macOS ~/Library/Application Support.
     // Create: without it a missing base folder comes back as "", and our paths turn relative.
-    public static string ConfigDir { get; } =
-        Path.Combine(
-            Environment.GetFolderPath(
-                Environment.SpecialFolder.ApplicationData,
-                Environment.SpecialFolderOption.Create
-            ),
-            Name
-        );
+    private static string AppFolder(Environment.SpecialFolder root) =>
+        Path.Combine(Environment.GetFolderPath(root, Environment.SpecialFolderOption.Create), Name);
+
+    public static string ConfigDir { get; } = AppFolder(Environment.SpecialFolder.ApplicationData);
 
     public static string DataDir { get; } =
-        Path.Combine(
-            Environment.GetFolderPath(
-                Environment.SpecialFolder.LocalApplicationData,
-                Environment.SpecialFolderOption.Create
-            ),
-            Name
-        );
+        AppFolder(Environment.SpecialFolder.LocalApplicationData);
 
     public static string LogDir => Path.Combine(ConfigDir, "logs");
-
-    /// <summary>
-    /// Bundled binaries (aria2c, unrar) shipped next to the executable.
-    /// </summary>
-    public static string VendorDir => Path.Combine(AppContext.BaseDirectory, "vendor");
 
     /// <summary>
     /// Shared client for one-off downloads (browser, aria2). No overall timeout: the browser is

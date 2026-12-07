@@ -1,7 +1,9 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymLocker.Core;
 using GymLocker.Core.Downloads;
+using static GymLocker.Core.Downloads.JobState;
 
 namespace GymLocker.ViewModels;
 
@@ -17,13 +19,9 @@ public partial class JobViewModel(int id) : ObservableObject
 
     [ObservableProperty]
     public partial string Game { get; set; } = "";
-    public Batch? Batch { get; private set; }
 
     [ObservableProperty]
     public partial string Status { get; set; } = "";
-
-    [ObservableProperty]
-    public partial string Details { get; set; } = "";
 
     [ObservableProperty]
     public partial double Progress { get; set; }
@@ -51,108 +49,86 @@ public partial class JobViewModel(int id) : ObservableObject
         nameof(IsActive),
         nameof(IsResolving)
     )]
-    public partial JobState State { get; set; }
+    public partial JobState State { get; set; } = new Queued();
 
-    public bool CanPause => State == JobState.Downloading;
-    public bool CanResume => State == JobState.Paused;
-    public bool CanRetry => State is JobState.Error or JobState.Cancelled;
-    public bool IsActive => State is JobState.Resolving or JobState.Downloading or JobState.Paused;
-    public bool IsResolving => State == JobState.Resolving;
+    public bool CanPause => State is Downloading;
+    public bool CanResume => State is Paused;
+    public bool CanRetry => State is Failed or Stopped;
+    public bool IsActive => State is Resolving or InAria2;
+    public bool IsResolving => State is Resolving;
 
-    public void Update(JobView v)
+    public void Update(JobView v, string game)
     {
-        Batch = v.Batch;
         FileName = v.FileName;
         var part = v.FileName.LastIndexOf(".part", StringComparison.OrdinalIgnoreCase);
         ShortName = part > 0 ? v.FileName[(part + 1)..] : v.FileName;
-        Game = v.Batch.Name;
+        Game = game;
         State = v.State;
         Status = v.Status;
         Progress =
             v.Total > 0 ? 100.0 * v.Completed / v.Total
-            : v.State == JobState.Done ? 100
+            : v.State is Done ? 100
             : 0;
-        var moving = v is { State: JobState.Downloading, Speed: > 0 };
-        Percent = v.Total > 0 && v.State != JobState.Resolving ? $"{Progress:0}%" : "–";
+        Percent = v.Total > 0 && v.State is not Resolving ? $"{Progress:0}%" : "–";
         SizeText = v.Total > 0 ? $"{Format.Bytes(v.Completed)} / {Format.Bytes(v.Total)}" : "";
-        RateText = moving
+        RateText = v is { State: Downloading, Speed: > 0 }
             ? $"{Format.Speed(v.Speed)} · {Format.TimeLeft(v.Total - v.Completed, v.Speed)}"
             : "";
-        Details = v.State switch
-        {
-            JobState.Error => v.Error ?? "",
-            _ when v.Total == 0 => "",
-            _ when moving =>
-                $"{Format.Bytes(v.Completed)} of {Format.Bytes(v.Total)}  ·  {RateText}",
-            _ => $"{Format.Bytes(v.Completed)} of {Format.Bytes(v.Total)}",
-        };
     }
 }
 
 /// <summary>
-/// One game: every file added together into one folder.
+/// One game: every file added together into one folder. Option changes go to the scheduler; the
+/// next snapshot confirms them.
 /// </summary>
-public partial class BatchViewModel(Batch batch) : ObservableObject
+public partial class BatchViewModel(int id, Batch batch) : ObservableObject
 {
-    public Batch Batch { get; } = batch;
-    public string Name => Batch.Name;
-
-    [ObservableProperty]
-    public partial bool Renaming { get; set; }
-
-    [ObservableProperty]
-    public partial string Draft { get; set; } = "";
-
-    [RelayCommand]
-    public void StartRename()
-    {
-        Draft = Name;
-        Renaming = true;
-    }
-
-    public async Task FinishRenameAsync(bool save)
-    {
-        if (!Renaming)
-            return;
-        Renaming = false;
-        if (save && !string.IsNullOrWhiteSpace(Draft) && Draft.Trim() != Name)
-        {
-            await Owner.RenameGameAsync(this, Draft.Trim());
-            OnPropertyChanged(nameof(Name));
-        }
-    }
-
-    public string Folder => Batch.Folder;
-    public System.Collections.ObjectModel.ObservableCollection<JobViewModel> Files { get; } = [];
+    public int Id { get; } = id;
 
     /// <summary>
     /// Flyout menus live outside the ListBox, so they reach the main view model through this.
     /// </summary>
     public required MainViewModel Owner { get; init; }
 
-    /// <summary>
-    /// Like <see cref="Hook"/>, saved with the queue on the next tick.
-    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(
+        nameof(Name),
+        nameof(Folder),
+        nameof(AutoExtract),
+        nameof(DeleteAfter),
+        nameof(Hook),
+        nameof(HookName),
+        nameof(HookWindow)
+    )]
+    public partial Batch Batch { get; set; } = batch;
+
+    public string Name => Batch.Name;
+    public string Folder => Batch.Folder;
+    public string? HookName => Hook is null ? null : Path.GetFileName(Hook);
+    public ObservableCollection<JobViewModel> Files { get; } = [];
+
     public bool AutoExtract
     {
         get => Batch.AutoExtract;
-        set
-        {
-            Batch.AutoExtract = value;
-            OnPropertyChanged();
-            if (Batch.ExtractStatus is null)
-                Extract = value ? "Extracts when finished" : "";
-        }
+        set => Change(Batch with { AutoExtract = value });
     }
 
     public bool DeleteAfter
     {
         get => Batch.DeleteAfter;
-        set
-        {
-            Batch.DeleteAfter = value;
-            OnPropertyChanged();
-        }
+        set => Change(Batch with { DeleteAfter = value });
+    }
+
+    public string? Hook
+    {
+        get => Batch.Hook;
+        set => Change(Batch with { Hook = value });
+    }
+
+    public bool HookWindow
+    {
+        get => Batch.HookWindow;
+        set => Change(Batch with { HookWindow = value });
     }
 
     [ObservableProperty]
@@ -167,32 +143,39 @@ public partial class BatchViewModel(Batch batch) : ObservableObject
     [ObservableProperty]
     public partial bool HasFailed { get; set; }
 
-    /// <summary>
-    /// Saved with the queue on the next tick, since the scheduler hashes it.
-    /// </summary>
-    public string? Hook
-    {
-        get => Batch.Hook;
-        set
-        {
-            Batch.Hook = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(HookName));
-        }
-    }
+    [ObservableProperty]
+    public partial bool Renaming { get; set; }
 
-    public bool HookWindow
-    {
-        get => Batch.HookWindow;
-        set
-        {
-            Batch.HookWindow = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial string Draft { get; set; } = "";
 
-    public string? HookName => Hook is null ? null : Path.GetFileName(Hook);
+    private void Change(Batch next)
+    {
+        if (next == Batch)
+            return;
+        Batch = next;
+        _ = Owner.UpdateGameAsync(Id, next);
+    }
 
     [RelayCommand]
     private void ClearHook() => Hook = null;
+
+    [RelayCommand]
+    public void StartRename()
+    {
+        Draft = Name;
+        Renaming = true;
+    }
+
+    public void FinishRename(bool save)
+    {
+        if (!Renaming)
+            return;
+        Renaming = false;
+        if (save && !string.IsNullOrWhiteSpace(Draft) && Draft.Trim() != Name)
+        {
+            Log.Info($"User renamed {Name} to {Draft.Trim()}");
+            Change(Batch with { Name = Draft.Trim() });
+        }
+    }
 }

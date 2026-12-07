@@ -14,6 +14,13 @@ internal static class Hook
         string path,
         string unzip,
         Action<NoticeKind, string> report
+    ) => _ = RunAsync(batch, path, unzip, report);
+
+    private static async Task RunAsync(
+        Batch batch,
+        string path,
+        string unzip,
+        Action<NoticeKind, string> report
     )
     {
         var psi = new System.Diagnostics.ProcessStartInfo(path)
@@ -29,28 +36,26 @@ internal static class Hook
                 ["GYMLOCKER_UNZIP"] = unzip,
             },
         };
+        int code;
         try
         {
-            var p = new System.Diagnostics.Process { StartInfo = psi, EnableRaisingEvents = true };
-            p.Exited += (_, _) =>
-            {
-                var code = p.ExitCode;
-                p.Dispose();
-                Log.Info($"Hook for {batch.Name} exited with {code}");
-                report(
-                    code == 0 ? NoticeKind.Success : NoticeKind.Error,
-                    code == 0
-                        ? $"{batch.Name}: hook finished."
-                        : $"{batch.Name}: hook failed (exit code {code}). See the log."
-                );
-            };
-            p.Start();
+            using var p = System.Diagnostics.Process.Start(psi)!;
             Log.Info($"Hook for {batch.Name} started: {path} (unzip {unzip})");
+            await p.WaitForExitAsync();
+            code = p.ExitCode;
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException)
         {
             Log.Warn($"Hook for {batch.Name} couldn't start: {e.Message}");
             report(NoticeKind.Error, $"{batch.Name}: couldn't run the hook. {e.Message}");
+            return;
         }
+        Log.Info($"Hook for {batch.Name} exited with {code}");
+        report(
+            code == 0 ? NoticeKind.Success : NoticeKind.Error,
+            code == 0
+                ? $"{batch.Name}: hook finished."
+                : $"{batch.Name}: hook failed (exit code {code}). See the log."
+        );
     }
 }

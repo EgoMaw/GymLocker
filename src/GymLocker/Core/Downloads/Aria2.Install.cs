@@ -19,13 +19,10 @@ public sealed partial class Aria2
     private static string ExeName => Tools.Exe("aria2c");
 
     /// <summary>
-    /// aria2c already on this machine: bundled, else on PATH, else our earlier download. No network.
+    /// aria2c already on this machine: on PATH, else our earlier download. No network.
     /// </summary>
     public static string? FindBinary()
     {
-        var bundled = Path.Combine(AppInfo.VendorDir, ExeName);
-        if (File.Exists(bundled))
-            return bundled;
         if (Tools.Which("aria2c") is { } found)
             return found;
         var downloaded = Path.Combine(AppInfo.DataDir, ExeName);

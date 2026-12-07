@@ -1,11 +1,15 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
+using GymLocker.Core.Downloads;
 using GymLocker.Core.Site;
 
 namespace GymLocker.Core.Browser;
 
-internal sealed class ResolveException(string message, Exception? inner = null)
-    : Exception(message, inner);
+internal sealed class ResolveException(string message) : Exception(message);
+
+internal sealed record Resolved(string SignedUrl, string FileName);
+
+internal union ResolveOutcome(Resolved, JobState.Failed);
 
 /// <summary>
 /// Turns a fuckingfast file page into a signed direct link with one headless Camoufox:
@@ -22,10 +26,10 @@ internal sealed partial class Resolver(string executable) : IAsyncDisposable
     private Juggler? _browser;
     private int _uses;
 
-    public async Task<(string SignedUrl, string FileName)> ResolveAsync(
-        string url,
-        CancellationToken ct
-    )
+    /// <summary>
+    /// A signed link, or why there is none. Throws only <see cref="OperationCanceledException"/>.
+    /// </summary>
+    public async Task<ResolveOutcome> ResolveAsync(string url, CancellationToken ct)
     {
         Exception? last = null;
         for (var attempt = 0; attempt <= Retries; attempt++)
@@ -51,7 +55,7 @@ internal sealed partial class Resolver(string executable) : IAsyncDisposable
                 await Task.Delay(2000, ct);
             }
         }
-        throw new ResolveException($"resolve failed after retries: {last?.Message}", last);
+        return new JobState.Failed($"resolve failed after retries: {last?.Message}");
     }
 
     private async Task<Juggler> BrowserAsync(CancellationToken ct)
@@ -78,7 +82,7 @@ internal sealed partial class Resolver(string executable) : IAsyncDisposable
         return _browser;
     }
 
-    private async Task<(string, string)> ResolveOnceAsync(string url, CancellationToken ct)
+    private async Task<Resolved> ResolveOnceAsync(string url, CancellationToken ct)
     {
         var browser = await BrowserAsync(ct);
         _uses++;
@@ -117,7 +121,7 @@ internal sealed partial class Resolver(string executable) : IAsyncDisposable
             Log.Info(
                 $"Resolved {Links.FileId(url)} ({name}) in {started.ElapsedMilliseconds} ms, browser use {_uses}/{RecycleAfter}"
             );
-            return (signed, name);
+            return new(signed, name);
         }
         finally
         {

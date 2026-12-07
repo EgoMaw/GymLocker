@@ -22,7 +22,7 @@ public partial class MainViewModel
 
     private CancellationTokenSource? _setupCts;
     private Task? _setupTask;
-    private BrowserCheck _browser = new(BrowserState.Missing, null, null, "Checking…");
+    private BrowserCheck _browser = new BrowserCheck.Missing("Checking…");
 
     [ObservableProperty]
     public partial bool WelcomeOpen { get; set; }
@@ -90,7 +90,7 @@ public partial class MainViewModel
         CheckExtract();
         CheckDisk();
         Log.Info(
-            $"Readiness: browser {_browser.State}, aria2 {Aria2.FindBinary() ?? "missing"}, "
+            $"Readiness: browser {_browser}, aria2 {Aria2.FindBinary() ?? "missing"}, "
                 + $"extract {Extractor.FindTool() ?? "missing"}, disk \"{DiskText}\""
         );
     }
@@ -102,18 +102,19 @@ public partial class MainViewModel
     private void ApplyBrowser(BrowserCheck check)
     {
         _browser = check;
-        BrowserRow = check.State switch
+        BrowserRow = check switch
         {
-            BrowserState.Ready => RowState.Ok,
-            BrowserState.Untested => RowState.Warn,
-            _ => RowState.Bad,
+            BrowserCheck.Found { Tested: true } => RowState.Ok,
+            BrowserCheck.Found => RowState.Warn,
+            BrowserCheck.Missing => RowState.Bad,
         };
         UsingPickedBrowser = Settings.BrowserPath is not null;
+        var found = check as BrowserCheck.Found;
         BrowserText =
-            check.Usable && UsingPickedBrowser
-                ? $"{check.Message} Using selected CamouBrowser at {check.Executable}."
+            found is not null && UsingPickedBrowser
+                ? $"{check.Message} Using selected CamouBrowser at {found.Executable}."
                 : check.Message;
-        _scheduler.BrowserExecutable = check.Usable ? check.Executable : null;
+        _scheduler.BrowserExecutable = found?.Executable;
         UpdateReady();
     }
 
@@ -302,13 +303,13 @@ public partial class MainViewModel
             return;
         Log.Info($"User picked browser: {picked}");
         var check = await BrowserSetup.CheckAsync(picked, CancellationToken.None);
-        if (check.State == BrowserState.Missing)
+        if (check is not BrowserCheck.Found found)
         {
             Log.Warn($"Picked browser rejected: {check.Message}");
             await _ui.InfoAsync("Bad Browser used", check.Message);
             return;
         }
-        Settings.BrowserPath = check.Executable;
+        Settings.BrowserPath = found.Executable;
         Settings.Save();
         ApplyBrowser(check);
     }

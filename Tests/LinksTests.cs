@@ -29,11 +29,7 @@ public class LinksTests
     [Fact]
     public void FolderNameIsTheSharedPrefixWithoutPartSuffix()
     {
-        string[] names =
-        [
-            "Game_--_.part01.rar",
-            "Game_--_.part02.rar",
-        ];
+        string[] names = ["Game_--_.part01.rar", "Game_--_.part02.rar"];
         Assert.Equal("Game", Links.CommonFolderName(names, "fb"));
     }
 

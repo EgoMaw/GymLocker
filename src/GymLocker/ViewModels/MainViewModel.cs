@@ -227,28 +227,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(Destination))
-        {
-            await _ui.InfoAsync("No folder", "Choose where to save the game.");
-            return;
-        }
-
-        string folder;
-        try
-        {
-            var root = ExpandHome(Destination.Trim());
-            folder = Links.GameFolder(root, Links.BatchFolderName(urls, Subfolder));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            await _ui.InfoAsync("Can't use that folder", e.Message);
-            return;
-        }
-
-        Settings.Destination = Destination.Trim();
-        Settings.Save(); // also saved on close; saving here keeps the folder choice if the app crashes mid-download
-
-        if (!await EnsureReadyForAddAsync())
+        if (await PrepareFolderAsync(urls) is not { } folder || !await EnsureReadyForAddAsync())
             return;
         try
         {
@@ -293,6 +272,33 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
                 NoticeKind.Info,
                 $"Skipped {skipped} line(s) that weren't fuckingfast links."
             );
+    }
+
+    /// <summary>
+    /// The game's folder, made inside Save to, or null after telling the user what's wrong.
+    /// </summary>
+    private async Task<string?> PrepareFolderAsync(IReadOnlyList<string> urls)
+    {
+        if (string.IsNullOrWhiteSpace(Destination))
+        {
+            await _ui.InfoAsync("No folder", "Choose where to save the game.");
+            return null;
+        }
+        try
+        {
+            var folder = Links.GameFolder(
+                ExpandHome(Destination.Trim()),
+                Links.BatchFolderName(urls, Subfolder)
+            );
+            Settings.Destination = Destination.Trim();
+            Settings.Save(); // also saved on close; saving here keeps the folder choice if the app crashes mid-download
+            return folder;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            await _ui.InfoAsync("Can't use that folder", e.Message);
+            return null;
+        }
     }
 
     [RelayCommand]
@@ -355,7 +361,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             "Also delete the downloaded .rar files"
         );
         if (ok)
-            await _scheduler.RemoveBatchAsync(game.Batch, delete);
+            await _scheduler.RemoveGameAsync(game.Id, delete);
     }
 
     [RelayCommand]
@@ -378,17 +384,13 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
 
         Log.Info($"User extracted {game.Name}");
-        await _scheduler.ExtractNowAsync(game.Batch);
+        await _scheduler.ExtractNowAsync(game.Id);
     }
 
     [RelayCommand]
-    private void RunHookNow(BatchViewModel game) => _scheduler.RunHookNow(game.Batch);
+    private Task RunHookNowAsync(BatchViewModel game) => _scheduler.RunHookNowAsync(game.Id);
 
-    public async Task RenameGameAsync(BatchViewModel game, string name)
-    {
-        Log.Info($"User renamed {game.Name} to {name}");
-        await _scheduler.RenameAsync(game.Batch, name);
-    }
+    public Task UpdateGameAsync(int id, Batch batch) => _scheduler.UpdateGameAsync(id, _ => batch);
 
     [RelayCommand]
     private Task OpenSaveToAsync() => _ui.OpenAsync(ExpandHome(Destination.Trim()));

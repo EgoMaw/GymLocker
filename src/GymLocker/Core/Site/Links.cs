@@ -13,13 +13,13 @@ public static partial class Links
     [GeneratedRegex(@"[<>:""/\\|?*\x00-\x1f]")]
     private static partial Regex InvalidChars();
 
-    [GeneratedRegex(@"\.part(\d+)\.", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\.part(?<n>\d+)\.", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture)]
     private static partial Regex PartNumber();
 
-    [GeneratedRegex(@"\.part\d+\.(rar|r\d+|zip|7z)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\.part\d+\.(?:rar|r\d+|zip|7z)$", RegexOptions.IgnoreCase)]
     private static partial Regex PartSuffix();
 
-    [GeneratedRegex(@"\.(rar|zip|7z)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\.(?:rar|zip|7z)$", RegexOptions.IgnoreCase)]
     private static partial Regex ArchiveSuffix();
 
     [GeneratedRegex(@"\.part\d*$", RegexOptions.IgnoreCase)]
@@ -57,17 +57,15 @@ public static partial class Links
 
     private static string Scrub(string s) => InvalidChars().Replace(s, "_").Trim();
 
-    private static string Sanitize(string name)
-    {
-        var cleaned = Scrub(name);
-        return cleaned.Length > 0 ? cleaned : "download.bin";
-    }
+    private static string Sanitize(string name) =>
+        Scrub(name) is { Length: > 0 } c ? c : "download.bin";
 
-    private static string? FileNameFromFragment(string url)
-    {
-        var hash = url.IndexOf('#');
-        return hash >= 0 && hash < url.Length - 1 ? Sanitize(url[(hash + 1)..]) : null;
-    }
+    /// <summary>Text after <c>#</c>, or null without one.</summary>
+    private static string? Fragment(string url) =>
+        url.IndexOf('#') is var h and >= 0 ? url[(h + 1)..] : null;
+
+    private static string? FileNameFromFragment(string url) =>
+        Fragment(url) is { Length: > 0 } f ? Sanitize(f) : null;
 
     /// <summary>
     /// The link's id: <c>https://fuckingfast.co/&lt;id&gt;#name</c> → <c>&lt;id&gt;</c>.
@@ -83,16 +81,11 @@ public static partial class Links
     /// <summary>
     /// Name for a resolved file: the page title unless it is the site's own name, else the fragment, else <c>&lt;id&gt;.bin</c>.
     /// </summary>
-    public static string PickFileName(string url, string? title)
-    {
-        var t = title?.Trim();
-        if (
-            !string.IsNullOrEmpty(t)
-            && t.ToLowerInvariant() is not ("fuckingfast" or "fuckingfast.co")
-        )
-            return Sanitize(t);
-        return FileNameFromFragment(url) ?? $"{FileId(url)}.bin";
-    }
+    public static string PickFileName(string url, string? title) =>
+        title?.Trim() is { Length: > 0 } t
+        && t.ToLowerInvariant() is not ("fuckingfast" or "fuckingfast.co")
+            ? Sanitize(t)
+            : FileNameFromFragment(url) ?? $"{FileId(url)}.bin";
 
     /// <summary>
     /// Subfolder name from the files' common prefix, without `.partNN` and punctuation.
@@ -112,12 +105,7 @@ public static partial class Links
         {
             var prefix = names[0];
             foreach (var n in names.Skip(1))
-            {
-                var i = 0;
-                while (i < prefix.Length && i < n.Length && prefix[i] == n[i])
-                    i++;
-                prefix = prefix[..i];
-            }
+                prefix = prefix[..prefix.AsSpan().CommonPrefixLength(n)];
             result = TrailingPart().Replace(prefix, "").TrimEnd('.', '_', '-', ' ');
         }
         return Sanitize(result.Length < 3 ? fallback : result);
@@ -140,21 +128,23 @@ public static partial class Links
     /// </summary>
     private static (string Base, int Part) PartKey(string url)
     {
-        var hash = url.IndexOf('#');
-        var frag = hash >= 0 ? url[(hash + 1)..] : url;
+        var frag = Fragment(url) ?? url;
         var m = PartNumber().Match(frag);
         return m.Success
             ? (
                 frag[..m.Index].ToLowerInvariant(),
-                int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
+                int.Parse(m.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture)
             )
             : (frag.ToLowerInvariant(), 0);
     }
 
-    public static List<string> SortByPart(IEnumerable<string> urls) =>
-        urls.OrderBy(u => PartKey(u).Base, StringComparer.Ordinal)
-            .ThenBy(u => PartKey(u).Part)
-            .ToList();
+    public static IReadOnlyList<string> SortByPart(IEnumerable<string> urls) =>
+        [
+            .. urls.Select(u => (Url: u, Key: PartKey(u)))
+                .OrderBy(x => x.Key.Base, StringComparer.Ordinal)
+                .ThenBy(x => x.Key.Part)
+                .Select(x => x.Url),
+        ];
 
     /// <summary>
     /// Page title without the " - FitGirl Repacks" suffix, safe as a folder name.
@@ -175,10 +165,8 @@ public static partial class Links
     {
         foreach (var u in urls)
         {
-            var hash = u.IndexOf('#');
-            if (hash < 0)
+            if (Fragment(u)?.Split("_--_")[0] is not { } frag)
                 continue;
-            var frag = u[(hash + 1)..].Split("_--_")[0];
             var lower = frag.ToLowerInvariant();
             if (frag.Length == 0 || lower.Contains("bonus") || lower.Contains("optional"))
                 continue;
