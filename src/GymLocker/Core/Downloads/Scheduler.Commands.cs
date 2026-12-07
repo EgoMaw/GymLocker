@@ -27,6 +27,7 @@ public sealed partial class Scheduler
             foreach (var (i, url) in urls.Index())
             {
                 if (!known.TryGetValue(Links.FileId(url), out var job))
+                {
                     fresh.Add(
                         known[Links.FileId(url)] = new(
                             ++_nextId,
@@ -35,8 +36,11 @@ public sealed partial class Scheduler
                             Links.GuessName(url, i)
                         )
                     );
+                }
                 else if (job.State is Failed or Stopped)
+                {
                     again.Add(job);
+                }
             }
             game.Skipped =
             [

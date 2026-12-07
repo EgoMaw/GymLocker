@@ -8,7 +8,6 @@ namespace GymLocker.Core.Unpack;
 /// </summary>
 internal static class Hook
 {
-    /// <param name="unzip">"ok", "failed" or "off".</param>
     public static void Start(
         Batch batch,
         string path,
