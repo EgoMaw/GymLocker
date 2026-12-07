@@ -91,4 +91,27 @@ public class LinksTests
     [Fact]
     public void TitleLosesSiteSuffix() =>
         Assert.Equal("Hades II", Links.CleanTitle("Hades II – FitGirl Repacks"));
+
+    [Fact]
+    public void ExtrasGroupByNameWhateverTheirFileShape()
+    {
+        string[] names =
+        [
+            "Game_--_.part1.rar",
+            "fg-selective-english-vo.bin.part1.rar",
+            "fg-selective-english-vo.bin.part2.rar",
+            "fg-optional-bonus-content.part1.rar",
+            "fg-optional-credits.bin",
+        ];
+        var groups = LinkGroups.Group(names.Select((n, i) => $"https://fuckingfast.co/id{i}#{n}"));
+        Assert.Equal(
+            [
+                (LinkKind.Main, "Game", 1),
+                (LinkKind.Language, "English voices", 2),
+                (LinkKind.Optional, "Bonus content", 1),
+                (LinkKind.Optional, "Credits", 1),
+            ],
+            groups.Select(g => (g.Kind, g.Label, g.Urls.Count))
+        );
+    }
 }

@@ -61,7 +61,7 @@ public static partial class Links
         Scrub(name) is { Length: > 0 } c ? c : "download.bin";
 
     /// <summary>Text after <c>#</c>, or null without one.</summary>
-    private static string? Fragment(string url) =>
+    internal static string? Fragment(string url) =>
         url.IndexOf('#') is var h and >= 0 ? url[(h + 1)..] : null;
 
     private static string? FileNameFromFragment(string url) =>

@@ -98,6 +98,19 @@ public class QueueTests
     }
 
     [Fact]
+    public async Task SkippedExtrasSurviveARestart()
+    {
+        var extra = "https://fuckingfast.co/x#fg-optional-credits.bin";
+        QueueStore.Save([Game("Hades", ("a", true)) with { Skipped = [extra] }]);
+
+        var (scheduler, snap) = await StartAsync();
+        await scheduler.DisposeAsync();
+
+        Assert.Equal([extra], snap.Games.Single().Skipped);
+        Assert.Equal([extra], QueueStore.Load().Single().Skipped);
+    }
+
+    [Fact]
     public void ADamagedQueueFileStartsEmptyInsteadOfCrashing()
     {
         Directory.CreateDirectory(AppInfo.ConfigDir);

@@ -81,8 +81,11 @@ public sealed class Scheduler : IAsyncDisposable
         public bool Removed;
         public string? ExtractStatus;
 
+        /// <summary>Extras left out at Add, offered on the game card to download later.</summary>
+        public List<string> Skipped = [];
+
         public GameView View() =>
-            new(Id, Batch, Settled, ExtractStatus, [.. Jobs.Select(j => j.View())]);
+            new(Id, Batch, Settled, ExtractStatus, [.. Jobs.Select(j => j.View())], Skipped);
     }
 
     private sealed class Job(int id, Game game, string url, string fileName)
@@ -217,9 +220,14 @@ public sealed class Scheduler : IAsyncDisposable
     /// <summary>
     /// Queues a game's links. A folder already in the list reuses that game; a link already in the
     /// list is skipped, or re-queued if it failed or was stopped, so nothing downloads twice.
+    /// <paramref name="skipped"/> are extras left out, remembered so the game can offer them later.
     /// Starts the engine when there is work; throws if aria2 can't start.
     /// </summary>
-    public Task<AddResult> AddBatchAsync(IReadOnlyList<string> urls, Batch batch) =>
+    public Task<AddResult> AddBatchAsync(
+        IReadOnlyList<string> urls,
+        Batch batch,
+        IReadOnlyList<string>? skipped = null
+    ) =>
         Do(async () =>
         {
             var game = _games.Find(g => SameFolder(g.Batch.Folder, batch.Folder))
@@ -241,6 +249,12 @@ public sealed class Scheduler : IAsyncDisposable
                 else if (job.State is Failed or Stopped)
                     again.Add(job);
             }
+            game.Skipped =
+            [
+                .. game
+                    .Skipped.Union(skipped ?? [], StringComparer.Ordinal)
+                    .Except(urls, StringComparer.Ordinal),
+            ];
             if (fresh.Count + again.Count > 0)
             {
                 _engine ??= await StartEngineAsync();
@@ -777,7 +791,8 @@ public sealed class Scheduler : IAsyncDisposable
                     )),
                 ],
                 g.Batch.Hook,
-                g.Batch.HookWindow
+                g.Batch.HookWindow,
+                g.Skipped
             )),
         ];
 
@@ -801,6 +816,7 @@ public sealed class Scheduler : IAsyncDisposable
             {
                 Settled = b.Settled,
                 ExtractStatus = b.ExtractStatus,
+                Skipped = b.Skipped ?? [],
             };
             foreach (var r in b.Jobs)
             {

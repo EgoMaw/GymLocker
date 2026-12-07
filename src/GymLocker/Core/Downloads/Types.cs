@@ -72,7 +72,8 @@ public sealed record GameView(
     Batch Batch,
     bool Settled,
     string? ExtractStatus,
-    IReadOnlyList<JobView> Files
+    IReadOnlyList<JobView> Files,
+    IReadOnlyList<string> Skipped
 );
 
 public sealed record Snapshot(
