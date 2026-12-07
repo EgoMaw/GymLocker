@@ -8,9 +8,6 @@ using GymLocker.Core.Unpack;
 
 namespace GymLocker.ViewModels;
 
-/// <summary>
-/// What the view model needs from the window: dialogs, pickers, toasts.
-/// </summary>
 public interface IUi
 {
     Task<bool> ConfirmAsync(string title, string message);
@@ -40,8 +37,6 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         _scheduler.Changed += s => Dispatcher.UIThread.Post(() => Apply(s));
         _scheduler.Notice += (k, m) => Dispatcher.UIThread.Post(() => _ui.Toast(k, m));
     }
-
-    // ------------------------------------------------------------------ form
 
     /// 0 = FitGirl page, 1 = paste links.
     [ObservableProperty]
@@ -134,8 +129,6 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private void ClearHook() => DefaultHook = null;
 
-    // ------------------------------------------------------------------ startup / shutdown
-
     /// <summary>
     /// Brings back the saved download list, then checks what's ready. Nothing downloads by itself:
     /// the browser is only fetched when the user clicks Download in the welcome card.
@@ -167,8 +160,6 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         await _scheduler.DisposeAsync();
         GC.SuppressFinalize(this);
     }
-
-    // ------------------------------------------------------------------ commands
 
     [RelayCommand]
     private async Task FetchAsync()
@@ -400,9 +391,6 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private Task HelpAsync() => _ui.ShowHelpAsync(Folders());
 
-    /// <summary>
-    /// Every folder the app reads or writes, for the Help dialog's open buttons.
-    /// </summary>
     private static List<(string Label, string Path)> Folders()
     {
         var folders = new List<(string, string)>

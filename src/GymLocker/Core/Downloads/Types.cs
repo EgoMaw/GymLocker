@@ -7,7 +7,6 @@ public closed record JobState
 {
     public bool Terminal => this is Done or Failed or Stopped;
 
-    /// <summary>Waits for a download slot and a resolver.</summary>
     public sealed record Queued : JobState;
 
     /// <summary>

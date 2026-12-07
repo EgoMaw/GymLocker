@@ -15,7 +15,6 @@ public enum RowState
     Busy,
 }
 
-// First launch: the welcome card and its readiness checklist (browser, aria2, extract tool, disk).
 public partial class MainViewModel
 {
     private const long LowDiskBytes = 60L << 30;
@@ -188,11 +187,6 @@ public partial class MainViewModel
 
     partial void OnDestinationChanged(string value) => CheckDisk();
 
-    // ------------------------------------------------------------------ commands
-
-    /// <summary>
-    /// Downloads the tested browser (and aria2 if missing) in the background.
-    /// </summary>
     [RelayCommand]
     private Task DownloadBrowserAsync()
     {
@@ -288,9 +282,6 @@ public partial class MainViewModel
     [RelayCommand]
     private void CancelSetup() => _setupCts?.Cancel();
 
-    /// <summary>
-    /// Use a Camoufox the user already has: the binary itself or the folder holding it.
-    /// </summary>
     [RelayCommand]
     private async Task PickBrowserAsync()
     {

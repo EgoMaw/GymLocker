@@ -3,9 +3,7 @@ using Avalonia.Interactivity;
 
 namespace GymLocker.Views.Dialogs;
 
-/// <summary>
-/// A question (Yes/No) or a notice (OK). Closes with true for Yes/OK.
-/// </summary>
+/// <summary>Closes with true for Yes/OK.</summary>
 public partial class MessageDialog : Window
 {
     public MessageDialog() => InitializeComponent();

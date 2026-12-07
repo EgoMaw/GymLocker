@@ -27,10 +27,7 @@ internal sealed class StallMonitor
 
     public void Forget(string gid) => _samples.Remove(gid);
 
-    /// <summary>
-    /// Average speed over the window, or null until the file has run <see cref="MinActiveS"/>
-    /// seconds (start-up is always slow).
-    /// </summary>
+    // Null until the file has run MinActiveS seconds (start-up is always slow).
     private double? SteadySpeed(string gid)
     {
         if (!_samples.TryGetValue(gid, out var buf))
@@ -41,10 +38,7 @@ internal sealed class StallMonitor
         return elapsed < MinActiveS ? null : (b1 - b0) / elapsed;
     }
 
-    /// <summary>
-    /// The slowest active gid worth swapping and its average speed, or null. Only files under
-    /// <paramref name="floorBps"/> count as slow.
-    /// </summary>
+    /// <summary>The slowest active gid under <paramref name="floorBps"/> worth swapping, with its average speed; else null.</summary>
     public (string Gid, double Bps)? Stalled(
         IEnumerable<string> activeGids,
         IReadOnlyDictionary<string, int> swaps,

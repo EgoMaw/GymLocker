@@ -9,9 +9,7 @@ public static class SpeedTest
     private const double Seconds = 15;
     private const int Streams = 4;
 
-    /// <summary>
-    /// Returns (peak, average) bytes per second; `progress` gets the live speed.
-    /// </summary>
+    /// <summary>Returns (peak, average) bytes per second; <paramref name="progress"/> gets the live speed.</summary>
     public static async Task<(long Peak, long Average)> RunAsync(
         IProgress<long>? progress,
         CancellationToken ct

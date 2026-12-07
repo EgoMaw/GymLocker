@@ -7,9 +7,6 @@ using GymLocker.Core.Site;
 
 namespace GymLocker.ViewModels;
 
-/// <summary>
-/// One FitGirl extra (a voice language, bonus content, …) in the form, picked or left out.
-/// </summary>
 public partial class ExtraChoice(LinkGroup group, bool chosen) : ObservableObject
 {
     public LinkGroup Group { get; } = group;
@@ -24,23 +21,6 @@ public partial class ExtraChoice(LinkGroup group, bool chosen) : ObservableObjec
     public partial bool Chosen { get; set; } = chosen;
 }
 
-/// <summary>
-/// One extra on a game card: on when the game has its files, off when it was left out or removed.
-/// </summary>
-public sealed partial class GameExtra(BatchViewModel game, LinkGroup group, bool has)
-    : ObservableObject
-{
-    public BatchViewModel Game { get; } = game;
-    public LinkGroup Group { get; } = group;
-
-    [ObservableProperty]
-    public partial bool Has { get; set; } = has;
-
-    /// <summary>Puts the toggle back when the user cancels.</summary>
-    public void Refresh() => OnPropertyChanged(nameof(Has));
-}
-
-// The Extras section of the form: FitGirl's optional and language files, as toggles.
 public partial class MainViewModel
 {
     [ObservableProperty]
@@ -105,9 +85,6 @@ public partial class MainViewModel
         ExtrasSummary = $"{all.Count(c => c.Chosen)} of {all.Count} extras";
     }
 
-    /// <summary>
-    /// Links of the extras left unchecked.
-    /// </summary>
     private List<string> SkippedExtras() =>
         [.. Extras.Where(c => !c.Chosen).SelectMany(c => c.Group.Urls)];
 
@@ -125,9 +102,6 @@ public partial class MainViewModel
         return null;
     }
 
-    /// <summary>
-    /// A game card's extra toggle: downloads the extra into the game folder, or removes it.
-    /// </summary>
     [RelayCommand]
     private Task ToggleExtraAsync(GameExtra extra) =>
         extra.Has ? RemoveExtraAsync(extra) : AddExtraAsync(extra);

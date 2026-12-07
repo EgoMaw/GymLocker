@@ -3,9 +3,6 @@ using Avalonia.Controls;
 
 namespace GymLocker.Views;
 
-/// <summary>
-/// One dashboard tile: a small label, a big value and an optional note under it.
-/// </summary>
 public partial class StatTile : UserControl
 {
     public static readonly StyledProperty<string?> LabelProperty = AvaloniaProperty.Register<

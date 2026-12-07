@@ -6,12 +6,10 @@ using GymLocker.Core.Site;
 
 namespace GymLocker.ViewModels;
 
-// The right pane: stat tiles and file and game rows, rebuilt from each scheduler snapshot.
 public partial class MainViewModel
 {
     private readonly Dictionary<int, JobViewModel> _rows = new();
     private readonly Dictionary<int, BatchViewModel> _batches = new();
-    private readonly HashSet<int> _activeIds = [];
 
     public ObservableCollection<JobViewModel> ActiveJobs { get; } = [];
     public ObservableCollection<BatchViewModel> Games { get; } = [];
@@ -80,10 +78,12 @@ public partial class MainViewModel
         }
         var ids = jobs.Select(j => j.Id).ToHashSet();
         foreach (var gone in _rows.Keys.Where(id => !ids.Contains(id)).ToList())
-        {
-            if (_activeIds.Remove(gone))
-                ActiveJobs.Remove(_rows[gone]);
             _rows.Remove(gone);
+        var active = Games.SelectMany(g => g.Files).Where(r => r.IsActive).ToList();
+        if (!ActiveJobs.SequenceEqual(active))
+        {
+            ActiveJobs.Clear();
+            active.ForEach(ActiveJobs.Add);
         }
 
         var speed = jobs.Sum(j => j.Speed);
@@ -105,28 +105,37 @@ public partial class MainViewModel
     private void ApplyGame(BatchViewModel game, GameView g)
     {
         var rows = new List<JobViewModel>(g.Files.Count);
+        int done = 0,
+            failed = 0,
+            stopped = 0;
         foreach (var v in g.Files)
         {
             if (!_rows.TryGetValue(v.Id, out var row))
                 _rows[v.Id] = row = new JobViewModel(v.Id) { Owner = this };
             row.Update(v, g.Batch.Name);
             rows.Add(row);
-            if (row.IsActive && _activeIds.Add(v.Id))
-                ActiveJobs.Add(row);
-            else if (!row.IsActive && _activeIds.Remove(v.Id))
-                ActiveJobs.Remove(row);
+            switch (v.State)
+            {
+                case JobState.Done:
+                    done++;
+                    break;
+                case JobState.Failed:
+                    failed++;
+                    break;
+                case JobState.Stopped:
+                    stopped++;
+                    break;
+            }
         }
-        var failed = g.Files.Count(j => j.State is JobState.Failed);
-        var stopped = g.Files.Count(j => j.State is JobState.Stopped);
         game.Progress = rows.Count == 0 ? 0 : rows.Average(r => r.Progress);
         game.Summary =
-            $"{g.Files.Count(j => j.State is JobState.Done)}/{g.Files.Count} files"
+            $"{done}/{g.Files.Count} files"
             + (failed > 0 ? $" · {failed} failed" : "")
             + (stopped > 0 ? $" · {stopped} stopped" : "")
             + $" · {Format.Bytes(g.Files.Sum(j => j.Completed))}";
         game.HasFailed = failed + stopped > 0;
         game.Extract = g.ExtractStatus ?? (g.Batch.AutoExtract ? "Extracts when finished" : "");
-        game.UpdateExtras([.. g.Files.Select(f => f.Url)], g.Skipped);
+        game.UpdateExtras(g.Files, g.Skipped);
         game.UpdateSections(rows);
         // Resets only when membership changes, so open expanders and scroll survive the 500 ms ticks.
         if (game.Files.SequenceEqual(rows))

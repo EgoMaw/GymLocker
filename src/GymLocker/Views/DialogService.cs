@@ -8,9 +8,6 @@ using GymLocker.Views.Dialogs;
 
 namespace GymLocker.Views;
 
-/// <summary>
-/// Everything the view model asks of the UI: dialogs, the folder picker, toasts, opening links.
-/// </summary>
 public sealed class DialogService(Window owner) : IUi
 {
     private readonly WindowNotificationManager _toasts = new(owner)

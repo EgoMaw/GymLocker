@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 
 namespace GymLocker.Core.Downloads;
 
-// Finding aria2c on this machine, or downloading a static build of it.
 public sealed partial class Aria2
 {
     private static readonly (string Url, string Sha256) Build = OperatingSystem.IsWindows()
@@ -18,9 +17,7 @@ public sealed partial class Aria2
 
     private static string ExeName => Tools.Exe("aria2c");
 
-    /// <summary>
-    /// aria2c already on this machine: on PATH, else our earlier download. No network.
-    /// </summary>
+    /// <summary>On PATH, else our earlier download; never touches the network.</summary>
     public static string? FindBinary()
     {
         if (Tools.Which("aria2c") is { } found)
@@ -29,9 +26,6 @@ public sealed partial class Aria2
         return File.Exists(downloaded) ? downloaded : null;
     }
 
-    /// <summary>
-    /// aria2c: <see cref="FindBinary"/>, else a static build downloaded once into the data dir.
-    /// </summary>
     public static async Task<string> EnsureBinaryAsync(CancellationToken ct)
     {
         if (FindBinary() is { } existing)

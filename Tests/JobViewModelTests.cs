@@ -24,6 +24,27 @@ public class JobViewModelTests
     public void ShowsOnlyThePartOfALongFileName() =>
         Assert.Equal("part012.rar", Row(new JobState.Downloading("g", ""), 0, 0, 0).ShortName);
 
+    [Theory]
+    [InlineData("fg-selective-english-vo.bin.part2.rar", "English voices · part2.rar")]
+    [InlineData("fg-optional-credits.bin", "Credits")]
+    public void NamesAnExtrasPartsAfterTheExtra(string file, string shown)
+    {
+        var row = new JobViewModel(1);
+        row.Update(
+            new JobView(
+                1,
+                $"https://fuckingfast.co/a#{file}",
+                file,
+                new JobState.Queued(),
+                0,
+                0,
+                0
+            ),
+            "G"
+        );
+        Assert.Equal(shown, row.ShortName);
+    }
+
     [Fact]
     public void GettingALinkShowsNoPercentOrRate()
     {

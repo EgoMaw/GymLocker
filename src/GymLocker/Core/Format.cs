@@ -27,8 +27,5 @@ public static class Format
             : $"{t.Minutes}:{t.Seconds:00}";
     }
 
-    /// <summary>
-    /// <c>0:16 left</c> for <paramref name="remaining"/> bytes at <paramref name="bps"/>.
-    /// </summary>
     public static string TimeLeft(double remaining, double bps) => $"{Eta(remaining / bps)} left";
 }

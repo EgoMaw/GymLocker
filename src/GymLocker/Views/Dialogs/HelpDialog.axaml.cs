@@ -20,9 +20,6 @@ public partial class HelpDialog : Window
         AddFolderRows(folders);
     }
 
-    /// <summary>
-    /// One row per folder: name, path (trimmed, full on hover), Open.
-    /// </summary>
     private void AddFolderRows(IReadOnlyList<(string Label, string Path)> folders)
     {
         for (var i = 0; i < folders.Count; i++)

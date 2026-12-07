@@ -5,9 +5,6 @@ using GymLocker.Core;
 
 namespace GymLocker.Views.Dialogs;
 
-/// <summary>
-/// Plain explanation plus a copyable block for a GitHub issue.
-/// </summary>
 public partial class ErrorReportDialog : Window
 {
     public ErrorReportDialog()

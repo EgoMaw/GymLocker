@@ -9,9 +9,6 @@ namespace GymLocker.Core.Downloads;
 
 public sealed class Aria2Exception(string message) : Exception(message);
 
-/// <summary>
-/// One aria2.tellStatus result.
-/// </summary>
 public sealed record Aria2Status(
     string Status,
     long Total,
@@ -44,10 +41,7 @@ public sealed partial class Aria2(
     private Process? _proc;
     private int _port;
 
-    /// <summary>
-    /// An RPC call that failed in a way worth reporting or retrying, not a bug: aria2 said no,
-    /// the connection failed, or the request timed out.
-    /// </summary>
+    /// <summary>An RPC failure worth reporting or retrying, not a bug: aria2 said no, the connection failed, or it timed out.</summary>
     public static bool IsRpcFailure(Exception e) =>
         e is Aria2Exception or HttpRequestException or TaskCanceledException;
 
@@ -192,8 +186,8 @@ public sealed partial class Aria2(
     }
 
     /// <summary>
-    /// Queues a download. With <paramref name="paused"/> it waits until unpaused: aria2.pauseAll
-    /// only pauses what already exists, so new downloads would otherwise start anyway.
+    /// With <paramref name="paused"/> it waits until unpaused: aria2.pauseAll only pauses what already
+    /// exists, so new downloads would otherwise start anyway.
     /// </summary>
     public async Task<string> AddAsync(
         string url,
@@ -217,10 +211,7 @@ public sealed partial class Aria2(
     private static JsonArray StatusKeys() =>
         new("status", "totalLength", "completedLength", "downloadSpeed", "errorMessage");
 
-    /// <summary>
-    /// Status of many downloads in one request (system.multicall), in the order given.
-    /// A gid aria2 no longer knows comes back as null.
-    /// </summary>
+    /// <summary>One system.multicall for many gids, in order; a gid aria2 no longer knows comes back as null.</summary>
     public async Task<Aria2Status?[]> StatusManyAsync(IReadOnlyList<string> gids)
     {
         if (gids.Count == 0)

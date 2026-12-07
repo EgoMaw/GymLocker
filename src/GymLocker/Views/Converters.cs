@@ -29,9 +29,6 @@ public static class Converters
     private static IBrush? Brush(string key) =>
         Application.Current?.TryFindResource(key, out var b) == true ? b as IBrush : null;
 
-    /// <summary>
-    /// Checklist row state → its mark and colour (same brushes as file states).
-    /// </summary>
     public static readonly FuncValueConverter<RowState, string> RowGlyph = new(s =>
         s switch
         {

@@ -5,7 +5,7 @@ GymLocker: C# / .NET 11 / Avalonia 12 desktop app (Linux + Windows) that downloa
 ## Architecture
 
 - `Core/` has no UI dependencies; each subfolder is its own namespace (`Browser`, `Downloads`, `Site`, `Unpack`). Types only `Core` uses are `internal`.
-- `Scheduler` (`Core/Downloads/Scheduler.cs`) is the hub, built as an actor: one loop owns every game and job, and commands (`Do`), the 500 ms poll and resolver results (`Post`) run there one at a time. No locks. Resolving and extracting run off the loop and post results back; off-loop code reads game state only through `Ask`. Never await anything that waits on the loop from inside a step (deadlock).
+- `Scheduler` (`Core/Downloads/Scheduler*.cs`, partial files by concern) is the hub, built as an actor: one loop owns every game and job, and commands (`Do`), the 500 ms poll and resolver results (`Post`) run there one at a time. No locks. Resolving and extracting run off the loop and post results back; off-loop code reads game state only through `Ask`. Never await anything that waits on the loop from inside a step (deadlock).
 - The engine is lazy: aria2 and browsers start with the first job and stop when all jobs are terminal.
 - State is typed: `JobState` and `BrowserCheck` are C# 15 `closed` records (switches need no default arm); `ResolveOutcome` is a `union`. Only `JobState.InAria2` carries a gid.
 - `Scheduler.Changed` (a full `Snapshot` after every step) and `Notice` fire off the UI thread; `MainViewModel` marshals with `Dispatcher.UIThread.Post`.

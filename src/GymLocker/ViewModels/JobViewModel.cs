@@ -3,13 +3,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymLocker.Core;
 using GymLocker.Core.Downloads;
+using GymLocker.Core.Site;
 using static GymLocker.Core.Downloads.JobState;
 
 namespace GymLocker.ViewModels;
 
-/// <summary>
-/// One file row, updated in place from each scheduler snapshot.
-/// </summary>
 public partial class JobViewModel(int id) : ObservableObject
 {
     public int Id { get; } = id;
@@ -61,7 +59,14 @@ public partial class JobViewModel(int id) : ObservableObject
     {
         FileName = v.FileName;
         var part = v.FileName.LastIndexOf(".part", StringComparison.OrdinalIgnoreCase);
-        ShortName = part > 0 ? v.FileName[(part + 1)..] : v.FileName;
+        var shortName = part > 0 ? v.FileName[(part + 1)..] : v.FileName;
+        // An extra's parts restart at part1, so they need the extra's name to tell them apart.
+        ShortName = LinkGroups.Group([v.Url])[0] switch
+        {
+            { Kind: LinkKind.Main } => shortName,
+            var extra when part > 0 => $"{extra.Label} · {shortName}",
+            var extra => extra.Label,
+        };
         Game = game;
         State = v.State;
         Status = v.Status;
@@ -75,111 +80,49 @@ public partial class JobViewModel(int id) : ObservableObject
             ? $"{Format.Speed(v.Speed)} · {Format.TimeLeft(v.Total - v.Completed, v.Speed)}"
             : "";
     }
-}
 
-/// <summary>
-/// One game: every file added together into one folder. Option changes go to the scheduler; the
-/// next snapshot confirms them.
-/// </summary>
-public partial class BatchViewModel(int id, Batch batch) : ObservableObject
-{
-    public int Id { get; } = id;
+    public const double SquareSize = 18;
 
-    /// <summary>
-    /// Flyout menus live outside the ListBox, so they reach the main view model through this.
-    /// </summary>
-    public required MainViewModel Owner { get; init; }
+    /// <summary>Row buttons sit inside nested templates, so they reach the main view model through this.</summary>
+    public MainViewModel? Owner { get; init; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(
-        nameof(Name),
-        nameof(Folder),
-        nameof(AutoExtract),
-        nameof(DeleteAfter),
-        nameof(Hook),
-        nameof(HookName),
-        nameof(HookWindow)
-    )]
-    public partial Batch Batch { get; set; } = batch;
+    public bool ShowFailedMark => State is Failed;
+    public bool ShowPausedMark => State is Paused;
+    public bool ShowStoppedMark => State is Stopped;
 
-    public string Name => Batch.Name;
-    public string Folder => Batch.Folder;
-    public string? HookName => Hook is null ? null : Path.GetFileName(Hook);
-    public ObservableCollection<JobViewModel> Files { get; } = [];
-    public ObservableCollection<GameExtra> Extras { get; } = [];
-
-    [ObservableProperty]
-    public partial bool HasExtras { get; set; }
-
-    public bool AutoExtract
-    {
-        get => Batch.AutoExtract;
-        set => Change(Batch with { AutoExtract = value });
-    }
-
-    public bool DeleteAfter
-    {
-        get => Batch.DeleteAfter;
-        set => Change(Batch with { DeleteAfter = value });
-    }
-
-    public string? Hook
-    {
-        get => Batch.Hook;
-        set => Change(Batch with { Hook = value });
-    }
-
-    public bool HookWindow
-    {
-        get => Batch.HookWindow;
-        set => Change(Batch with { HookWindow = value });
-    }
-
-    [ObservableProperty]
-    public partial double Progress { get; set; }
-
-    [ObservableProperty]
-    public partial string Summary { get; set; } = "";
-
-    [ObservableProperty]
-    public partial string Extract { get; set; } = "";
-
-    [ObservableProperty]
-    public partial bool HasFailed { get; set; }
-
-    [ObservableProperty]
-    public partial bool Renaming { get; set; }
-
-    [ObservableProperty]
-    public partial string Draft { get; set; } = "";
-
-    private void Change(Batch next)
-    {
-        if (next == Batch)
-            return;
-        Batch = next;
-        _ = Owner.UpdateGameAsync(Id, next);
-    }
-
-    [RelayCommand]
-    private void ClearHook() => Hook = null;
-
-    [RelayCommand]
-    public void StartRename()
-    {
-        Draft = Name;
-        Renaming = true;
-    }
-
-    public void FinishRename(bool save)
-    {
-        if (!Renaming)
-            return;
-        Renaming = false;
-        if (save && !string.IsNullOrWhiteSpace(Draft) && Draft.Trim() != Name)
+    /// <summary>Queued is hollow; finished states are solid; the rest are faint behind the fill.</summary>
+    public double BaseOpacity =>
+        State switch
         {
-            Log.Info($"User renamed {Name} to {Draft.Trim()}");
-            Change(Batch with { Name = Draft.Trim() });
-        }
+            Queued => 0,
+            Done or Failed => 1,
+            _ => 0.15,
+        };
+
+    public double FillHeight =>
+        State is Resolving or InAria2 or Stopped ? Progress / 100 * SquareSize : 0;
+
+    public string? ErrorText => State is Failed f ? f.Error : null;
+
+    /// <summary>"80.0% · 1.5 GB / 1.9 GB · 8.6 MB/s · 0:44 left": one line, so a row stays together.</summary>
+    public string RowCaption =>
+        string.Join(" · ", new[] { Status, SizeText, RateText }.Where(s => s.Length > 0));
+
+    partial void OnStateChanged(JobState value)
+    {
+        OnPropertyChanged(nameof(ShowFailedMark));
+        OnPropertyChanged(nameof(ShowPausedMark));
+        OnPropertyChanged(nameof(ShowStoppedMark));
+        OnPropertyChanged(nameof(BaseOpacity));
+        OnPropertyChanged(nameof(FillHeight));
+        OnPropertyChanged(nameof(ErrorText));
     }
+
+    partial void OnProgressChanged(double value) => OnPropertyChanged(nameof(FillHeight));
+
+    partial void OnStatusChanged(string value) => OnPropertyChanged(nameof(RowCaption));
+
+    partial void OnSizeTextChanged(string value) => OnPropertyChanged(nameof(RowCaption));
+
+    partial void OnRateTextChanged(string value) => OnPropertyChanged(nameof(RowCaption));
 }
