@@ -61,7 +61,7 @@ exit $((l | w))
 description = "Native AOT build (experimental): no .NET runtime, Skia .so files ship next to the binary"
 sources = ["src/GymLocker/**", "!src/GymLocker/{bin,obj}/**"]
 outputs = ["publish/linux-x64-aot/GymLocker"]
-run = "dotnet publish src/GymLocker -c Release -r linux-x64 -p:PublishAot=true -p:PublishReadyToRun=false -p:PublishSingleFile=false -p:IncludeNativeLibrariesForSelfExtract=false -o publish/linux-x64-aot"
+run = "dotnet publish src/GymLocker -c Release -r linux-x64 -p:PublishAot=true -p:PublishReadyToRun=false -p:PublishSingleFile=false -o publish/linux-x64-aot"
 
 [tasks.release]
 description = "Build Linux + Windows, package them and open a draft GitHub release for the csproj version"
