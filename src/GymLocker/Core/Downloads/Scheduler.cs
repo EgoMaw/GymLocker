@@ -540,9 +540,12 @@ public sealed class Scheduler : IAsyncDisposable
                     var gid = await e.Aria2.AddAsync(
                         ok.SignedUrl,
                         job.Game.Batch.Folder,
-                        job.FileName
+                        job.FileName,
+                        paused: _paused
                     );
-                    job.State = new Downloading(gid, r.Again ? "Resuming…" : "Starting…");
+                    job.State = _paused
+                        ? new Paused(gid)
+                        : new Downloading(gid, r.Again ? "Resuming…" : "Starting…");
                 }
                 catch (Exception ex) when (Aria2.IsRpcFailure(ex))
                 {

@@ -191,12 +191,26 @@ public sealed partial class Aria2(
         return json?["result"];
     }
 
-    public async Task<string> AddAsync(string url, string dir, string fileName) =>
+    /// <summary>
+    /// Queues a download. With <paramref name="paused"/> it waits until unpaused: aria2.pauseAll
+    /// only pauses what already exists, so new downloads would otherwise start anyway.
+    /// </summary>
+    public async Task<string> AddAsync(
+        string url,
+        string dir,
+        string fileName,
+        bool paused = false
+    ) =>
         (
             await CallAsync(
                 "aria2.addUri",
                 new JsonArray(url),
-                new JsonObject { ["dir"] = dir, ["out"] = fileName }
+                new JsonObject
+                {
+                    ["dir"] = dir,
+                    ["out"] = fileName,
+                    ["pause"] = paused ? "true" : "false",
+                }
             )
         )!.GetValue<string>();
 
