@@ -8,15 +8,27 @@ namespace GymLocker.Views.Dialogs;
 
 public partial class HelpDialog : Window
 {
-    public HelpDialog()
-        : this([]) { }
+    private readonly string? _updateUrl;
 
-    public HelpDialog(IReadOnlyList<(string Label, string Path)> folders)
+    public HelpDialog()
+        : this([], null) { }
+
+    public HelpDialog(
+        IReadOnlyList<(string Label, string Path)> folders,
+        UpdateCheck.Release? update
+    )
     {
         InitializeComponent();
         Title = $"{AppInfo.Name} — help";
         AppNameText.Text = AppInfo.Name;
         VersionText.Text = $"Version {AppInfo.FullVersion}";
+        if (update is not null)
+        {
+            _updateUrl = update.Url;
+            VersionText.Text += " ·";
+            UpdateLink.Content = $"Update to {update.Version}";
+            UpdateLink.IsVisible = true;
+        }
         TrayText.Text =
             $"•  Closing hides {AppInfo.Name} in the tray while downloading or extracting. Quit from the tray menu.";
         RemoveStep1.Text = OperatingSystem.IsWindows()
@@ -64,6 +76,9 @@ public partial class HelpDialog : Window
 
     private async void OnReport(object? sender, RoutedEventArgs e) =>
         await DialogService.OpenAsync(this, AppInfo.IssuesUrl);
+
+    private async void OnUpdate(object? sender, RoutedEventArgs e) =>
+        await DialogService.OpenAsync(this, _updateUrl!);
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close(false);
 

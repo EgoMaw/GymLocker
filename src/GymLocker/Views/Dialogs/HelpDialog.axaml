@@ -27,12 +27,10 @@
       </StackPanel.Styles>
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock x:Name="AppNameText" FontSize="18" FontWeight="SemiBold" />
-        <TextBlock
-          Grid.Column="1"
-          x:Name="VersionText"
-          Classes="caption"
-          VerticalAlignment="Center"
-        />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+          <TextBlock x:Name="VersionText" Classes="caption" VerticalAlignment="Center" />
+          <HyperlinkButton x:Name="UpdateLink" IsVisible="False" Padding="0" Click="OnUpdate" />
+        </StackPanel>
       </Grid>
 
       <StackPanel Spacing="6">

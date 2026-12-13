@@ -10,26 +10,28 @@ public static class AppInfo
     public static string Name { get; } =
         typeof(AppInfo).Assembly.GetCustomAttribute<AssemblyProductAttribute>()!.Product;
 
-    // InformationalVersion is "<Version>+<git commit>" when built from a git checkout.
-    private static readonly string[] BuildInfo = typeof(AppInfo)
-        .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
-        .InformationalVersion.Split('+', 2);
-
     /// <summary>
     /// <c>&lt;Version&gt;</c> from GymLocker.csproj, e.g. <c>0.1.0</c>.
     /// </summary>
-    public static string Version { get; } = BuildInfo[0];
+    public static Version Version { get; } = typeof(AppInfo).Assembly.GetName().Version!;
 
     /// <summary>
     /// Short commit the build came from, or null when built outside git.
     /// </summary>
+    // InformationalVersion is "<Version>+<git commit>" when built from a git checkout.
     public static string? Commit { get; } =
-        BuildInfo.Length > 1 ? BuildInfo[1][..Math.Min(7, BuildInfo[1].Length)] : null;
+        typeof(AppInfo)
+            .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion.Split('+')
+            is [_, var sha]
+            ? sha[..Math.Min(7, sha.Length)]
+            : null;
 
     /// <summary>
     /// <c>0.1.0 (abc1234)</c>: what the help dialog, logs and bug reports show.
     /// </summary>
-    public static string FullVersion => Commit is null ? Version : $"{Version} ({Commit})";
+    public static string FullVersion =>
+        Commit is null ? Version.ToString(3) : $"{Version.ToString(3)} ({Commit})";
 
     public const string RepoUrl = "https://github.com/EgoMaw/GymLocker";
     public const string IssuesUrl = RepoUrl + "/issues/new";

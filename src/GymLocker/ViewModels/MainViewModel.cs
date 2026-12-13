@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,14 +17,19 @@ public interface IUi
     Task ErrorReportAsync(string doing, string message, string details);
     Task<string?> PickFolderAsync(string start);
     Task<string?> PickFileAsync(string title, string? start);
-    void Toast(NoticeKind kind, string message);
+
+    /// <summary><paramref name="link"/>: a web page the toast opens when clicked.</summary>
+    void Toast(NoticeKind kind, string message, string? link = null);
 
     /// <summary>In-app toast, plus a desktop notification while the window isn't active.</summary>
     void Notify(Notice notice, Action<NoticeActions> act);
     Task OpenAsync(string pathOrUrl);
 
     /// <summary>True when the user clicked Remove app data.</summary>
-    Task<bool> ShowHelpAsync(IReadOnlyList<(string Label, string Path)> folders);
+    Task<bool> ShowHelpAsync(
+        IReadOnlyList<(string Label, string Path)> folders,
+        UpdateCheck.Release? update
+    );
     void Quit();
 }
 
@@ -142,6 +148,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     public async Task StartAsync()
     {
         Log.Info($"{Log.Environment} starting");
+        _ = CheckForUpdateAsync();
         Peak = $"peak {Format.Speed(Settings.PeakSpeedBps)}";
         await CheckReadinessAsync();
         if (!Settings.Onboarded && ExtractMissing)
@@ -398,7 +405,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     private async Task HelpAsync()
     {
         if (
-            !await _ui.ShowHelpAsync(Folders())
+            !await _ui.ShowHelpAsync(Folders(), _update)
             || !await _ui.ConfirmAsync(
                 "Remove app data?",
                 $"Downloaded games stay. {AppInfo.Name} closes after."
@@ -447,6 +454,33 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     /// <summary>Downloading or extracting: closing hides to the tray, quitting asks first.</summary>
     public bool Busy => Running || Extracting is not null;
+
+    private UpdateCheck.Release? _update;
+
+    private async Task CheckForUpdateAsync()
+    {
+        try
+        {
+            _update = await UpdateCheck.NewerAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+            when (e
+                    is HttpRequestException
+                        or OperationCanceledException
+                        or JsonException
+                        or KeyNotFoundException
+                        or InvalidOperationException
+            )
+        {
+            Log.Warn($"Update check failed: {e.Message}");
+            return;
+        }
+        if (_update is { } u)
+        {
+            Log.Info($"Update available: {u.Version}");
+            _ui.Toast(NoticeKind.Info, $"{AppInfo.Name} {u.Version} is available.", u.Url);
+        }
+    }
 
     private static List<(string Label, string Path)> Folders()
     {

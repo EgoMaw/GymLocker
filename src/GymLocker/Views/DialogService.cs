@@ -38,8 +38,10 @@ public sealed class DialogService(Window owner) : IUi
     public Task ErrorReportAsync(string doing, string message, string details) =>
         new ErrorReportDialog(doing, message, details).ShowDialog(owner);
 
-    public async Task<bool> ShowHelpAsync(IReadOnlyList<(string Label, string Path)> folders) =>
-        await new HelpDialog(folders).ShowDialog<bool?>(owner) == true;
+    public async Task<bool> ShowHelpAsync(
+        IReadOnlyList<(string Label, string Path)> folders,
+        UpdateCheck.Release? update
+    ) => await new HelpDialog(folders, update).ShowDialog<bool?>(owner) == true;
 
     public void Quit() => owner.Close();
 
@@ -69,7 +71,7 @@ public sealed class DialogService(Window owner) : IUi
         return picked.Count > 0 ? picked[0].TryGetLocalPath() : null;
     }
 
-    public void Toast(NoticeKind kind, string message) =>
+    public void Toast(NoticeKind kind, string message, string? link = null) =>
         _toasts.Show(
             new Notification(
                 kind switch
@@ -85,7 +87,8 @@ public sealed class DialogService(Window owner) : IUi
                     NoticeKind.Error => NotificationType.Error,
                     _ => NotificationType.Information,
                 },
-                TimeSpan.FromSeconds(6)
+                TimeSpan.FromSeconds(link is null ? 6 : 15),
+                link is null ? null : () => _ = OpenAsync(link)
             )
         );
 
