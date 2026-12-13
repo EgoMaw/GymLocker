@@ -18,7 +18,7 @@ public partial class HelpDialog : Window
         AppNameText.Text = AppInfo.Name;
         VersionText.Text = $"Version {AppInfo.FullVersion}";
         TrayText.Text =
-            $"•  Closing hides {AppInfo.Name} in the tray while downloading. Quit from the tray menu.";
+            $"•  Closing hides {AppInfo.Name} in the tray while downloading or extracting. Quit from the tray menu.";
         RemoveStep1.Text = OperatingSystem.IsWindows()
             ? "1.  Click Remove app data. Settings, queue, logs, CamouBrowser, aria2 and the Start menu entry are deleted."
             : "1.  Click Remove app data. Settings, queue, logs, CamouBrowser and aria2 are deleted.";

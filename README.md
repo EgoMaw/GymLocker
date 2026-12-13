@@ -52,7 +52,7 @@ It gets `GYMLOCKER_FOLDER`, `GYMLOCKER_NAME` and `GYMLOCKER_UNZIP` (`ok`, `faile
 Hover over any setting for a short explanation.
 
 When the window isn't in front, finished, extracted and failed games also show a desktop notification, with **Retry** or **Open folder** where they help.
-Closing the window while downloading hides GymLocker in the tray; quit from the tray menu.
+Closing the window while downloading or extracting hides GymLocker in the tray; quit from the tray menu.
 On Linux, the tray needs a StatusNotifierItem host (KDE, most bars, or the AppIndicator extension on GNOME). Without one, closing quits as before.
 
 ## Uninstall

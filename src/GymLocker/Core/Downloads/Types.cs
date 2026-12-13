@@ -80,6 +80,7 @@ public sealed record Snapshot(
     IReadOnlyList<GameView> Games,
     bool Running,
     bool Paused,
+    string? Extracting,
     long PeakSpeed
 )
 {

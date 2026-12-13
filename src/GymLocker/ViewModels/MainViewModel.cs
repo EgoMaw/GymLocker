@@ -438,9 +438,15 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     public void NoteHiddenInTray() =>
         _ui.Notify(
-            new Notice(NoticeKind.Info, $"Still downloading. {AppInfo.Name} is in the tray."),
+            new Notice(
+                NoticeKind.Info,
+                $"Still {(Running ? "downloading" : "extracting")}. {AppInfo.Name} is in the tray."
+            ),
             _ => { }
         );
+
+    /// <summary>Downloading or extracting: closing hides to the tray, quitting asks first.</summary>
+    public bool Busy => Running || Extracting is not null;
 
     private static List<(string Label, string Path)> Folders()
     {
@@ -487,5 +493,10 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
                 "Quit while downloading?",
                 "Partial files are kept and resume when you add the same links again."
             )
-            : Task.FromResult(true);
+        : Extracting is not null
+            ? _ui.ConfirmAsync(
+                "Quit while extracting?",
+                "Quitting now will stop the extraction. You can restart it later."
+            )
+        : Task.FromResult(true);
 }

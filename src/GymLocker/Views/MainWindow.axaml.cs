@@ -37,10 +37,10 @@ public partial class MainWindow : Window
             DialogService.Reveal(this);
     }
 
-    /// <summary>Quit from the tray. The window comes up only when there's a download to confirm.</summary>
+    /// <summary>Quit from the tray. The window comes up only when there's work to confirm.</summary>
     public void Quit()
     {
-        if (_vm?.Running == true)
+        if (_vm?.Busy == true)
             DialogService.Reveal(this);
         Close();
     }
@@ -54,7 +54,7 @@ public partial class MainWindow : Window
         if (
             !e.IsProgrammatic
             && e.CloseReason == WindowCloseReason.WindowClosing
-            && _vm.Running
+            && _vm.Busy
             && await DesktopNotifications.TrayAvailableAsync()
         )
         {

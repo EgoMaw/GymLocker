@@ -83,23 +83,31 @@ public static partial class Extractor
         var tail = "";
         var last = -1;
         int n;
-        while ((n = await proc.StandardOutput.ReadAsync(buf, ct)) > 0)
+        try
         {
-            tail += new string(buf, 0, n);
-            foreach (Match m in Percent().Matches(tail))
+            while ((n = await proc.StandardOutput.ReadAsync(buf, ct)) > 0)
             {
-                var pct = int.Parse(
-                    m.Groups[1].Value,
-                    System.Globalization.CultureInfo.InvariantCulture
-                );
-                if (pct <= 100 && pct != last)
-                    progress?.Invoke(last = pct);
+                tail += new string(buf, 0, n);
+                foreach (Match m in Percent().Matches(tail))
+                {
+                    var pct = int.Parse(
+                        m.Groups[1].Value,
+                        System.Globalization.CultureInfo.InvariantCulture
+                    );
+                    if (pct <= 100 && pct != last)
+                        progress?.Invoke(last = pct);
+                }
+
+                tail = tail.Length > 64 ? tail[^64..] : tail;
             }
 
-            tail = tail.Length > 64 ? tail[^64..] : tail;
+            await proc.WaitForExitAsync(ct);
         }
-
-        await proc.WaitForExitAsync(ct);
+        catch (OperationCanceledException)
+        {
+            proc.Kill(entireProcessTree: true);
+            throw;
+        }
         if (proc.ExitCode != 0)
             throw new IOException(
                 $"{Path.GetFileName(tool)} exited with code {proc.ExitCode} on {Path.GetFileName(archive)}"

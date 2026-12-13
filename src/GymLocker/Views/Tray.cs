@@ -56,12 +56,14 @@ internal sealed class Tray : IDisposable
         var percent = left.Count == 0 ? 100 : left.Average(g => g.Progress);
         Set(
             _status,
-            !_vm.Running ? "Idle"
-                : _vm.Paused ? pace
-                : $"Downloading · {pace}"
+            _vm.Running ? (_vm.Paused ? pace : $"Downloading · {pace}")
+                : _vm.Extracting is { } name ? $"Extracting · {name}"
+                : "Idle"
         );
-        _icon.ToolTipText = _vm.Running
-            ? $"{AppInfo.Name} · {left.Count} game{(left.Count == 1 ? "" : "s")} · {pace} · {percent:0}%"
+        _icon.ToolTipText =
+            _vm.Running
+                ? $"{AppInfo.Name} · {left.Count} game{(left.Count == 1 ? "" : "s")} · {pace} · {percent:0}%"
+            : _vm.Extracting is { } game ? $"{AppInfo.Name} · Extracting · {game}"
             : $"{AppInfo.Name} · Idle";
         Set(_pause, _vm.Paused ? "Resume all" : "Pause all");
         _pause.IsEnabled = _vm.Running;

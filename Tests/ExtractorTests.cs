@@ -59,4 +59,24 @@ public class ExtractorTests
         );
         Assert.Contains("code 3", e.Message, StringComparison.Ordinal);
     }
+
+    [LinuxFact]
+    public async Task QuittingMidExtractStopsTheTool()
+    {
+        var dir = TestEnv.NewDir();
+        var pidFile = Path.Combine(dir, "pid");
+        var tool = FakeUnrar($"echo $$ > '{pidFile}'; exec sleep 30");
+        using var quit = new CancellationTokenSource();
+
+        var extract = Extractor.ExtractAsync(tool, "game.part01.rar", dir, null, quit.Token);
+        while (!File.Exists(pidFile) || new FileInfo(pidFile).Length == 0)
+            await Task.Delay(20);
+        var pid = File.ReadAllText(pidFile).Trim();
+        await quit.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => extract);
+        for (var i = 0; i < 100 && Directory.Exists($"/proc/{pid}"); i++)
+            await Task.Delay(20);
+        Assert.False(Directory.Exists($"/proc/{pid}"));
+    }
 }

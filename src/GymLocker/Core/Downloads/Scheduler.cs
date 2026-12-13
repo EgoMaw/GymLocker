@@ -26,6 +26,7 @@ public sealed partial class Scheduler : IAsyncDisposable
     private Action<Snapshot>? _changed;
     private Engine? _engine;
     private Task _extracting = Task.CompletedTask;
+    private Game? _extractingGame;
     private bool _paused;
     private double _lastSwapAt = double.NegativeInfinity;
     private int _nextId;
@@ -156,6 +157,7 @@ public sealed partial class Scheduler : IAsyncDisposable
                     [.. _games.Select(g => g.View())],
                     _engine is not null,
                     _paused,
+                    _extractingGame?.Batch.Name,
                     _settings.PeakSpeedBps
                 )
             );
@@ -187,6 +189,8 @@ public sealed partial class Scheduler : IAsyncDisposable
         var started = Stopwatch.StartNew();
         await _life.CancelAsync();
         await _ticker;
+        // Lets a cut-off extraction post the stopped status before the loop ends.
+        await _extracting.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         await Do(async () =>
         {
             foreach (var job in Jobs.Where(j => !j.State.Terminal))

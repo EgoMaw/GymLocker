@@ -44,6 +44,21 @@ public sealed partial class Scheduler
     {
         if (Extractor.FindTool() is not { } tool)
             return;
+        SetExtracting(game);
+        try
+        {
+            if (await ExtractSetsAsync(game, tool) is { } result)
+                await ReportExtractedAsync(game, result.Ok, result.Fail, runHook);
+        }
+        finally
+        {
+            SetExtracting(null);
+        }
+    }
+
+    /// <summary>Set counts, or null when the game was removed or the app quit.</summary>
+    private async Task<(int Ok, int Fail)?> ExtractSetsAsync(Game game, string tool)
+    {
         var sets = Extractor.FirstVolumes(game.Batch.Folder);
         int ok = 0;
         int fail = 0;
@@ -51,11 +66,13 @@ public sealed partial class Scheduler
         {
             var (removed, batch) = await Ask(() => (game.Removed, game.Batch));
             if (removed)
-                return;
+                return null;
             var prefix = $"Extracting [{i + 1}/{sets.Count}] {Path.GetFileName(set)}";
             SetExtractStatus(game, prefix);
             try
             {
+                // Also stops games queued behind the one that was extracting at shutdown.
+                _life.Token.ThrowIfCancellationRequested();
                 await Extractor.ExtractAsync(
                     tool,
                     set,
@@ -67,12 +84,22 @@ public sealed partial class Scheduler
                 if (batch.DeleteAfter)
                     Extractor.DeleteSet(set);
             }
+            catch (OperationCanceledException)
+            {
+                SetExtractStatus(game, "Extraction stopped. Click Extract now to finish.");
+                return null;
+            }
             catch (IOException e)
             {
                 fail++;
                 Log.Error($"Extract failed for {Path.GetFileName(set)}", e);
             }
         }
+        return (ok, fail);
+    }
+
+    private async Task ReportExtractedAsync(Game game, int ok, int fail, bool runHook)
+    {
         var (gone, last) = await Ask(() => (game.Removed, game.Batch));
         Log.Info($"Extraction of {last.Name}: {ok} ok, {fail} failed");
         SetExtractStatus(
@@ -103,6 +130,13 @@ public sealed partial class Scheduler
         Post(() =>
         {
             game.ExtractStatus = status;
+            return Task.CompletedTask;
+        });
+
+    private void SetExtracting(Game? game) =>
+        Post(() =>
+        {
+            _extractingGame = game;
             return Task.CompletedTask;
         });
 

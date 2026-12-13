@@ -56,6 +56,10 @@ public partial class MainViewModel
     [ObservableProperty]
     public partial bool ShuttingDown { get; set; }
 
+    /// <summary>Name of the game being extracted, or null.</summary>
+    [ObservableProperty]
+    public partial string? Extracting { get; set; }
+
     /// <summary>Raised on the UI thread after each scheduler snapshot is applied.</summary>
     public event Action? Applied;
 
@@ -93,6 +97,7 @@ public partial class MainViewModel
         var failed = jobs.Count(j => j.State is JobState.Failed);
         Running = s.Running;
         Paused = s.Paused;
+        Extracting = s.Extracting;
         Empty = jobs.Count == 0;
         Speed = Format.Speed(speed);
         Peak = $"peak {Format.Speed(s.PeakSpeed)}";
