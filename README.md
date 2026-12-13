@@ -24,7 +24,7 @@
 Desktop app for Linux and Windows. A C# port of [FitFast Downloader](https://github.com/DEM9N101/FitFast-Downloader).
 
 > [!NOTE]
-> **Early days.** Works end to end on Linux. The Windows build is untested.
+> **Early days.** The Linux build is actively tested, Windows not so much
 
 ## What it does
 
