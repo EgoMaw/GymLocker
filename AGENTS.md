@@ -8,14 +8,15 @@ GymLocker: C# / .NET 11 / Avalonia 12 desktop app (Linux + Windows) that downloa
 - `Scheduler` (`Core/Downloads/Scheduler*.cs`, partial files by concern) is the hub, built as an actor: one loop owns every game and job, and commands (`Do`), the 500 ms poll and resolver results (`Post`) run there one at a time. No locks. Resolving and extracting run off the loop and post results back; off-loop code reads game state only through `Ask`. Never await anything that waits on the loop from inside a step (deadlock).
 - The engine is lazy: aria2 and browsers start with the first job and stop when all jobs are terminal.
 - State is typed: `JobState` and `BrowserCheck` are C# 15 `closed` records (switches need no default arm); `ResolveOutcome` is a `union`. Only `JobState.InAria2` carries a gid.
-- `Scheduler.Changed` (a full `Snapshot` after every step) and `Notice` fire off the UI thread; `MainViewModel` marshals with `Dispatcher.UIThread.Post`.
-- View models reach the UI only through `IUi` (`ViewModels/MainViewModel.cs`).
+- `Scheduler.Changed` (a full `Snapshot` after every step) and `Notice` (a `Notice` record; game notices carry id, name and `NoticeActions` buttons) fire off the UI thread; `MainViewModel` marshals with `Dispatcher.UIThread.Post`.
+- View models reach the UI only through `IUi` (`ViewModels/MainViewModel.cs`). `IUi.Notify` shows the in-app toast and, while the window isn't active, a desktop notification.
+- Desktop integration lives in `Views/Desktop/` (notifications) and `Views/Tray.cs`. Linux: freedesktop Notifications over `Tmds.DBus.Protocol`. Windows: WinRT toasts behind a Start menu shortcut, only in the `net11.0-windows10.0.19041.0` TFM (`#if WINDOWS`). Moving to the Windows App SDK waits for Windows CI: `.omp/todo/windows-app-notifications.md`.
 
 ## Building and checking
 
 - Don't run builds; the user builds in Rider. Check with LSP: `lsp diagnostics --file 'src/GymLocker/**/*.cs'` (csharp-ls) or `'**/*.axaml'` (axsg-lsp).
 - Expected LSP noise: csharp-ls can't see AXAML-generated members (`InitializeComponent`, `x:Name` fields); axsg-lsp flags every `[RelayCommand]` binding with AXSG0111.
-- If a build is needed: `dotnet build GymLocker.slnx`.
+- If a build is needed: `dotnet build GymLocker.slnx`. The app multi-targets `net11.0` and `net11.0-windows10.0.19041.0` (both build on Linux), so `dotnet run`/`publish` need `-f`.
 
 ## Conventions
 

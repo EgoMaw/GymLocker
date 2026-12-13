@@ -56,6 +56,9 @@ public partial class MainViewModel
     [ObservableProperty]
     public partial bool ShuttingDown { get; set; }
 
+    /// <summary>Raised on the UI thread after each scheduler snapshot is applied.</summary>
+    public event Action? Applied;
+
     private void Apply(Snapshot s)
     {
         var jobs = s.Jobs.ToList();
@@ -100,6 +103,7 @@ public partial class MainViewModel
                 ? $"{failed} failed"
                 : $"{jobs.Count(j => j.State is JobState.InAria2 or JobState.Done)} started";
         Eta = EstimateEta(jobs, speed);
+        Applied?.Invoke();
     }
 
     private void ApplyGame(BatchViewModel game, GameView g)

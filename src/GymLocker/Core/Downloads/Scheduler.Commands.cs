@@ -119,7 +119,7 @@ public sealed partial class Scheduler
             }
             catch (Exception ex) when (Aria2.IsRpcFailure(ex))
             {
-                Notice?.Invoke(NoticeKind.Error, ex.Message);
+                Notice?.Invoke(new Notice(NoticeKind.Error, ex.Message));
             }
         });
 
@@ -210,7 +210,7 @@ public sealed partial class Scheduler
 
     public Task ExtractNowAsync(int id) => OnGame(id, g => ExtractLater(g, runHook: false));
 
-    public Task RunHookNowAsync(int id) => OnGame(id, g => StartHook(g.Batch, "off"));
+    public Task RunHookNowAsync(int id) => OnGame(id, g => StartHook(g.Id, g.Batch, "off"));
 
     private Task OnGame(int id, Action<Game> act) =>
         Do(() =>

@@ -42,7 +42,7 @@ if (browser is not BrowserCheck.Found found)
 var dir = Directory.CreateTempSubdirectory("fgdl-smoke-").FullName;
 var settings = new Settings { ConcurrentFiles = count, ResolverWorkers = 2 };
 await using var s = new Scheduler(settings) { BrowserExecutable = found.Executable };
-s.Notice += (k, m) => Console.WriteLine($"[{k}] {m}");
+s.Notice += n => Console.WriteLine($"[{n.Kind}] {n.Title} {n.Text}");
 Snapshot? last = null;
 s.Changed += snap => last = snap;
 await s.AddBatchAsync(urls, new Batch(Links.BatchFolderName(urls, null), dir, false, false));

@@ -17,15 +17,20 @@ public sealed partial class Scheduler
             Log.Info($"Batch {game.Batch.Name} finished: {done} ok, {failed} failed");
             var extract = game.Batch.AutoExtract && Extractor.FindTool() is not null;
             Notice?.Invoke(
-                failed == 0 ? NoticeKind.Success : NoticeKind.Info,
-                failed == 0
-                    ? $"{game.Batch.Name}: all {done} files downloaded{(extract ? ". Extracting now…" : ".")}"
-                    : $"{game.Batch.Name}: {done} downloaded, {failed} failed. Retry the failed ones."
+                new Notice(
+                    failed == 0 ? NoticeKind.Success : NoticeKind.Info,
+                    failed == 0
+                        ? $"All {done} files downloaded{(extract ? ". Extracting now…" : ".")}"
+                        : $"{done} downloaded, {failed} failed. Retry the failed ones.",
+                    game.Id,
+                    game.Batch.Name,
+                    failed == 0 ? NoticeActions.None : NoticeActions.Retry
+                )
             );
             if (extract)
                 ExtractLater(game, runHook: failed == 0);
             else if (failed == 0)
-                StartHook(game.Batch, "off");
+                StartHook(game.Id, game.Batch, "off");
         }
     }
 
@@ -75,13 +80,23 @@ public sealed partial class Scheduler
             fail == 0 ? "Extracted, ready to install" : $"Extracted {ok} set(s), {fail} failed"
         );
         Notice?.Invoke(
-            fail == 0 ? NoticeKind.Success : NoticeKind.Error,
-            fail == 0
-                ? $"{last.Name}: extracted and ready to install."
-                : $"{last.Name}: {fail} archive set(s) failed to extract. You can extract the .rar files by hand."
+            new Notice(
+                fail == 0 ? NoticeKind.Success : NoticeKind.Error,
+                fail == 0
+                    ? "Extracted and ready to install."
+                    : $"{fail} archive set(s) failed to extract. You can extract the .rar files by hand.",
+                game.Id,
+                last.Name,
+                NoticeActions.OpenFolder
+                    | (
+                        fail == 0 && !runHook && last.Hook is not null
+                            ? NoticeActions.Install
+                            : NoticeActions.None
+                    )
+            )
         );
         if (runHook && !gone)
-            StartHook(last, fail == 0 ? "ok" : "failed");
+            StartHook(game.Id, last, fail == 0 ? "ok" : "failed");
     }
 
     private void SetExtractStatus(Game game, string status) =>
@@ -91,10 +106,12 @@ public sealed partial class Scheduler
             return Task.CompletedTask;
         });
 
-    private void StartHook(Batch batch, string unzip)
+    private void StartHook(int id, Batch batch, string unzip)
     {
         if (batch.Hook is { } path)
-            Hook.Start(batch, path, unzip, (kind, text) => Notice?.Invoke(kind, text));
+            Hook.Start(batch, path, unzip, (kind, text) =>
+                Notice?.Invoke(new Notice(kind, text, id, batch.Name))
+            );
     }
 
     private List<QueueStore.BatchRecord> Records() =>

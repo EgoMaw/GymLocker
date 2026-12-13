@@ -23,7 +23,7 @@ public sealed partial class Scheduler
         if (note is not null)
         {
             Log.Warn($"Resolver pool reduced: {note}");
-            Notice?.Invoke(NoticeKind.Info, note);
+            Notice?.Invoke(new Notice(NoticeKind.Info, note));
         }
         await aria2.StartAsync(_life.Token);
         _paused = false;

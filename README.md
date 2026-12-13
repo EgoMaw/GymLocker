@@ -51,6 +51,17 @@ It gets `GYMLOCKER_FOLDER`, `GYMLOCKER_NAME` and `GYMLOCKER_UNZIP` (`ok`, `faile
 
 Hover over any setting for a short explanation.
 
+When the window isn't in front, finished, extracted and failed games also show a desktop notification, with **Retry** or **Open folder** where they help.
+Closing the window while downloading hides GymLocker in the tray; quit from the tray menu.
+On Linux, the tray needs a StatusNotifierItem host (KDE, most bars, or the AppIndicator extension on GNOME). Without one, closing quits as before.
+
+## Uninstall
+
+1. Open **Help** and click **Remove app data**. This deletes settings, the queue, logs, CamouBrowser and aria2 (on Windows also the Start menu entry used for notifications), then closes GymLocker.
+2. Delete the unpacked GymLocker folder.
+
+Downloaded games stay where you saved them.
+
 ## If something goes wrong
 
 | Problem | Fix |
@@ -67,7 +78,7 @@ Needs [mise](https://mise.jdx.dev/), or install the .NET 11 SDK manually and ski
 
 ```sh
 mise install
-dotnet run --project src/GymLocker
+dotnet run --project src/GymLocker -f net11.0
 ```
 
 ## License

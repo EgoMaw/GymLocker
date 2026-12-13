@@ -92,3 +92,25 @@ public enum NoticeKind
     Success,
     Error,
 }
+
+/// <summary>Buttons a game notice offers; the desktop notification shows them.</summary>
+[Flags]
+public enum NoticeActions
+{
+    None = 0,
+    Retry = 1,
+    Install = 2,
+    OpenFolder = 4,
+}
+
+/// <summary>
+/// Something to tell the user. <paramref name="Game"/> and <paramref name="Title"/> (the game's name)
+/// are set for notices about one game; only those reach the desktop.
+/// </summary>
+public sealed record Notice(
+    NoticeKind Kind,
+    string Text,
+    int? Game = null,
+    string? Title = null,
+    NoticeActions Actions = NoticeActions.None
+);

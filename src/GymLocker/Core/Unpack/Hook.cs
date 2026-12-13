@@ -46,15 +46,13 @@ internal static class Hook
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException)
         {
             Log.Warn($"Hook for {batch.Name} couldn't start: {e.Message}");
-            report(NoticeKind.Error, $"{batch.Name}: couldn't run the hook. {e.Message}");
+            report(NoticeKind.Error, $"Couldn't run the hook. {e.Message}");
             return;
         }
         Log.Info($"Hook for {batch.Name} exited with {code}");
         report(
             code == 0 ? NoticeKind.Success : NoticeKind.Error,
-            code == 0
-                ? $"{batch.Name}: hook finished."
-                : $"{batch.Name}: hook failed (exit code {code}). See the log."
+            code == 0 ? "Hook finished." : $"Hook failed (exit code {code}). See the log."
         );
     }
 }

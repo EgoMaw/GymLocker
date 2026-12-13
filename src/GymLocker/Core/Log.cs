@@ -60,6 +60,16 @@ public static class Log
             AutoFlush = true,
         };
 
+    /// <summary>Closes the file. A later line opens it again.</summary>
+    public static void Close()
+    {
+        lock (Gate)
+        {
+            _writer?.Dispose();
+            _writer = null;
+        }
+    }
+
     public static string Tail(int lines = 50)
     {
         try

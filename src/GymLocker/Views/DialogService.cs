@@ -4,6 +4,7 @@ using Avalonia.Platform.Storage;
 using GymLocker.Core;
 using GymLocker.Core.Downloads;
 using GymLocker.ViewModels;
+using GymLocker.Views.Desktop;
 using GymLocker.Views.Dialogs;
 
 namespace GymLocker.Views;
@@ -37,8 +38,10 @@ public sealed class DialogService(Window owner) : IUi
     public Task ErrorReportAsync(string doing, string message, string details) =>
         new ErrorReportDialog(doing, message, details).ShowDialog(owner);
 
-    public Task ShowHelpAsync(IReadOnlyList<(string Label, string Path)> folders) =>
-        new HelpDialog(folders).ShowDialog(owner);
+    public async Task<bool> ShowHelpAsync(IReadOnlyList<(string Label, string Path)> folders) =>
+        await new HelpDialog(folders).ShowDialog<bool?>(owner) == true;
+
+    public void Quit() => owner.Close();
 
     public async Task<string?> PickFileAsync(string title, string? start)
     {
@@ -85,6 +88,22 @@ public sealed class DialogService(Window owner) : IUi
                 TimeSpan.FromSeconds(6)
             )
         );
+
+    public void Notify(Notice notice, Action<NoticeActions> act)
+    {
+        Toast(notice.Kind, notice.Title is null ? notice.Text : $"{notice.Title}: {notice.Text}");
+        if (!owner.IsActive)
+            DesktopNotifications.Show(notice, act, () => Reveal(owner));
+    }
+
+    /// <summary>Brings a hidden or minimized window to the front.</summary>
+    public static void Reveal(Window window)
+    {
+        window.Show();
+        if (window.WindowState == WindowState.Minimized)
+            window.WindowState = WindowState.Normal;
+        window.Activate();
+    }
 
     public Task OpenAsync(string pathOrUrl) => OpenAsync(owner, pathOrUrl);
 

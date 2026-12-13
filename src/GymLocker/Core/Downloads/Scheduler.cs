@@ -51,7 +51,7 @@ public sealed partial class Scheduler : IAsyncDisposable
         remove => _changed -= value;
     }
 
-    public event Action<NoticeKind, string>? Notice;
+    public event Action<Notice>? Notice;
 
     /// <summary>Files from the saved queue that were unfinished when the app last closed.</summary>
     public int RestoredUnfinished { get; }

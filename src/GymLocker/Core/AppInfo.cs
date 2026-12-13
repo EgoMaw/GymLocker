@@ -48,6 +48,16 @@ public static class AppInfo
     public static string LogDir => Path.Combine(ConfigDir, "logs");
 
     /// <summary>
+    /// Deletes settings, queue, logs and downloaded tools (Remove app data). Call after shutdown.
+    /// </summary>
+    public static void DeleteData()
+    {
+        Log.Close(); // Windows can't delete an open file
+        foreach (var dir in new[] { ConfigDir, DataDir }.Where(Directory.Exists))
+            Directory.Delete(dir, recursive: true);
+    }
+
+    /// <summary>
     /// Shared client for one-off downloads (browser, aria2). No overall timeout: the browser is
     /// 1.3 GB, so callers bound each download with their own cancellation token instead.
     /// </summary>

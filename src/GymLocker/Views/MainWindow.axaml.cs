@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using GymLocker.Core;
 using GymLocker.ViewModels;
+using GymLocker.Views.Desktop;
+using GymLocker.Views.Dialogs;
 
 namespace GymLocker.Views;
 
@@ -8,6 +10,7 @@ public partial class MainWindow : Window
 {
     private MainViewModel? _vm;
     private bool _closing;
+    private bool _toldAboutTray;
 
     public MainWindow() => InitializeComponent();
 
@@ -17,7 +20,29 @@ public partial class MainWindow : Window
         DataContext = vm;
         Width = vm.Settings.WindowWidth;
         Height = vm.Settings.WindowHeight;
-        Opened += async (_, _) => await vm.StartAsync();
+        // Opened fires again each time the window comes back from the tray.
+        async void OnFirstOpen(object? sender, EventArgs e)
+        {
+            Opened -= OnFirstOpen;
+            await vm.StartAsync();
+        }
+        Opened += OnFirstOpen;
+    }
+
+    public void ToggleFromTray()
+    {
+        if (IsVisible && WindowState != WindowState.Minimized)
+            Hide();
+        else
+            DialogService.Reveal(this);
+    }
+
+    /// <summary>Quit from the tray. The window comes up only when there's a download to confirm.</summary>
+    public void Quit()
+    {
+        if (_vm?.Running == true)
+            DialogService.Reveal(this);
+        Close();
     }
 
     protected override async void OnClosing(WindowClosingEventArgs e)
@@ -26,12 +51,47 @@ public partial class MainWindow : Window
         if (_closing || _vm is null)
             return;
         e.Cancel = true; // close again once shutdown has finished
-        if (!await _vm.ConfirmQuitAsync())
+        if (
+            !e.IsProgrammatic
+            && e.CloseReason == WindowCloseReason.WindowClosing
+            && _vm.Running
+            && await DesktopNotifications.TrayAvailableAsync()
+        )
+        {
+            Hide();
+            if (!_toldAboutTray)
+            {
+                _toldAboutTray = true;
+                _vm.NoteHiddenInTray();
+            }
+            return;
+        }
+        if (!_vm.RemoveDataOnExit && !await _vm.ConfirmQuitAsync())
             return;
         _closing = true;
         _vm.Settings.WindowWidth = Width;
         _vm.Settings.WindowHeight = Height;
         await _vm.DisposeAsync();
+        if (_vm.RemoveDataOnExit)
+            await RemoveAppDataAsync();
         Close();
+    }
+
+    // After shutdown: nothing writes settings, the queue or logs any more.
+    private async Task RemoveAppDataAsync()
+    {
+        try
+        {
+            DesktopNotifications.Forget();
+            AppInfo.DeleteData();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            await new MessageDialog(
+                "Couldn't remove everything",
+                $"{e.Message}\n\nDelete these folders by hand:\n{AppInfo.ConfigDir}\n{AppInfo.DataDir}",
+                question: false
+            ).ShowDialog(this);
+        }
     }
 }

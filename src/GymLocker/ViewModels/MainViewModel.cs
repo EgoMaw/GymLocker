@@ -17,8 +17,14 @@ public interface IUi
     Task<string?> PickFolderAsync(string start);
     Task<string?> PickFileAsync(string title, string? start);
     void Toast(NoticeKind kind, string message);
+
+    /// <summary>In-app toast, plus a desktop notification while the window isn't active.</summary>
+    void Notify(Notice notice, Action<NoticeActions> act);
     Task OpenAsync(string pathOrUrl);
-    Task ShowHelpAsync(IReadOnlyList<(string Label, string Path)> folders);
+
+    /// <summary>True when the user clicked Remove app data.</summary>
+    Task<bool> ShowHelpAsync(IReadOnlyList<(string Label, string Path)> folders);
+    void Quit();
 }
 
 public partial class MainViewModel : ObservableObject, IAsyncDisposable
@@ -35,7 +41,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         Destination = settings.Destination;
         _scheduler = new Scheduler(settings);
         _scheduler.Changed += s => Dispatcher.UIThread.Post(() => Apply(s));
-        _scheduler.Notice += (k, m) => Dispatcher.UIThread.Post(() => _ui.Toast(k, m));
+        _scheduler.Notice += n => Dispatcher.UIThread.Post(() => OnNotice(n));
     }
 
     /// 0 = FitGirl page, 1 = paste links.
@@ -389,7 +395,52 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     private Task OpenSaveToAsync() => _ui.OpenAsync(ExpandHome(Destination.Trim()));
 
     [RelayCommand]
-    private Task HelpAsync() => _ui.ShowHelpAsync(Folders());
+    private async Task HelpAsync()
+    {
+        if (
+            !await _ui.ShowHelpAsync(Folders())
+            || !await _ui.ConfirmAsync(
+                "Remove app data?",
+                $"Downloaded games stay. {AppInfo.Name} closes after."
+            )
+        )
+            return;
+        Log.Info("User removed app data");
+        RemoveDataOnExit = true;
+        _ui.Quit();
+    }
+
+    /// <summary>Set by Remove app data: the window deletes it after shutting down.</summary>
+    public bool RemoveDataOnExit { get; private set; }
+
+    private void OnNotice(Notice n)
+    {
+        if (n.Game is { } id)
+            _ui.Notify(n, action => Act(id, action));
+        else
+            _ui.Toast(n.Kind, n.Text);
+    }
+
+    // Through the commands, so failures surface the same way as from the game card buttons.
+    private void Act(int id, NoticeActions action)
+    {
+        if (!_batches.TryGetValue(id, out var game))
+            return;
+        IRelayCommand<BatchViewModel>? command = action switch
+        {
+            NoticeActions.Retry => RetryFailedCommand,
+            NoticeActions.Install => RunHookNowCommand,
+            NoticeActions.OpenFolder => OpenFolderCommand,
+            _ => null,
+        };
+        command?.Execute(game);
+    }
+
+    public void NoteHiddenInTray() =>
+        _ui.Notify(
+            new Notice(NoticeKind.Info, $"Still downloading. {AppInfo.Name} is in the tray."),
+            _ => { }
+        );
 
     private static List<(string Label, string Path)> Folders()
     {
