@@ -80,8 +80,8 @@ git rev-parse -q --verify "refs/tags/$tag" >/dev/null || git tag -a "$tag" -m "G
 git push -q origin "$tag"
 mkdir -p publish/release
 rm -f "publish/release/GymLocker-$tag-"*
-tar -czf "publish/release/GymLocker-$tag-linux-x64.tar.gz" -C publish/linux-x64 GymLocker
-zip -qj "publish/release/GymLocker-$tag-win-x64.zip" publish/win-x64/GymLocker.exe
+tar --owner=0 --group=0 --numeric-owner -czf "publish/release/GymLocker-$tag-linux-x64.tar.gz" -C publish/linux-x64 GymLocker
+zip -qjX "publish/release/GymLocker-$tag-win-x64.zip" publish/win-x64/GymLocker.exe
 gh release create "$tag" publish/release/GymLocker-"$tag"-* --draft --verify-tag --title "GymLocker $tag" --generate-notes
 echo "Draft $tag created. Review and publish it on GitHub."
 '''
