@@ -21,6 +21,7 @@ public static class Converters
                 JobState.InAria2 => "StateActiveBrush",
                 JobState.Resolving => "StateBusyBrush",
                 JobState.Failed => "StateFailedBrush",
+                JobState.Stopped => "StateStoppedBrush",
                 _ => "StateIdleBrush",
             }
         )

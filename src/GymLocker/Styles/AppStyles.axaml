@@ -9,6 +9,7 @@
     <SolidColorBrush x:Key="StateBusyBrush" Color="#f59e0b" />
     <SolidColorBrush x:Key="StateFailedBrush" Color="#ef4444" />
     <SolidColorBrush x:Key="StateIdleBrush" Color="#a1a1aa" />
+    <SolidColorBrush x:Key="StateStoppedBrush" Color="#a855f7" />
   </Styles.Resources>
 
   <Style Selector="TextBox">

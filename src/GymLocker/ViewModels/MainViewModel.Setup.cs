@@ -75,6 +75,13 @@ public partial class MainViewModel
         OperatingSystem.IsWindows()
             ? "https://www.7-zip.org    # or: https://www.win-rar.com"
             : "sudo apt install unrar    # or: sudo dnf install unrar";
+
+    public static string RemoveStep1 =>
+        OperatingSystem.IsWindows()
+            ? "1.  Click Remove app data. Settings, queue, logs, CamouBrowser, aria2 and the Start menu entry are deleted."
+            : "1.  Click Remove app data. Settings, queue, logs, CamouBrowser and aria2 are deleted.";
+    public static string RemoveStep2 =>
+        $"2.  Delete the {AppInfo.Name} folder. Downloaded games stay.";
 #pragma warning disable CA1822 // instance on purpose: compiled XAML bindings read it from the DataContext
     public string AppName => AppInfo.Name;
 #pragma warning restore CA1822

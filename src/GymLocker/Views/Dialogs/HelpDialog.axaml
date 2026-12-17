@@ -51,7 +51,6 @@
         <TextBlock x:Name="TrayText" />
         <TextBlock Text="•  Slow files switch to a faster server automatically." />
         <TextBlock Text="•  With Extract when finished on, finished games are ready to install." />
-        <TextBlock Text="•  Hover any setting for a short explanation." />
       </StackPanel>
 
       <StackPanel Spacing="8">
@@ -62,13 +61,6 @@
           ColumnSpacing="12"
           RowSpacing="6"
         />
-      </StackPanel>
-
-      <StackPanel Spacing="6">
-        <TextBlock Classes="section" Text="Remove" />
-        <TextBlock x:Name="RemoveStep1" />
-        <TextBlock x:Name="RemoveStep2" />
-        <Button Content="Remove app data…" Click="OnRemove" Margin="0,4,0,0" />
       </StackPanel>
     </StackPanel>
   </DockPanel>

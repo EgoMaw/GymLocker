@@ -31,10 +31,6 @@ public partial class HelpDialog : Window
         }
         TrayText.Text =
             $"•  Closing hides {AppInfo.Name} in the tray while downloading or extracting. Quit from the tray menu.";
-        RemoveStep1.Text = OperatingSystem.IsWindows()
-            ? "1.  Click Remove app data. Settings, queue, logs, CamouBrowser, aria2 and the Start menu entry are deleted."
-            : "1.  Click Remove app data. Settings, queue, logs, CamouBrowser and aria2 are deleted.";
-        RemoveStep2.Text = $"2.  Delete the {AppInfo.Name} folder. Downloaded games stay.";
         AddFolderRows(folders);
     }
 
@@ -80,7 +76,5 @@ public partial class HelpDialog : Window
     private async void OnUpdate(object? sender, RoutedEventArgs e) =>
         await new UpdateDialog(_update!).ShowDialog(this);
 
-    private void OnClose(object? sender, RoutedEventArgs e) => Close(false);
-
-    private void OnRemove(object? sender, RoutedEventArgs e) => Close(true);
+    private void OnClose(object? sender, RoutedEventArgs e) => Close();
 }

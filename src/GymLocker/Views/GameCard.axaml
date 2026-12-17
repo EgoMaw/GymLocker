@@ -387,8 +387,8 @@
             <StackPanel Orientation="Horizontal" Spacing="4">
               <Border
                 Classes="swatch"
-                Background="{DynamicResource StateIdleBrush}"
-                BorderBrush="{DynamicResource StateIdleBrush}"
+                Background="{DynamicResource StateStoppedBrush}"
+                BorderBrush="{DynamicResource StateStoppedBrush}"
               /><TextBlock Classes="caption" Text="Stopped" />
             </StackPanel>
           </WrapPanel>

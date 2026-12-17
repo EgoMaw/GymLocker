@@ -38,10 +38,10 @@ public sealed class DialogService(Window owner) : IUi
     public Task ErrorReportAsync(string doing, string message, string details) =>
         new ErrorReportDialog(doing, message, details).ShowDialog(owner);
 
-    public async Task<bool> ShowHelpAsync(
+    public Task ShowHelpAsync(
         IReadOnlyList<(string Label, string Path)> folders,
         UpdateCheck.Release? update
-    ) => await new HelpDialog(folders, update).ShowDialog<bool?>(owner) == true;
+    ) => new HelpDialog(folders, update).ShowDialog(owner);
 
     public Task ShowUpdateAsync(UpdateCheck.Release update) =>
         new UpdateDialog(update).ShowDialog(owner);

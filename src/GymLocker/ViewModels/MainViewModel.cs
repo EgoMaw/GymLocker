@@ -24,8 +24,7 @@ public interface IUi
     void Notify(Notice notice, Action<NoticeActions> act);
     Task OpenAsync(string pathOrUrl);
 
-    /// <summary>True when the user clicked Remove app data.</summary>
-    Task<bool> ShowHelpAsync(
+    Task ShowHelpAsync(
         IReadOnlyList<(string Label, string Path)> folders,
         UpdateCheck.Release? update
     );
@@ -196,9 +195,10 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         // Unfinished games and nothing to set up: land where Resume / retry lives.
         if (!WelcomeOpen && Aria2Row == RowState.Ok)
             ViewTab = 1;
+        var left = _scheduler.RestoredUnfinished;
         _ui.Toast(
             NoticeKind.Info,
-            $"{_scheduler.RestoredUnfinished} file(s) didn't finish last time. Click Retry all to continue."
+            $"{left} file{(left == 1 ? "" : "s")} didn't finish last time. Click Retry all to continue."
         );
     }
 
@@ -233,7 +233,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             Log.Error("Starting the download engine failed", e);
             await _ui.ErrorReportAsync(
                 doing,
-                $"{AppInfo.Name} couldn't start the download engine (aria2c or CamouBrowser). Install aria2 from your package manager, or check the log.",
+                "Couldn't start downloading. Check the log.",
                 e.ToString()
             );
             return false;
@@ -492,11 +492,13 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     private Task OpenSaveToAsync() => _ui.OpenAsync(ExpandHome(Destination.Trim()));
 
     [RelayCommand]
-    private async Task HelpAsync()
+    private Task HelpAsync() => _ui.ShowHelpAsync(Folders(), _update);
+
+    [RelayCommand]
+    private async Task RemoveAppDataAsync()
     {
         if (
-            !await _ui.ShowHelpAsync(Folders(), _update)
-            || !await _ui.ConfirmAsync(
+            !await _ui.ConfirmAsync(
                 "Remove app data?",
                 $"Downloaded games stay. {AppInfo.Name} closes after."
             )

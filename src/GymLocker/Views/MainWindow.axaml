@@ -348,6 +348,17 @@
                 ToolTip.Tip="Asks GitHub once at startup whether a newer version is out."
               />
 
+              <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Remove" />
+                <TextBlock Text="{Binding RemoveStep1}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding RemoveStep2}" TextWrapping="Wrap" />
+                <Button
+                  Content="Remove app data…"
+                  Command="{Binding RemoveAppDataCommand}"
+                  Margin="0,4,0,0"
+                />
+              </StackPanel>
+
               <Button
                 Content="Done"
                 Classes="accent"

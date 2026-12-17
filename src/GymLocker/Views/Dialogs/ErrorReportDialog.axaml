@@ -20,7 +20,6 @@
       />
     </StackPanel>
     <StackPanel Spacing="8">
-      <TextBlock Text="Something went wrong" FontSize="17" FontWeight="SemiBold" />
       <TextBlock x:Name="Message" TextWrapping="Wrap" />
       <TextBlock
         Classes="label"
