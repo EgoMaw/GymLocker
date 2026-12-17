@@ -12,6 +12,8 @@ public partial class JobViewModel(int id) : ObservableObject
 {
     public int Id { get; } = id;
 
+    public string Url { get; private set; } = "";
+
     [ObservableProperty]
     public partial string FileName { get; set; } = "";
 
@@ -57,6 +59,7 @@ public partial class JobViewModel(int id) : ObservableObject
 
     public void Update(JobView v, string game)
     {
+        Url = v.Url;
         FileName = v.FileName;
         var part = v.FileName.LastIndexOf(".part", StringComparison.OrdinalIgnoreCase);
         var shortName = part > 0 ? v.FileName[(part + 1)..] : v.FileName;

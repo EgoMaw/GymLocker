@@ -39,11 +39,17 @@
       <ColumnDefinition Width="*" MinWidth="480" />
     </Grid.ColumnDefinitions>
     <!-- left: add a game. No numbered steps: the form resets after each add, so several games can be queued. -->
-    <v:AddPanel />
+    <v:AddPanel IsEnabled="{Binding !ShuttingDown}" />
 
     <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" />
 
-    <DockPanel Grid.Column="2" Margin="20" Container.Name="dashboard" Container.Sizing="Width">
+    <DockPanel
+      Grid.Column="2"
+      Margin="20"
+      Container.Name="dashboard"
+      Container.Sizing="Width"
+      IsEnabled="{Binding !ShuttingDown}"
+    >
       <UniformGrid Name="Tiles" DockPanel.Dock="Top" Columns="4" Margin="0,0,0,16">
         <v:StatTile Label="Speed" Value="{Binding Speed}" Note="{Binding Peak}" Margin="0,0,8,0" />
         <v:StatTile Label="Time left" Value="{Binding Eta}" Note="estimate" Margin="0,0,8,0" />
@@ -66,6 +72,12 @@
           />
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+          <Button
+            Content="Retry all"
+            Command="{Binding RetryAllCommand}"
+            IsEnabled="{Binding CanRetryAll}"
+            ToolTip.Tip="Retries every stopped or failed file."
+          />
           <Button Content="Clear finished" Command="{Binding ClearFinishedCommand}" />
           <Button
             Content="{Binding Paused, Converter={x:Static v:Converters.PauseLabel}}"

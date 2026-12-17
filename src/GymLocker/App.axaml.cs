@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using GymLocker.Core;
 using GymLocker.ViewModels;
 using GymLocker.Views;
@@ -20,9 +21,20 @@ public partial class App : Application
         {
             var window = new MainWindow();
             var vm = new MainViewModel(new DialogService(window), Settings.Load());
-            window.Attach(vm);
+            window.Attach(vm, desktop.Args?.FirstOrDefault() ?? "");
             var tray = new Tray(this, window, vm);
-            desktop.Exit += (_, _) => tray.Dispose();
+            SingleInstance.Listen(page =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    DialogService.Reveal(window);
+                    vm.OpenPage(page);
+                })
+            );
+            desktop.Exit += (_, _) =>
+            {
+                tray.Dispose();
+                SingleInstance.Stop();
+            };
             desktop.MainWindow = window;
         }
 

@@ -42,6 +42,9 @@ public partial class MainViewModel
     public partial bool Empty { get; set; } = true;
 
     [ObservableProperty]
+    public partial bool CanRetryAll { get; set; }
+
+    [ObservableProperty]
     public partial string SpeedTestLabel { get; set; } = "Test my connection";
 
     /// <summary>
@@ -99,6 +102,7 @@ public partial class MainViewModel
         Paused = s.Paused;
         Extracting = s.Extracting;
         Empty = jobs.Count == 0;
+        CanRetryAll = jobs.Any(j => j.State is JobState.Failed or JobState.Stopped);
         Speed = Format.Speed(speed);
         Peak = $"peak {Format.Speed(s.PeakSpeed)}";
         Downloaded = Format.Bytes(jobs.Sum(j => j.Completed));
@@ -137,11 +141,15 @@ public partial class MainViewModel
             }
         }
         game.Progress = rows.Count == 0 ? 0 : rows.Average(r => r.Progress);
+        var speed = g.Files.Sum(j => j.Speed);
+        var eta = EstimateEta(g.Files, speed);
         game.Summary =
             $"{done}/{g.Files.Count} files"
             + (failed > 0 ? $" · {failed} failed" : "")
             + (stopped > 0 ? $" · {stopped} stopped" : "")
-            + $" · {Format.Bytes(g.Files.Sum(j => j.Completed))}";
+            + $" · {Format.Bytes(g.Files.Sum(j => j.Completed))}"
+            + (speed > 0 ? $" · {Format.Speed(speed)}" : "")
+            + (eta == NoEta ? "" : $" · {eta} left");
         game.HasFailed = failed + stopped > 0;
         game.Extract = g.ExtractStatus ?? (g.Batch.AutoExtract ? "Extracts when finished" : "");
         game.UpdateExtras(g.Files, g.Skipped);
@@ -153,14 +161,16 @@ public partial class MainViewModel
         rows.ForEach(game.Files.Add);
     }
 
+    private const string NoEta = "--:--";
+
     /// <summary>
     /// Unresolved files have no size yet, so estimate from the average finished file.
     /// </summary>
-    private static string EstimateEta(List<JobView> jobs, long speed)
+    private static string EstimateEta(IReadOnlyList<JobView> jobs, long speed)
     {
         var done = jobs.Where(j => j.State is JobState.Done).ToList();
         if (done.Count == 0 || speed <= 0)
-            return "--:--";
+            return NoEta;
         var remaining = jobs.Count(j => !j.State.Terminal);
         var partial = jobs.Where(j => j.State is not JobState.Done).Sum(j => j.Completed);
         return Format.Eta(

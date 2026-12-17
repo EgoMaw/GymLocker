@@ -243,6 +243,22 @@
                 Text="These apply from the next time downloads start."
                 TextWrapping="Wrap"
               />
+              <TextBlock
+                Classes="label"
+                Text="Speed limit"
+                ToolTip.Tip="Caps all downloads together. Changes apply at once."
+              />
+              <ComboBox
+                ItemsSource="{Binding SpeedLimitChoices}"
+                SelectedItem="{Binding SpeedLimit}"
+                HorizontalAlignment="Stretch"
+              >
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="x:Int32">
+                    <TextBlock Text="{Binding ., Converter={x:Static v:Converters.SpeedLimitLabel}}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
               <Button
                 Content="{Binding SpeedTestLabel}"
                 Command="{Binding SpeedTestCommand}"

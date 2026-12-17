@@ -72,6 +72,17 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     public int[] ConnectionChoices { get; } = [1, 2, 4, 8, 16];
     public int[] ConcurrentChoices { get; } = [2, 4, 6, 8, 12, 16];
     public int[] ResolverChoices { get; } = [1, 2, 3, 4];
+    public int[] SpeedLimitChoices { get; } = [0, 1, 2, 5, 10, 20, 50];
+
+    public int SpeedLimit
+    {
+        get => Settings.SpeedLimitMbps;
+        set
+        {
+            Settings.SpeedLimitMbps = value;
+            _ = _scheduler.SetSpeedLimitAsync();
+        }
+    }
 
     public int Connections
     {
@@ -161,8 +172,45 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             ViewTab = 1;
         _ui.Toast(
             NoticeKind.Info,
-            $"{_scheduler.RestoredUnfinished} file(s) didn't finish last time. Click Resume / retry on the game to continue."
+            $"{_scheduler.RestoredUnfinished} file(s) didn't finish last time. Click Retry all to continue."
         );
+    }
+
+    /// <summary>A page from the command line or a second launch; empty when there was none.</summary>
+    public void OpenPage(string url)
+    {
+        if (url.Length == 0)
+            return;
+        FitGirlUrl = url;
+        SourceTab = 0;
+        FetchCommand.Execute(null);
+    }
+
+    /// <summary>Runs a command that may start the engine. False after telling the user it couldn't.</summary>
+    private async Task<bool> StartingEngineAsync(string doing, Func<Task> act)
+    {
+        try
+        {
+            await act();
+            return true;
+        }
+        catch (Exception e)
+            when (e
+                    is Aria2Exception
+                        or IOException
+                        or HttpRequestException
+                        or OperationCanceledException
+                        or System.ComponentModel.Win32Exception
+            )
+        {
+            Log.Error("Starting the download engine failed", e);
+            await _ui.ErrorReportAsync(
+                doing,
+                $"{AppInfo.Name} couldn't start the download engine (aria2c or CamouBrowser). Install aria2 from your package manager, or check the log.",
+                e.ToString()
+            );
+            return false;
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -234,7 +282,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             return;
         if (await PrepareFolderAsync(urls) is not { } folder || !await EnsureReadyForAddAsync())
             return;
-        try
+        var added = await StartingEngineAsync("starting the downloads", async () =>
         {
             var r = await _scheduler.AddBatchAsync(
                 urls,
@@ -258,17 +306,9 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
                         ? "All of those links are already in the list."
                         : $"{r.Skipped} link(s) were already in the list and were skipped."
                 );
-        }
-        catch (Exception e) when (e is Aria2Exception or IOException or HttpRequestException)
-        {
-            Log.Error("Starting the download engine failed", e);
-            await _ui.ErrorReportAsync(
-                "starting the downloads",
-                $"{AppInfo.Name} couldn't start the download engine (aria2c or CamouBrowser). Install aria2 from your package manager, or check the log.",
-                e.ToString()
-            );
+        });
+        if (!added)
             return;
-        }
 
         FitGirlUrl = LinksText = Subfolder = FetchNote = "";
         SourceTab = 0;
@@ -325,7 +365,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (
             await _ui.ConfirmAsync(
                 "Cancel all downloads?",
-                "Partial files are kept, so adding the same links again resumes where they stopped."
+                "Partial files are kept. Click Retry all to continue later."
             )
         )
         {
@@ -344,15 +384,31 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     private Task ResumeAsync(JobViewModel job) => _scheduler.ResumeAsync(job.Id);
 
     [RelayCommand]
-    private Task RetryAsync(JobViewModel job) => _scheduler.RetryAsync(job.Id);
+    private Task RetryAsync(JobViewModel job) => RetryingAsync(() => _scheduler.RetryAsync(job.Id));
 
     [RelayCommand]
-    private async Task RetryFailedAsync(BatchViewModel game)
+    private Task RetryFailedAsync(BatchViewModel game)
     {
         var failed = game.Files.Where(j => j.CanRetry).ToList();
         Log.Info($"User retried {failed.Count} file(s) in {game.Name}");
-        foreach (var j in failed)
-            await _scheduler.RetryAsync(j.Id);
+        return RetryingAsync(async () =>
+        {
+            foreach (var j in failed)
+                await _scheduler.RetryAsync(j.Id);
+        });
+    }
+
+    [RelayCommand]
+    private Task RetryAllAsync()
+    {
+        Log.Info("User retried every stopped or failed file");
+        return RetryingAsync(_scheduler.RetryAllAsync);
+    }
+
+    private async Task RetryingAsync(Func<Task> retry)
+    {
+        if (await EnsureReadyForAddAsync())
+            await StartingEngineAsync("retrying the downloads", retry);
     }
 
     [RelayCommand]
@@ -525,7 +581,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         Running
             ? _ui.ConfirmAsync(
                 "Quit while downloading?",
-                "Partial files are kept and resume when you add the same links again."
+                "Partial files are kept. Click Retry all next time to continue."
             )
         : Extracting is not null
             ? _ui.ConfirmAsync(

@@ -106,10 +106,24 @@ public partial class MainViewModel
     private Task ToggleExtraAsync(GameExtra extra) =>
         extra.Has ? RemoveExtraAsync(extra) : AddExtraAsync(extra);
 
-    private Task RemoveExtraAsync(GameExtra extra)
+    private async Task RemoveExtraAsync(GameExtra extra)
     {
+        var downloaded = extra.Game.Files.Any(f =>
+            f.Progress > 0 && extra.Group.Urls.Contains(f.Url, StringComparer.Ordinal)
+        );
+        if (
+            downloaded
+            && !await _ui.ConfirmAsync(
+                $"Remove {extra.Group.Label}?",
+                "The downloaded files for this extra are deleted."
+            )
+        )
+        {
+            extra.Refresh();
+            return;
+        }
         Log.Info($"User removed {extra.Group.Label} from {extra.Game.Name}");
-        return _scheduler.RemoveFilesAsync(extra.Game.Id, extra.Group.Urls);
+        await _scheduler.RemoveFilesAsync(extra.Game.Id, extra.Group.Urls);
     }
 
     private async Task AddExtraAsync(GameExtra extra)
@@ -120,19 +134,10 @@ public partial class MainViewModel
             return;
         }
         Log.Info($"User added {extra.Group.Label} to {extra.Game.Name}");
-        try
-        {
-            await _scheduler.AddBatchAsync(extra.Group.Urls, extra.Game.Batch);
-        }
-        catch (Exception e) when (e is Aria2Exception or IOException or HttpRequestException)
-        {
+        var added = await StartingEngineAsync("adding an extra to a game", () =>
+            _scheduler.AddBatchAsync(extra.Group.Urls, extra.Game.Batch)
+        );
+        if (!added)
             extra.Refresh();
-            Log.Error("Starting the download engine failed", e);
-            await _ui.ErrorReportAsync(
-                "adding an extra to a game",
-                $"{AppInfo.Name} couldn't start the download engine (aria2c or CamouBrowser). Install aria2 from your package manager, or check the log.",
-                e.ToString()
-            );
-        }
     }
 }

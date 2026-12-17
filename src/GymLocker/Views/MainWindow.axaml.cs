@@ -10,11 +10,12 @@ public partial class MainWindow : Window
 {
     private MainViewModel? _vm;
     private bool _closing;
+    private bool _shutDown;
     private bool _toldAboutTray;
 
     public MainWindow() => InitializeComponent();
 
-    public void Attach(MainViewModel vm)
+    public void Attach(MainViewModel vm, string page)
     {
         _vm = vm;
         DataContext = vm;
@@ -25,6 +26,7 @@ public partial class MainWindow : Window
         {
             Opened -= OnFirstOpen;
             await vm.StartAsync();
+            vm.OpenPage(page);
         }
         Opened += OnFirstOpen;
     }
@@ -48,9 +50,11 @@ public partial class MainWindow : Window
     protected override async void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
-        if (_closing || _vm is null)
+        if (_shutDown || _vm is null)
             return;
         e.Cancel = true; // close again once shutdown has finished
+        if (_closing)
+            return;
         if (
             !e.IsProgrammatic
             && e.CloseReason == WindowCloseReason.WindowClosing
@@ -74,6 +78,7 @@ public partial class MainWindow : Window
         await _vm.DisposeAsync();
         if (_vm.RemoveDataOnExit)
             await RemoveAppDataAsync();
+        _shutDown = true;
         Close();
     }
 

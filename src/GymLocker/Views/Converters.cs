@@ -54,4 +54,8 @@ public static class Converters
     public static readonly FuncValueConverter<bool, string> PauseLabel = new(paused =>
         paused ? "Resume all" : "Pause all"
     );
+
+    public static readonly FuncValueConverter<int, string> SpeedLimitLabel = new(mbps =>
+        mbps == 0 ? "No limit" : $"{mbps} MB/s"
+    );
 }

@@ -46,6 +46,8 @@ To extract games, install `unrar` (Linux) or 7-Zip/WinRAR (Windows).
 3. Choose where to download the files.
 4. Click **Add to downloads**.
 
+You can also start it with a page: `GymLocker https://fitgirl-repacks.site/some-game/`. If GymLocker is already running, the page opens in that window.
+
 **Run when done** runs a program/script once a game finishes downloading all the parts.
 It gets `GYMLOCKER_FOLDER`, `GYMLOCKER_NAME` and `GYMLOCKER_UNZIP` (`ok`, `failed` or `off`). Only pick programs you trust.
 
@@ -83,7 +85,7 @@ dotnet run --project src/GymLocker -f net11.0
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Third-party tools have their own licenses: [CamouBrowser](https://camoufox.com) (MPL-2.0), [aria2](https://aria2.github.io/) (GPLv2), [Avalonia](https://avaloniaui.net/) (MIT), and unrar/7z/bsdtar from your system.
+MIT, see [LICENSE](LICENSE). Third-party tools have their own licenses: [CamouBrowser](https://camoufox.com) (MPL-2.0), [aria2](https://aria2.github.io/) (GPLv2), [Avalonia](https://avaloniaui.net/) (MIT), and unrar/7z from your system.
 
 ## Disclaimer
 
