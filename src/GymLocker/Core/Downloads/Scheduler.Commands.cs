@@ -98,6 +98,13 @@ public sealed partial class Scheduler
     public Task SetSpeedLimitAsync() =>
         OnEngine(e => e.Aria2.SetSpeedLimitAsync(_settings.SpeedLimitMbps));
 
+    public Task SetConcurrentFilesAsync() =>
+        OnEngine(e =>
+        {
+            e.Slots = _settings.ConcurrentFiles + e.Resolvers.Count;
+            return e.Aria2.SetConcurrentFilesAsync(_settings.ConcurrentFiles);
+        });
+
     public Task PauseAsync(int id) =>
         OnEngine(e =>
             Find(id)?.State is Downloading d

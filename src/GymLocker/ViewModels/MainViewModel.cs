@@ -84,22 +84,42 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
+    /// <summary>Names a Speed setting changed mid-download that only the next engine start picks up.</summary>
+    [ObservableProperty]
+    public partial string SpeedNote { get; set; } = "";
+
+    partial void OnRunningChanged(bool value) => SpeedNote = "";
+
     public int Connections
     {
         get => Settings.ConnectionsPerFile;
-        set => Settings.ConnectionsPerFile = value;
+        set
+        {
+            Settings.ConnectionsPerFile = value;
+            if (Running)
+                SpeedNote = "Connections per file changes when downloads next start.";
+        }
     }
 
     public int Concurrent
     {
         get => Settings.ConcurrentFiles;
-        set => Settings.ConcurrentFiles = value;
+        set
+        {
+            Settings.ConcurrentFiles = value;
+            _ = _scheduler.SetConcurrentFilesAsync();
+        }
     }
 
     public int Resolvers
     {
         get => Settings.ResolverWorkers;
-        set => Settings.ResolverWorkers = value;
+        set
+        {
+            Settings.ResolverWorkers = value;
+            if (Running)
+                SpeedNote = "Link resolvers change when downloads next start.";
+        }
     }
 
     public bool AutoReresolve

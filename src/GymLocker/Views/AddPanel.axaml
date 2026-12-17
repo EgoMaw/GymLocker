@@ -189,7 +189,7 @@
               <TextBlock
                 Classes="label"
                 Text="Parallel downloads"
-                ToolTip.Tip="How many files download at the same time. Start with 4, and try 2 or 8 if it feels slow."
+                ToolTip.Tip="How many files download at the same time."
               />
               <ComboBox
                 ItemsSource="{Binding ConcurrentChoices}"
@@ -262,7 +262,9 @@
               />
               <TextBlock
                 Classes="caption"
-                Text="These apply from the next time downloads start."
+                Text="{Binding SpeedNote}"
+                IsVisible="{Binding SpeedNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                Foreground="{DynamicResource StateBusyBrush}"
                 TextWrapping="Wrap"
               />
               <TextBlock

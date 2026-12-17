@@ -218,6 +218,12 @@ public sealed partial class Aria2(
             new JsonObject { ["max-overall-download-limit"] = $"{mbps}M" }
         );
 
+    public Task SetConcurrentFilesAsync(int files) =>
+        CallAsync(
+            "aria2.changeGlobalOption",
+            new JsonObject { ["max-concurrent-downloads"] = $"{files}" }
+        );
+
     private static JsonArray StatusKeys() =>
         new(
             "status",

@@ -101,7 +101,7 @@ public sealed partial class Scheduler : IAsyncDisposable
         public readonly Stack<Resolver> Idle = new(resolvers);
 
         // A little prefetch past the download slots, but few enough that signed links don't expire unused.
-        public readonly int Slots = slots;
+        public int Slots = slots;
         public readonly List<Task> Resolves = [];
         public readonly CancellationTokenSource Stop = new();
         public readonly StallMonitor Stall = new();
