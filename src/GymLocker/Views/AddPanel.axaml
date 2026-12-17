@@ -186,16 +186,35 @@
               <TextBlock Classes="section" Text="Speed" />
             </Expander.Header>
             <StackPanel Spacing="8">
-              <TextBlock
-                Classes="label"
-                Text="Parallel downloads"
-                ToolTip.Tip="How many files download at the same time."
-              />
-              <ComboBox
-                ItemsSource="{Binding ConcurrentChoices}"
-                SelectedItem="{Binding Concurrent}"
-                HorizontalAlignment="Stretch"
-              />
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <StackPanel Spacing="4">
+                  <TextBlock
+                    Classes="label"
+                    Text="Parallel downloads"
+                    ToolTip.Tip="How many files download at the same time."
+                  />
+                  <ComboBox
+                    ItemsSource="{Binding ConcurrentChoices}"
+                    SelectedItem="{Binding Concurrent}"
+                    HorizontalAlignment="Stretch"
+                  />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                  <TextBlock
+                    Classes="label"
+                    Text="Speed limit (MB/s)"
+                    ToolTip.Tip="Caps all downloads together. Empty means no limit."
+                  />
+                  <NumericUpDown
+                    Value="{Binding SpeedLimit}"
+                    Minimum="0"
+                    Maximum="10000"
+                    Increment="1"
+                    FormatString="0;-0;'No limit'"
+                    HorizontalAlignment="Stretch"
+                  />
+                </StackPanel>
+              </Grid>
               <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                 <StackPanel Spacing="4">
                   <StackPanel Orientation="Horizontal" Spacing="6">
@@ -267,22 +286,6 @@
                 Foreground="{DynamicResource StateBusyBrush}"
                 TextWrapping="Wrap"
               />
-              <TextBlock
-                Classes="label"
-                Text="Speed limit"
-                ToolTip.Tip="Caps all downloads together. Changes apply at once."
-              />
-              <ComboBox
-                ItemsSource="{Binding SpeedLimitChoices}"
-                SelectedItem="{Binding SpeedLimit}"
-                HorizontalAlignment="Stretch"
-              >
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="x:Int32">
-                    <TextBlock Text="{Binding ., Converter={x:Static v:Converters.SpeedLimitLabel}}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
               <Button
                 Content="{Binding SpeedTestLabel}"
                 Command="{Binding SpeedTestCommand}"

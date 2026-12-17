@@ -72,15 +72,20 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     public int[] ConnectionChoices { get; } = [1, 2, 4, 8, 16];
     public int[] ConcurrentChoices { get; } = [2, 4, 6, 8, 12, 16];
     public int[] ResolverChoices { get; } = [1, 2, 3, 4];
-    public int[] SpeedLimitChoices { get; } = [0, 1, 2, 5, 10, 20, 50];
 
-    public int SpeedLimit
+    /// <summary>
+    /// MB/s; 0 is no limit. Never null: the box spins from an empty value to its maximum, so a
+    /// cleared box is put back to 0.
+    /// </summary>
+    public decimal? SpeedLimit
     {
         get => Settings.SpeedLimitMbps;
         set
         {
-            Settings.SpeedLimitMbps = value;
+            Settings.SpeedLimitMbps = (int)(value ?? 0);
             _ = _scheduler.SetSpeedLimitAsync();
+            if (value is null)
+                Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(SpeedLimit)));
         }
     }
 
