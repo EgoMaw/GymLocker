@@ -12,8 +12,11 @@ sealed class Program
             Log.Error("Unhandled exception", e.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, e) =>
             Log.Error("Unobserved task exception", e.Exception);
-        if (SingleInstance.Send(args.FirstOrDefault() ?? ""))
+        if (!SingleInstance.Claim())
+        {
+            SingleInstance.Send(args.FirstOrDefault() ?? "");
             return;
+        }
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

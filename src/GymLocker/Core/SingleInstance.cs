@@ -4,11 +4,12 @@ using System.Text;
 namespace GymLocker.Core;
 
 /// <summary>
-/// One running app per user. A second launch hands its argument (a FitGirl page, or nothing) to the
-/// first over a local socket and exits.
+/// One running app per user: the first holds a lock file. A second launch hands its argument (a
+/// FitGirl page, or nothing) to the first over a local socket and exits.
 /// </summary>
 public static class SingleInstance
 {
+    private static FileStream? _lock;
     private static Socket? _listener;
 
     private static string SocketPath => Path.Combine(AppInfo.ConfigDir, "instance.sock");
@@ -16,19 +17,46 @@ public static class SingleInstance
     private static Socket Open() =>
         new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
 
-    /// <summary>True when a running app took the message.</summary>
-    public static bool Send(string message)
+    /// <summary>False when another instance is running. The system drops the lock if this one dies.</summary>
+    public static bool Claim()
     {
         try
         {
-            using var socket = Open();
-            socket.Connect(new UnixDomainSocketEndPoint(SocketPath));
-            socket.Send(Encoding.UTF8.GetBytes(message));
+            Directory.CreateDirectory(AppInfo.ConfigDir);
+            _lock = new FileStream(
+                Path.Combine(AppInfo.ConfigDir, "instance.lock"),
+                FileMode.OpenOrCreate,
+                FileAccess.ReadWrite,
+                FileShare.None
+            );
             return true;
         }
-        catch (SocketException)
+        catch (UnauthorizedAccessException)
+        {
+            return true; // no lock possible; better two windows than none
+        }
+        catch (IOException)
         {
             return false;
+        }
+    }
+
+    /// <summary>Retries for 3 s: the instance holding the lock may still be starting.</summary>
+    public static void Send(string message)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            try
+            {
+                using var socket = Open();
+                socket.Connect(new UnixDomainSocketEndPoint(SocketPath));
+                socket.Send(Encoding.UTF8.GetBytes(message));
+                return;
+            }
+            catch (SocketException)
+            {
+                Thread.Sleep(300);
+            }
         }
     }
 
@@ -73,5 +101,7 @@ public static class SingleInstance
     {
         _listener?.Dispose();
         _listener = null;
+        _lock?.Dispose();
+        _lock = null;
     }
 }
