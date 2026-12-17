@@ -43,6 +43,9 @@ public sealed class DialogService(Window owner) : IUi
         UpdateCheck.Release? update
     ) => await new HelpDialog(folders, update).ShowDialog<bool?>(owner) == true;
 
+    public Task ShowUpdateAsync(UpdateCheck.Release update) =>
+        new UpdateDialog(update).ShowDialog(owner);
+
     public void Quit() => owner.Close();
 
     public async Task<string?> PickFileAsync(string title, string? start)
@@ -71,7 +74,7 @@ public sealed class DialogService(Window owner) : IUi
         return picked.Count > 0 ? picked[0].TryGetLocalPath() : null;
     }
 
-    public void Toast(NoticeKind kind, string message, string? link = null) =>
+    public void Toast(NoticeKind kind, string message) =>
         _toasts.Show(
             new Notification(
                 kind switch
@@ -87,8 +90,7 @@ public sealed class DialogService(Window owner) : IUi
                     NoticeKind.Error => NotificationType.Error,
                     _ => NotificationType.Information,
                 },
-                TimeSpan.FromSeconds(link is null ? 6 : 15),
-                link is null ? null : () => _ = OpenAsync(link)
+                TimeSpan.FromSeconds(6)
             )
         );
 

@@ -342,6 +342,12 @@
                 </StackPanel>
               </Border>
 
+              <CheckBox
+                Content="Check for updates at startup"
+                IsChecked="{Binding Settings.CheckForUpdates}"
+                ToolTip.Tip="Asks GitHub once at startup whether a newer version is out."
+              />
+
               <Button
                 Content="Done"
                 Classes="accent"

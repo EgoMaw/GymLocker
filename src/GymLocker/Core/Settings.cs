@@ -34,6 +34,7 @@ public sealed class Settings
     public int SpeedLimitMbps { get; set; }
     public long PeakSpeedBps { get; set; }
     public bool AutoExtract { get; set; } = true;
+    public bool CheckForUpdates { get; set; } = true;
     public bool DeleteArchivesAfter { get; set; }
     public string? DefaultHook { get; set; }
     public bool ShowHookWindow { get; set; }

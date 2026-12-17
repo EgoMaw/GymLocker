@@ -18,8 +18,7 @@ public interface IUi
     Task<string?> PickFolderAsync(string start);
     Task<string?> PickFileAsync(string title, string? start);
 
-    /// <summary><paramref name="link"/>: a web page the toast opens when clicked.</summary>
-    void Toast(NoticeKind kind, string message, string? link = null);
+    void Toast(NoticeKind kind, string message);
 
     /// <summary>In-app toast, plus a desktop notification while the window isn't active.</summary>
     void Notify(Notice notice, Action<NoticeActions> act);
@@ -30,6 +29,7 @@ public interface IUi
         IReadOnlyList<(string Label, string Path)> folders,
         UpdateCheck.Release? update
     );
+    Task ShowUpdateAsync(UpdateCheck.Release update);
     void Quit();
 }
 
@@ -159,7 +159,8 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     public async Task StartAsync()
     {
         Log.Info($"{Log.Environment} starting");
-        _ = CheckForUpdateAsync();
+        if (Settings.CheckForUpdates)
+            _ = CheckForUpdateAsync();
         Peak = $"peak {Format.Speed(Settings.PeakSpeedBps)}";
         await CheckReadinessAsync();
         if (!Settings.Onboarded && ExtractMissing)
@@ -183,7 +184,8 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             return;
         FitGirlUrl = url;
         SourceTab = 0;
-        FetchCommand.Execute(null);
+        if (FetchCommand.CanExecute(null)) // a fetch may be running
+            FetchCommand.Execute(null);
     }
 
     /// <summary>Runs a command that may start the engine. False after telling the user it couldn't.</summary>
@@ -541,7 +543,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (_update is { } u)
         {
             Log.Info($"Update available: {u.Version}");
-            _ui.Toast(NoticeKind.Info, $"{AppInfo.Name} {u.Version} is available.", u.Url);
+            await _ui.ShowUpdateAsync(u);
         }
     }
 

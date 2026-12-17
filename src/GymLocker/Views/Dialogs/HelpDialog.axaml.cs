@@ -8,7 +8,7 @@ namespace GymLocker.Views.Dialogs;
 
 public partial class HelpDialog : Window
 {
-    private readonly string? _updateUrl;
+    private readonly UpdateCheck.Release? _update;
 
     public HelpDialog()
         : this([], null) { }
@@ -19,12 +19,12 @@ public partial class HelpDialog : Window
     )
     {
         InitializeComponent();
+        _update = update;
         Title = $"{AppInfo.Name} — help";
         AppNameText.Text = AppInfo.Name;
         VersionText.Text = $"Version {AppInfo.FullVersion}";
         if (update is not null)
         {
-            _updateUrl = update.Url;
             VersionText.Text += " ·";
             UpdateLink.Content = $"Update to {update.Version}";
             UpdateLink.IsVisible = true;
@@ -78,7 +78,7 @@ public partial class HelpDialog : Window
         await DialogService.OpenAsync(this, AppInfo.IssuesUrl);
 
     private async void OnUpdate(object? sender, RoutedEventArgs e) =>
-        await DialogService.OpenAsync(this, _updateUrl!);
+        await new UpdateDialog(_update!).ShowDialog(this);
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close(false);
 
