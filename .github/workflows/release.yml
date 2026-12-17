@@ -1,0 +1,77 @@
+name: Release
+
+# A version tag (pushed by `mise run release`) builds everything and opens a draft release.
+# A manual run only builds, and leaves the files as workflow artifacts to try out.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: dotnet
+          cache: false
+      - run: mise run publish
+      - run: mise run publish:linux-aot
+      - name: Package
+        run: |
+          tar --owner=0 --group=0 --numeric-owner -czf "GymLocker-$GITHUB_REF_NAME-linux-x64.tar.gz" -C publish/linux-x64 GymLocker
+          tar --owner=0 --group=0 --numeric-owner -czf "GymLocker-$GITHUB_REF_NAME-linux-x64-aot.tar.gz" -C publish/linux-x64-aot GymLocker
+          zip -qjX "GymLocker-$GITHUB_REF_NAME-win-x64.zip" publish/win-x64/GymLocker.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: |
+            GymLocker-*.tar.gz
+            GymLocker-*.zip
+          if-no-files-found: error
+
+  # Native AOT can't be cross-compiled, so the Windows AOT build needs a Windows runner.
+  windows-aot:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet publish src/GymLocker -c Release -f net11.0-windows10.0.19041.0 -r win-x64 -p:PublishAot=true -p:PublishReadyToRun=false -p:PublishSingleFile=false -o publish/GymLocker
+      - name: Package
+        shell: pwsh
+        run: |
+          Remove-Item publish/GymLocker/*.pdb -ErrorAction Ignore
+          Compress-Archive -Path publish/GymLocker -DestinationPath "GymLocker-$env:GITHUB_REF_NAME-win-x64-aot.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-aot
+          path: GymLocker-*.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows-aot]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "GymLocker $GITHUB_REF_NAME" --generate-notes

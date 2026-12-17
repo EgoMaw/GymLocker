@@ -14,6 +14,7 @@ dotnet = "11"
 "dotnet:csharpier" = { version = "latest", lazy = true, lazy_bins = [
   "csharpier",
 ] }
+jactionlint = "2.7.2"
 
 [bootstrap.packages]
 "libice" = { names = { apt = "libice6", dnf = "libICE" } }
@@ -58,14 +59,13 @@ exit $((l | w))
 '''
 
 [tasks."publish:linux-aot"]
-description = "Native AOT build (experimental): no .NET runtime, Skia .so files ship next to the binary"
+description = "Native AOT build: no .NET runtime, Skia .so files ship next to the binary in a GymLocker folder"
 sources = ["src/GymLocker/**", "!src/GymLocker/{bin,obj}/**"]
-outputs = ["publish/linux-x64-aot/GymLocker"]
-run = "dotnet publish src/GymLocker -c Release -f net11.0 -r linux-x64 -p:PublishAot=true -p:PublishReadyToRun=false -p:PublishSingleFile=false -o publish/linux-x64-aot"
+outputs = ["publish/linux-x64-aot/GymLocker/GymLocker"]
+run = "dotnet publish src/GymLocker -c Release -f net11.0 -r linux-x64 -p:PublishAot=true -p:PublishReadyToRun=false -p:PublishSingleFile=false -o publish/linux-x64-aot/GymLocker"
 
 [tasks.release]
-description = "Build Linux + Windows, package them and open a draft GitHub release for the csproj version"
-depends = ["publish"]
+description = "Tag the csproj version and push the tag; the Release workflow builds it and opens a draft GitHub release"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
@@ -78,10 +78,5 @@ git fetch -q origin
 git rev-parse -q --verify "refs/tags/$tag" >/dev/null || git tag -a "$tag" -m "GymLocker $tag"
 [ "$(git rev-parse "$tag^{commit}")" = "$(git rev-parse HEAD)" ] || { echo "Tag $tag points at another commit."; exit 1; }
 git push -q origin "$tag"
-mkdir -p publish/release
-rm -f "publish/release/GymLocker-$tag-"*
-tar --owner=0 --group=0 --numeric-owner -czf "publish/release/GymLocker-$tag-linux-x64.tar.gz" -C publish/linux-x64 GymLocker
-zip -qjX "publish/release/GymLocker-$tag-win-x64.zip" publish/win-x64/GymLocker.exe
-gh release create "$tag" publish/release/GymLocker-"$tag"-* --draft --verify-tag --title "GymLocker $tag" --generate-notes
-echo "Draft $tag created. Review and publish it on GitHub."
+echo "Pushed $tag. Watch the build with: gh run watch. Then review and publish the draft on GitHub."
 '''
