@@ -48,7 +48,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11.0.x
-      - run: dotnet publish src/GymLocker -c Release -f net11.0-windows10.0.19041.0 -r win-x64 -p:PublishAot=true -p:PublishReadyToRun=false -p:PublishSingleFile=false -o publish/GymLocker
+      - run: dotnet publish src/GymLocker -c Release -f net11.0-windows10.0.19041.0 -r win-x64 -p:PublishAot=true -o publish/GymLocker
       - name: Package
         shell: pwsh
         run: |

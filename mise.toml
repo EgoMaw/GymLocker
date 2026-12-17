@@ -62,21 +62,31 @@ exit $((l | w))
 description = "Native AOT build: no .NET runtime, Skia .so files ship next to the binary in a GymLocker folder"
 sources = ["src/GymLocker/**", "!src/GymLocker/{bin,obj}/**"]
 outputs = ["publish/linux-x64-aot/GymLocker/GymLocker"]
-run = "dotnet publish src/GymLocker -c Release -f net11.0 -r linux-x64 -p:PublishAot=true -p:PublishReadyToRun=false -p:PublishSingleFile=false -o publish/linux-x64-aot/GymLocker"
+run = "dotnet publish src/GymLocker -c Release -f net11.0 -r linux-x64 -p:PublishAot=true -o publish/linux-x64-aot/GymLocker"
 
 [tasks.release]
-description = "Tag the csproj version and push the tag; the Release workflow builds it and opens a draft GitHub release"
+description = "Bump the version, commit, tag and push; the Release workflow builds it and opens a draft GitHub release"
+usage = 'arg "[version]" default="patch" help="patch, minor, major, or a version like 1.2.3"'
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-ver=$(grep -oP '(?<=<Version>)[^<]+' src/GymLocker/GymLocker.csproj)
-tag="v$ver"
+csproj=src/GymLocker/GymLocker.csproj
 [ -z "$(git status --porcelain)" ] || { echo "Commit your changes first."; exit 1; }
-git fetch -q origin
-[ "$(git rev-parse HEAD)" = "$(git rev-parse '@{u}')" ] || { echo "Push this branch first."; exit 1; }
-! gh release view "$tag" >/dev/null 2>&1 || { echo "Release $tag already exists. Bump <Version> in the csproj."; exit 1; }
-git rev-parse -q --verify "refs/tags/$tag" >/dev/null || git tag -a "$tag" -m "GymLocker $tag"
-[ "$(git rev-parse "$tag^{commit}")" = "$(git rev-parse HEAD)" ] || { echo "Tag $tag points at another commit."; exit 1; }
-git push -q origin "$tag"
-echo "Pushed $tag. Watch the build with: gh run watch. Then review and publish the draft on GitHub."
+cur=$(grep -oP '(?<=<Version>)[^<]+' "$csproj")
+IFS=. read -r major minor patch <<<"$cur"
+case "$usage_version" in
+  major) new="$((major + 1)).0.0" ;;
+  minor) new="$major.$((minor + 1)).0" ;;
+  patch) new="$major.$minor.$((patch + 1))" ;;
+  *) new=$usage_version ;;
+esac
+[[ $new =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "'$new' is not a version like 1.2.3."; exit 1; }
+tag="v$new"
+git fetch -q --tags origin
+! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { echo "Tag $tag already exists."; exit 1; }
+sed -i "s|<Version>$cur</Version>|<Version>$new</Version>|" "$csproj"
+git commit -qam "Release $new"
+git tag -a "$tag" -m "GymLocker $tag"
+git push -q --atomic origin HEAD "$tag"
+echo "Pushed $tag. Watch the build with: gh run watch. Then write the notes on the draft and publish it on GitHub."
 '''
