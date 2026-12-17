@@ -59,17 +59,20 @@ public partial class JobViewModel(int id) : ObservableObject
 
     public void Update(JobView v, string game)
     {
-        Url = v.Url;
-        FileName = v.FileName;
-        var part = v.FileName.LastIndexOf(".part", StringComparison.OrdinalIgnoreCase);
-        var shortName = part > 0 ? v.FileName[(part + 1)..] : v.FileName;
-        // An extra's parts restart at part1, so they need the extra's name to tell them apart.
-        ShortName = LinkGroups.Group([v.Url])[0] switch
+        if (v.Url != Url || v.FileName != FileName)
         {
-            { Kind: LinkKind.Main } => shortName,
-            var extra when part > 0 => $"{extra.Label} · {shortName}",
-            var extra => extra.Label,
-        };
+            Url = v.Url;
+            FileName = v.FileName;
+            var part = v.FileName.LastIndexOf(".part", StringComparison.OrdinalIgnoreCase);
+            var shortName = part > 0 ? v.FileName[(part + 1)..] : v.FileName;
+            // An extra's parts restart at part1, so they need the extra's name to tell them apart.
+            ShortName = LinkGroups.Group([v.Url])[0] switch
+            {
+                { Kind: LinkKind.Main } => shortName,
+                var extra when part > 0 => $"{extra.Label} · {shortName}",
+                var extra => extra.Label,
+            };
+        }
         Game = game;
         State = v.State;
         Status = v.Status;

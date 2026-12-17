@@ -139,16 +139,14 @@ internal sealed class Juggler : IAsyncDisposable
         return (proc, proc.StandardInput.BaseStream, proc.StandardOutput.BaseStream);
     }
 
-    // On Windows, Juggler reads its pipe handles from PW_PIPE_READ / PW_PIPE_WRITE.
+    // On Windows, Juggler reads its pipe handles from PW_PIPE_READ / PW_PIPE_WRITE. Only this browser
+    // inherits them (InheritedHandles): a handle another child also held would hide this one's death.
     private static (Process, Stream, Stream) StartWindows(string exe, string[] args)
     {
-        var toBrowser = new AnonymousPipeServerStream(
-            PipeDirection.Out,
-            HandleInheritability.Inheritable
-        );
+        var toBrowser = new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.None);
         var fromBrowser = new AnonymousPipeServerStream(
             PipeDirection.In,
-            HandleInheritability.Inheritable
+            HandleInheritability.None
         );
         var psi = new ProcessStartInfo(exe)
         {
@@ -156,6 +154,7 @@ internal sealed class Juggler : IAsyncDisposable
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
+            InheritedHandles = [toBrowser.ClientSafePipeHandle, fromBrowser.ClientSafePipeHandle],
         };
         foreach (var a in args)
             psi.ArgumentList.Add(a);

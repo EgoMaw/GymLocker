@@ -15,7 +15,8 @@ public sealed partial class Scheduler
             if (done + failed == 0 || game.Jobs.Any(j => j.State is Stopped))
                 continue;
             Log.Info($"Batch {game.Batch.Name} finished: {done} ok, {failed} failed");
-            var extract = done > 0 && game.Batch.AutoExtract && Extractor.FindTool() is not null;
+            // Not with failed parts: their set can't extract, and the retry extracts everything anyway.
+            var extract = failed == 0 && game.Batch.AutoExtract && Extractor.FindTool() is not null;
             Notice?.Invoke(
                 new Notice(
                     failed == 0 ? NoticeKind.Success
@@ -30,7 +31,7 @@ public sealed partial class Scheduler
                 )
             );
             if (extract)
-                ExtractLater(game, runHook: failed == 0);
+                ExtractLater(game, runHook: true);
             else if (failed == 0)
                 StartHook(game.Id, game.Batch, "off");
         }
