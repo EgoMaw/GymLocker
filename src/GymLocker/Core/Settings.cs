@@ -29,6 +29,9 @@ public sealed class Settings
     public int ResolverWorkers { get; set; } = 2;
     public bool AutoReresolve { get; set; } = true;
     public double StallThresholdMbps { get; set; } = 1.0;
+
+    /// <summary>MB/s for all downloads together; 0 is no limit.</summary>
+    public int SpeedLimitMbps { get; set; }
     public long PeakSpeedBps { get; set; }
     public bool AutoExtract { get; set; } = true;
     public bool DeleteArchivesAfter { get; set; }
@@ -76,7 +79,7 @@ public sealed class Settings
                 JsonSerializer.Serialize(this, SettingsJson.Default.Settings)
             );
         }
-        catch (IOException e)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             Log.Warn($"Saving settings failed: {e.Message}");
         }

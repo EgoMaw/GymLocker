@@ -70,6 +70,7 @@ public sealed partial class Scheduler : IAsyncDisposable
         public Batch Batch = batch;
         public bool Settled;
         public bool Removed;
+        public bool ExtractPending;
         public string? ExtractStatus;
         public List<string> Skipped = [];
 

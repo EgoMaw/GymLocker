@@ -57,10 +57,22 @@ internal sealed class Juggler : IAsyncDisposable
             : StartUnix(exe, args);
 
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Output ends when the browser dies: fail then with what it said, not after the 30 s wait.
+        var said = new ConcurrentQueue<string>();
         DataReceivedEventHandler watch = (_, e) =>
         {
-            if (e.Data?.Contains("Juggler listening to the pipe", StringComparison.Ordinal) == true)
+            if (ready.Task.IsCompleted)
+                return;
+            if (e.Data is null)
+                ready.TrySetException(
+                    new JugglerException(
+                        $"CamouBrowser closed while starting: {string.Join(" | ", said.TakeLast(5))}"
+                    )
+                );
+            else if (e.Data.Contains("Juggler listening to the pipe", StringComparison.Ordinal))
                 ready.TrySetResult();
+            else if (e.Data.Length > 0)
+                said.Enqueue(e.Data);
         };
         proc.ErrorDataReceived += watch;
         proc.BeginErrorReadLine();

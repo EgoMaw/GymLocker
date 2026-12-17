@@ -55,6 +55,7 @@ public static class AppInfo
     public static void DeleteData()
     {
         Log.Close(); // Windows can't delete an open file
+        SingleInstance.Stop(); // nor an open socket
         foreach (var dir in new[] { ConfigDir, DataDir }.Where(Directory.Exists))
             Directory.Delete(dir, recursive: true);
     }

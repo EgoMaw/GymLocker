@@ -15,6 +15,11 @@ public sealed partial class Scheduler
 
     private async Task PollAria2Async(Engine e)
     {
+        if (e.Aria2.Exited)
+        {
+            await OnAria2ExitedAsync();
+            return;
+        }
         var polled = Jobs.Select(j => (Job: j, Gid: (j.State as InAria2)?.Gid))
             .Where(p => p.Gid is not null)
             .Select(p => (p.Job, Gid: p.Gid!))
@@ -43,6 +48,8 @@ public sealed partial class Scheduler
 
     private async Task ApplyAsync(Engine e, Job job, string gid, Aria2Status st)
     {
+        if (job.State.Terminal)
+            return; // stopped earlier in this poll by another file's disk error
         (job.Total, job.Completed, job.Speed) = (st.Total, st.Completed, st.Speed);
         switch (st.Status)
         {
@@ -62,6 +69,9 @@ public sealed partial class Scheduler
                 job.State = new Done();
                 job.Completed = job.Total;
                 break;
+            case "error" when st.ErrorCode is 9 or (>= 15 and <= 18):
+                await FailOnDiskAsync(e, job, gid, st);
+                break;
             // Signed links go stale and CDN edges drop: a fresh link resumes from the partial file.
             case "error" when job.Retries < MaxDownloadRetries:
                 job.Retries++;
@@ -77,9 +87,69 @@ public sealed partial class Scheduler
         }
     }
 
+    // A new link can't fix the disk, so the game's other files stop instead of each failing the same way.
+    private async Task FailOnDiskAsync(Engine e, Job job, string gid, Aria2Status st)
+    {
+        var (why, fix) =
+            st.ErrorCode == 9
+                ? ("Disk full", "Free some space")
+                : ("Can't save to the game folder", "Check the folder");
+        Log.Error($"{why} ({st.Error}): {job.FileName}");
+        await DropAsync(e, job, gid);
+        Fail(job, new(why));
+        foreach (var other in job.Game.Jobs.Where(j => !j.State.Terminal))
+        {
+            if (other.State is InAria2 a)
+                await DropAsync(e, other, a.Gid);
+            other.State = new Stopped(why);
+        }
+        Notice?.Invoke(
+            new Notice(
+                NoticeKind.Error,
+                $"{why}. {fix}, then click Resume / retry.",
+                job.Game.Id,
+                job.Game.Batch.Name,
+                NoticeActions.Retry
+            )
+        );
+    }
+
+    // Stopped, not requeued: an aria2 that keeps dying would otherwise restart forever.
+    private async Task OnAria2ExitedAsync()
+    {
+        Log.Error("aria2c exited while downloads were running");
+        foreach (var game in _games)
+        {
+            var open = game.Jobs.Where(j => !j.State.Terminal).ToList();
+            if (open.Count == 0)
+                continue;
+            foreach (var job in open)
+            {
+                job.State = new Stopped("aria2 stopped");
+                job.Speed = 0;
+            }
+            Notice?.Invoke(
+                new Notice(
+                    NoticeKind.Error,
+                    "aria2 stopped. Click Resume / retry to continue.",
+                    game.Id,
+                    game.Batch.Name,
+                    NoticeActions.Retry
+                )
+            );
+        }
+        await StopEngineAsync();
+    }
+
     private async Task SwapSlowestAsync(Engine e, List<(Job Job, string Gid)> active)
     {
-        if (!_settings.AutoReresolve || active.Count == 0 || Now - _lastSwapAt <= 15)
+        // A speed limit makes every file look slow.
+        if (
+            !_settings.AutoReresolve
+            || _settings.SpeedLimitMbps > 0
+            || active.Count == 0
+            || Now - _lastSwapAt <= 15
+        )
             return;
         var swaps = active.ToDictionary(a => a.Gid, a => a.Job.Swaps, StringComparer.Ordinal);
         if (

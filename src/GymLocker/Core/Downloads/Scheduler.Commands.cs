@@ -95,6 +95,9 @@ public sealed partial class Scheduler
             _paused = false;
         });
 
+    public Task SetSpeedLimitAsync() =>
+        OnEngine(e => e.Aria2.SetSpeedLimitAsync(_settings.SpeedLimitMbps));
+
     public Task PauseAsync(int id) =>
         OnEngine(e =>
             Find(id)?.State is Downloading d
@@ -134,6 +137,16 @@ public sealed partial class Scheduler
             Requeue(job);
         });
 
+    public Task RetryAllAsync() =>
+        Do(async () =>
+        {
+            var jobs = Jobs.Where(j => j.State is Failed or Stopped).ToList();
+            if (jobs.Count == 0)
+                return;
+            _engine ??= await StartEngineAsync();
+            jobs.ForEach(Requeue);
+        });
+
     public Task CancelAllAsync() =>
         Do(async () =>
         {
@@ -151,9 +164,9 @@ public sealed partial class Scheduler
     public Task ClearFinishedAsync() =>
         Do(() =>
         {
-            foreach (var game in _games.Where(g => g.Settled))
-                game.Jobs.RemoveAll(j => j.State.Terminal);
-            _games.RemoveAll(g => g.Jobs.Count == 0);
+            _games.RemoveAll(g =>
+                g.Settled && !g.ExtractPending && g.Jobs.All(j => j.State is Done)
+            );
             return Task.CompletedTask;
         });
 

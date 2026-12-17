@@ -12,13 +12,15 @@ public sealed partial class Scheduler
             game.Settled = true;
             var done = game.Jobs.Count(j => j.State is Done);
             var failed = game.Jobs.Count(j => j.State is Failed);
-            if (done == 0 || game.Jobs.Any(j => j.State is Stopped))
+            if (done + failed == 0 || game.Jobs.Any(j => j.State is Stopped))
                 continue;
             Log.Info($"Batch {game.Batch.Name} finished: {done} ok, {failed} failed");
-            var extract = game.Batch.AutoExtract && Extractor.FindTool() is not null;
+            var extract = done > 0 && game.Batch.AutoExtract && Extractor.FindTool() is not null;
             Notice?.Invoke(
                 new Notice(
-                    failed == 0 ? NoticeKind.Success : NoticeKind.Info,
+                    failed == 0 ? NoticeKind.Success
+                        : done == 0 ? NoticeKind.Error
+                        : NoticeKind.Info,
                     failed == 0
                         ? $"All {done} files downloaded{(extract ? ". Extracting now…" : ".")}"
                         : $"{done} downloaded, {failed} failed. Retry the failed ones.",
@@ -34,25 +36,33 @@ public sealed partial class Scheduler
         }
     }
 
-    private void ExtractLater(Game game, bool runHook) =>
+    private void ExtractLater(Game game, bool runHook)
+    {
+        game.ExtractPending = true;
         _extracting = _extracting
             .ContinueWith(_ => ExtractAsync(game, runHook), TaskScheduler.Default)
             .Unwrap();
+    }
 
     // Off the loop: extraction takes minutes. Game state goes through Ask/Post.
     private async Task ExtractAsync(Game game, bool runHook)
     {
-        if (Extractor.FindTool() is not { } tool)
-            return;
-        SetExtracting(game);
         try
         {
+            if (Extractor.FindTool() is not { } tool)
+                return;
+            SetExtracting(game);
             if (await ExtractSetsAsync(game, tool) is { } result)
                 await ReportExtractedAsync(game, result.Ok, result.Fail, runHook);
         }
         finally
         {
-            SetExtracting(null);
+            Post(() =>
+            {
+                game.ExtractPending = false;
+                _extractingGame = null;
+                return Task.CompletedTask;
+            });
         }
     }
 

@@ -65,7 +65,7 @@ internal static class QueueStore
             File.WriteAllText(tmp, json);
             File.Move(tmp, FilePath, true); // never leave a half-written queue behind
         }
-        catch (IOException e)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             Log.Warn($"Saving the queue failed: {e.Message}");
         }

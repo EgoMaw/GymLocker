@@ -48,6 +48,10 @@ public class LinksTests
         );
 
     [Fact]
+    public void DotsAsFolderOverrideFallBackToTheLinkName() =>
+        Assert.Equal("fitgirl_abc", Links.BatchFolderName(["https://fuckingfast.co/abc"], " .. "));
+
+    [Fact]
     public void FolderOverrideIsSanitised() =>
         Assert.Equal("My_Game", Links.BatchFolderName(["https://fuckingfast.co/abc"], " My/Game "));
 

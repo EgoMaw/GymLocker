@@ -25,7 +25,17 @@ public sealed partial class Scheduler
             Log.Warn($"Resolver pool reduced: {note}");
             Notice?.Invoke(new Notice(NoticeKind.Info, note));
         }
-        await aria2.StartAsync(_life.Token);
+        try
+        {
+            await aria2.StartAsync(_life.Token);
+            if (_settings.SpeedLimitMbps > 0)
+                await aria2.SetSpeedLimitAsync(_settings.SpeedLimitMbps);
+        }
+        catch
+        {
+            await aria2.DisposeAsync();
+            throw;
+        }
         _paused = false;
         _lastSwapAt = double.NegativeInfinity;
         Log.Info($"Engine up: aria2 + {workers} resolver(s)");

@@ -14,7 +14,8 @@ public sealed record Aria2Status(
     long Total,
     long Completed,
     long Speed,
-    string? Error
+    string? Error,
+    int ErrorCode = 0
 );
 
 /// <summary>
@@ -40,6 +41,8 @@ public sealed partial class Aria2(
         "fgdl-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8));
     private Process? _proc;
     private int _port;
+
+    public bool Exited => _proc is { HasExited: true };
 
     /// <summary>An RPC failure worth reporting or retrying, not a bug: aria2 said no, the connection failed, or it timed out.</summary>
     public static bool IsRpcFailure(Exception e) =>
@@ -208,8 +211,22 @@ public sealed partial class Aria2(
             )
         )!.GetValue<string>();
 
+    /// <summary>0 lifts the limit.</summary>
+    public Task SetSpeedLimitAsync(int mbps) =>
+        CallAsync(
+            "aria2.changeGlobalOption",
+            new JsonObject { ["max-overall-download-limit"] = $"{mbps}M" }
+        );
+
     private static JsonArray StatusKeys() =>
-        new("status", "totalLength", "completedLength", "downloadSpeed", "errorMessage");
+        new(
+            "status",
+            "totalLength",
+            "completedLength",
+            "downloadSpeed",
+            "errorMessage",
+            "errorCode"
+        );
 
     /// <summary>One system.multicall for many gids, in order; a gid aria2 no longer knows comes back as null.</summary>
     public async Task<Aria2Status?[]> StatusManyAsync(IReadOnlyList<string> gids)
@@ -245,7 +262,8 @@ public sealed partial class Aria2(
             Num(r["totalLength"]),
             Num(r["completedLength"]),
             Num(r["downloadSpeed"]),
-            r["errorMessage"]?.GetValue<string>()
+            r["errorMessage"]?.GetValue<string>(),
+            (int)Num(r["errorCode"])
         );
 
     private static long Num(JsonNode? n) =>

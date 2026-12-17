@@ -55,7 +55,8 @@ public static partial class Links
         return (links, skipped);
     }
 
-    private static string Scrub(string s) => InvalidChars().Replace(s, "_").Trim();
+    // Dots go too: "." and ".." would point a game folder at the download root or above it.
+    private static string Scrub(string s) => InvalidChars().Replace(s, "_").Trim(' ', '.');
 
     private static string Sanitize(string name) =>
         Scrub(name) is { Length: > 0 } c ? c : "download.bin";
@@ -117,8 +118,8 @@ public static partial class Links
     /// </summary>
     public static string BatchFolderName(IReadOnlyList<string> urls, string? overrideName)
     {
-        if (!string.IsNullOrWhiteSpace(overrideName))
-            return Sanitize(overrideName.Trim());
+        if (Scrub(overrideName ?? "") is { Length: > 0 } name)
+            return name;
         var names = urls.Select(FileNameFromFragment).OfType<string>().ToList();
         return CommonFolderName(names, $"fitgirl_{FileId(urls[0])}");
     }
