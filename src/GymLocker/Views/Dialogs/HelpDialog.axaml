@@ -16,7 +16,13 @@
       />
       <StackPanel Classes="buttons">
         <Button Content="Report a problem" Click="OnReport" />
-        <Button Content="Close" Classes="accent dialog" Click="OnClose" />
+        <Button
+          Content="Close"
+          Classes="accent dialog"
+          Click="OnClose"
+          IsDefault="True"
+          IsCancel="True"
+        />
       </StackPanel>
     </StackPanel>
     <StackPanel Spacing="16">
@@ -43,7 +49,7 @@
       <StackPanel Spacing="6">
         <TextBlock Classes="section" Text="Good to know" />
         <TextBlock x:Name="TrayText" />
-        <TextBlock Text="•  Slow parts switch to a faster server automatically." />
+        <TextBlock Text="•  Slow files switch to a faster server automatically." />
         <TextBlock Text="•  With Extract when finished on, finished games are ready to install." />
         <TextBlock Text="•  Hover any setting for a short explanation." />
       </StackPanel>

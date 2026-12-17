@@ -17,7 +17,7 @@ internal static class DesktopNotifications
     private static readonly (NoticeActions Flag, string Label)[] Buttons =
     [
         (NoticeActions.Retry, "Retry"),
-        (NoticeActions.Install, "Install"),
+        (NoticeActions.Install, "Run program"),
         (NoticeActions.OpenFolder, "Open folder"),
     ];
 

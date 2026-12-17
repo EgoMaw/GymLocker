@@ -84,7 +84,7 @@ public static class BrowserSetup
     {
         var name = Path.GetFileName(exe);
         if (!File.Exists(exe))
-            return new BrowserCheck.Missing($"Browser not found at {exe}.");
+            return new BrowserCheck.Missing($"CamouBrowser not found at {exe}.");
         if (
             !OperatingSystem.IsWindows()
             && !File.GetUnixFileMode(exe).HasFlag(UnixFileMode.UserExecute)
@@ -198,7 +198,7 @@ public static class BrowserSetup
     {
         Directory.CreateDirectory(AppInfo.DataDir);
         var zip = Path.Combine(AppInfo.DataDir, Build.Asset + ".part");
-        Log.Info($"Downloading Camoufox {Version}");
+        Log.Info($"Downloading CamouBrowser {Version}");
         try
         {
             await DownloadVerifiedAsync(zip, progress, ct);
@@ -222,7 +222,7 @@ public static class BrowserSetup
                     | UnixFileMode.OtherExecute
             );
         File.WriteAllText(Marker, Version);
-        Log.Info("Camoufox installed");
+        Log.Info("CamouBrowser installed");
         return exe;
     }
 
@@ -263,7 +263,7 @@ public static class BrowserSetup
         var got = Convert.ToHexStringLower(hash.GetHashAndReset());
         if (got != Build.Sha256)
             throw new InvalidDataException(
-                $"Camoufox download is corrupt (sha256 {got}, expected {Build.Sha256})."
+                $"CamouBrowser download is corrupt (sha256 {got}, expected {Build.Sha256})."
             );
     }
 }

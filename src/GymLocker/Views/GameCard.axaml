@@ -10,6 +10,7 @@
   <UserControl.Resources>
     <DataTemplate x:Key="FileSquare" x:DataType="vm:JobViewModel">
       <Button
+        AutomationProperties.Name="{Binding ShortName}"
         Width="18"
         Height="18"
         Padding="0"
@@ -94,7 +95,7 @@
             TextTrimming="CharacterEllipsis"
           />
           <TextBlock
-            Classes="caption"
+            FontSize="11"
             Text="{Binding ErrorText}"
             TextWrapping="Wrap"
             Foreground="{DynamicResource StateFailedBrush}"
@@ -106,6 +107,7 @@
             Classes="icon"
             Content="❚❚"
             ToolTip.Tip="Pause"
+            AutomationProperties.Name="Pause"
             IsVisible="{Binding CanPause}"
             Command="{Binding Owner.PauseCommand}"
             CommandParameter="{Binding}"
@@ -114,6 +116,7 @@
             Classes="icon"
             Content="▶"
             ToolTip.Tip="Resume"
+            AutomationProperties.Name="Resume"
             IsVisible="{Binding CanResume}"
             Command="{Binding Owner.ResumeCommand}"
             CommandParameter="{Binding}"
@@ -122,6 +125,7 @@
             Classes="icon"
             Content="↻"
             ToolTip.Tip="Retry"
+            AutomationProperties.Name="Retry"
             IsVisible="{Binding CanRetry}"
             Command="{Binding Owner.RetryCommand}"
             CommandParameter="{Binding}"
@@ -243,6 +247,7 @@
           Classes="icon"
           Content="↻"
           ToolTip.Tip="Resume / retry"
+          AutomationProperties.Name="Resume / retry"
           IsVisible="{Binding HasFailed}"
           Command="{Binding Owner.RetryFailedCommand}"
           CommandParameter="{Binding}"
@@ -251,6 +256,7 @@
           Classes="icon"
           Content="↗"
           ToolTip.Tip="Open folder"
+          AutomationProperties.Name="Open folder"
           Command="{Binding Owner.OpenFolderCommand}"
           CommandParameter="{Binding}"
         />
@@ -258,6 +264,7 @@
           Classes="icon"
           Content="✕"
           ToolTip.Tip="Remove"
+          AutomationProperties.Name="Remove"
           Command="{Binding Owner.RemoveGameCommand}"
           CommandParameter="{Binding}"
         />
@@ -283,6 +290,7 @@
             Padding="4,0"
             FontSize="10"
             ToolTip.Tip="Don't run a program for this game."
+            AutomationProperties.Name="Don't run a program"
             IsVisible="{Binding Hook, Converter={x:Static ObjectConverters.IsNotNull}}"
             Command="{Binding ClearHookCommand}"
           />
@@ -353,7 +361,7 @@
                 Classes="swatch"
                 Background="{DynamicResource StateBusyBrush}"
                 BorderBrush="{DynamicResource StateBusyBrush}"
-              /><TextBlock Classes="caption" Text="Getting link" />
+              /><TextBlock Classes="caption" Text="Resolving" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="4">
               <Border
@@ -447,18 +455,18 @@
             <TextBlock
               Grid.Column="1"
               Classes="muted"
-              Text="{Binding HookName, TargetNullValue='Nothing'}"
+              Text="{Binding HookName, TargetNullValue='No program'}"
               VerticalAlignment="Center"
               TextTrimming="CharacterEllipsis"
             />
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
               <Button
-                Content="Choose…"
+                Content="Choose program…"
                 Command="{Binding Owner.PickGameHookCommand}"
                 CommandParameter="{Binding}"
               />
               <Button
-                Content="Run now"
+                Content="Run program now"
                 IsEnabled="{Binding Hook, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Command="{Binding Owner.RunHookNowCommand}"
                 CommandParameter="{Binding}"
@@ -467,6 +475,7 @@
                 Classes="icon"
                 Content="✕"
                 ToolTip.Tip="Don't run a program"
+                AutomationProperties.Name="Don't run a program"
                 IsEnabled="{Binding Hook, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Command="{Binding ClearHookCommand}"
               />
@@ -476,7 +485,7 @@
             Content="Show Console window"
             IsChecked="{Binding HookWindow}"
             IsVisible="{Binding Owner.IsWindows}"
-            ToolTip.Tip="Shows the program's window while it runs."
+            ToolTip.Tip="Show the program's window while it runs."
           />
         </StackPanel>
       </Expander>

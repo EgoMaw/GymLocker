@@ -65,6 +65,11 @@
               </TabItem>
             </TabControl>
             <TextBlock Classes="caption" Text="{Binding FetchNote}" />
+            <ProgressBar
+              Classes="thin"
+              IsIndeterminate="True"
+              IsVisible="{Binding FetchCommand.IsRunning}"
+            />
           </StackPanel>
 
           <!-- FitGirl extras (voice languages, bonus files): toggles that wrap, so long lists stay short. -->
@@ -152,10 +157,21 @@
               <TextBox
                 Text="{Binding DefaultHook}"
                 PlaceholderText="No program"
-                ToolTip.Tip="Runs this program once every file is downloaded. It gets the game folder."
+                ToolTip.Tip="Runs this program when the game is downloaded and extracted. It gets the game folder."
               />
-              <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseHookCommand}" />
-              <Button Grid.Column="2" Content="Clear" Command="{Binding ClearHookCommand}" />
+              <Button
+                Grid.Column="1"
+                Content="Choose program…"
+                Command="{Binding BrowseHookCommand}"
+              />
+              <Button
+                Grid.Column="2"
+                Classes="icon"
+                Content="✕"
+                ToolTip.Tip="Don't run a program"
+                AutomationProperties.Name="Don't run a program"
+                Command="{Binding ClearHookCommand}"
+              />
             </Grid>
             <CheckBox
               Content="Show Console window"
@@ -199,7 +215,7 @@
                         <TextBlock
                           MaxWidth="260"
                           TextWrapping="Wrap"
-                          Text="Keep at 1. fuckingfast.co sends bad range headers, so split downloads fail. Raise Parallel downloads for speed."
+                          Text="Keep at 1: fuckingfast.co fails with more. Raise Parallel downloads for speed."
                         />
                       </ToolTip.Tip>
                     </TextBlock>
@@ -214,7 +230,13 @@
                 <StackPanel Grid.Column="1" Spacing="4">
                   <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock Classes="label" Text="Link resolvers" VerticalAlignment="Center" />
-                    <Button Content="?" Padding="6,0" FontSize="11" ToolTip.Tip="What's this?">
+                    <Button
+                      Content="?"
+                      Padding="6,0"
+                      FontSize="11"
+                      ToolTip.Tip="What's this?"
+                      AutomationProperties.Name="About link resolvers"
+                    >
                       <Button.Flyout>
                         <Flyout>
                           <TextBlock
@@ -263,6 +285,11 @@
                 Content="{Binding SpeedTestLabel}"
                 Command="{Binding SpeedTestCommand}"
                 ToolTip.Tip="15-second download from Cloudflare: shows whether a slow download is the host or your line."
+              />
+              <ProgressBar
+                Classes="thin"
+                IsIndeterminate="True"
+                IsVisible="{Binding SpeedTestCommand.IsRunning}"
               />
             </StackPanel>
           </Expander>

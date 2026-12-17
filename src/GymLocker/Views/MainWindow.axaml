@@ -167,6 +167,7 @@
                           Content="❚❚"
                           IsVisible="{Binding CanPause}"
                           ToolTip.Tip="Pause"
+                          AutomationProperties.Name="Pause"
                           Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).PauseCommand}"
                           CommandParameter="{Binding}"
                         />
@@ -175,6 +176,7 @@
                           Content="▶"
                           IsVisible="{Binding CanResume}"
                           ToolTip.Tip="Resume"
+                          AutomationProperties.Name="Resume"
                           Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ResumeCommand}"
                           CommandParameter="{Binding}"
                         />
@@ -224,7 +226,7 @@
                 <TextBlock
                   Classes="muted"
                   TextWrapping="Wrap"
-                  Text="{Binding AppName, StringFormat='Paste a FitGirl game page on the left, pick a folder, and hit Add. {0} handles the rest.'}"
+                  Text="{Binding AppName, StringFormat='Paste a FitGirl game page on the left, pick a folder, and click Add to downloads. {0} handles the rest.'}"
                 />
               </StackPanel>
 
@@ -294,6 +296,7 @@
                         Command="{Binding ClearBrowserPathCommand}"
                         IsVisible="{Binding UsingPickedBrowser}"
                         ToolTip.Tip="Stop using the browser you picked."
+                        AutomationProperties.Name="Stop using the browser you picked"
                       />
                       <Button
                         Content="Cancel"

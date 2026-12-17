@@ -7,7 +7,7 @@
 
 <p align="center">
   Download FitGirl repacks without the clicking.<br>
-  Paste a game page, pick a folder, click Add. GymLocker grabs every part, downloads several at once and extracts the game.
+  Paste a game page, pick a folder, click Add to downloads. GymLocker grabs every part, downloads several at once and extracts the game.
 </p>
 
 <p align="center">
@@ -43,17 +43,17 @@ To extract games, install `unrar` (Linux) or 7-Zip/WinRAR (Windows).
 
 1. Paste a FitGirl game page into **FitGirl page** and click **Fetch links**.
 2. Turn on any **Extras** you want.
-3. Choose where to download the files.
+3. Choose a folder under **Save to**.
 4. Click **Add to downloads**.
 
 You can also start it with a page: `GymLocker https://fitgirl-repacks.site/some-game/`. If GymLocker is already running, the page opens in that window.
 
-**Run when done** runs a program/script once a game finishes downloading all the parts.
+**Run when done** runs a program once a game is downloaded, and extracted if **Extract when finished** is on.
 It gets `GYMLOCKER_FOLDER`, `GYMLOCKER_NAME` and `GYMLOCKER_UNZIP` (`ok`, `failed` or `off`). Only pick programs you trust.
 
 Hover over any setting for a short explanation.
 
-When the window isn't in front, finished, extracted and failed games also show a desktop notification, with **Retry** or **Open folder** where they help.
+When the window isn't in front, finished, extracted and failed games also show a desktop notification, with **Retry**, **Open folder** or **Run program** where they help.
 Closing the window while downloading or extracting hides GymLocker in the tray; quit from the tray menu.
 On Linux, the tray needs a StatusNotifierItem host (KDE, most bars, or the AppIndicator extension on GNOME). Without one, closing quits as before.
 
@@ -70,9 +70,9 @@ Downloaded games stay where you saved them.
 |---|---|
 | No links found | Use a game page, not the homepage or an "upcoming repacks" post. |
 | A part crawls | Leave **Swap slow files to a faster server** on. **Test my connection** shows whether your line is the slow part. |
-| Parts failed | Click **Resume / retry** on the game. Finished parts are kept. |
+| Parts failed | Click **Resume / retry** on the game, or **Retry all**. Finished parts are kept. |
 | Didn't extract | Install an extract tool, then click **Recheck** under Setup. |
-| Anything else | The error window has **Copy details** and **Report on GitHub**. |
+| Anything else | The error window has **Copy details** and **Report a problem**. |
 
 ## Build from source
 

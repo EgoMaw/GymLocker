@@ -135,7 +135,7 @@ public partial class MainViewModel
         ExtractText = tool is null
             ? OperatingSystem.IsWindows()
                 ? "No extract tool found. Install 7-Zip or WinRAR, then click Recheck:"
-                : "No unrar tool found, optionally install unrar/WinRAR, then click Recheck:"
+                : "No extract tool found. Install unrar, then click Recheck:"
             : $"Ready, using {Path.GetFileName(tool)}.";
     }
 
@@ -243,8 +243,7 @@ public partial class MainViewModel
         catch (Exception e) when (e is IOException or HttpRequestException or InvalidDataException)
         {
             Log.Error("Browser download failed", e);
-            SetupProgressText =
-                $"Download failed: {e.Message} Check your connection and try again.";
+            SetupProgressText = "The CamouBrowser download failed. Try again.";
         }
         await aria2;
         SetupRunning = false;
@@ -275,7 +274,7 @@ public partial class MainViewModel
             Log.Error("aria2c download failed", e);
             Aria2Row = RowState.Bad;
             Aria2Text =
-                $"Couldn't download it ({e.Message}). Install aria2 from your package manager instead.";
+                "The aria2 download failed. Try again, or install aria2 from your package manager.";
         }
     }
 
@@ -297,7 +296,7 @@ public partial class MainViewModel
         if (check is not BrowserCheck.Found found)
         {
             Log.Warn($"Picked browser rejected: {check.Message}");
-            await _ui.InfoAsync("Bad Browser used", check.Message);
+            await _ui.InfoAsync("Can't use that browser", check.Message);
             return;
         }
         Settings.BrowserPath = found.Executable;

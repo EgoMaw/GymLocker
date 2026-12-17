@@ -43,9 +43,7 @@ public static partial class Scraper
         var html = await Http.GetStringAsync(pageUrl.Trim(), ct);
         var result = Parse(html);
         if (result.Links.Count == 0)
-            throw new InvalidOperationException(
-                "No FuckingFast links found on that page. Make sure it's a game repack page (not the homepage or an 'upcoming' post)."
-            );
+            throw new InvalidOperationException("No fuckingfast.co links on that page.");
         return result;
     }
 

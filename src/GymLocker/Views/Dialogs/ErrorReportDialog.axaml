@@ -10,8 +10,14 @@
   <DockPanel Classes="dialog">
     <StackPanel Classes="buttons">
       <Button x:Name="Copy" Content="Copy details" MinWidth="120" Click="OnCopy" />
-      <Button Content="Report on GitHub" Click="OnReport" />
-      <Button Content="Close" Classes="accent dialog" Click="OnClose" />
+      <Button Content="Report a problem" Click="OnReport" />
+      <Button
+        Content="Close"
+        Classes="accent dialog"
+        Click="OnClose"
+        IsDefault="True"
+        IsCancel="True"
+      />
     </StackPanel>
     <StackPanel Spacing="8">
       <TextBlock Text="Something went wrong" FontSize="17" FontWeight="SemiBold" />
@@ -19,7 +25,7 @@
       <TextBlock
         Classes="label"
         TextWrapping="Wrap"
-        Text="If this keeps happening, click Copy details, then Report on GitHub, and paste into the box that opens."
+        Text="If this keeps happening, click Report a problem and paste into the box that opens."
       />
       <TextBox
         x:Name="Report"

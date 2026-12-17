@@ -16,6 +16,7 @@ public partial class MessageDialog : Window
         Body.Text = message;
         No.IsVisible = question;
         Yes.Content = question ? "Yes" : "OK";
+        Yes.IsCancel = !question; // Escape closes a plain message too
         Option.IsVisible = option is not null;
         Option.Content = option;
     }

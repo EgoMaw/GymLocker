@@ -8,8 +8,8 @@
 >
   <DockPanel Classes="dialog">
     <StackPanel Classes="buttons">
-      <Button x:Name="No" Content="No" Classes="dialog" Click="OnNo" />
-      <Button x:Name="Yes" Content="OK" Classes="accent dialog" Click="OnYes" />
+      <Button x:Name="No" Content="No" Classes="dialog" Click="OnNo" IsCancel="True" />
+      <Button x:Name="Yes" Content="OK" Classes="accent dialog" Click="OnYes" IsDefault="True" />
     </StackPanel>
     <StackPanel Spacing="8">
       <TextBlock x:Name="Heading" FontSize="17" FontWeight="SemiBold" />

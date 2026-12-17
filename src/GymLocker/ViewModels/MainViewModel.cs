@@ -243,15 +243,22 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             Log.Info($"Fetched {r.Links.Count} links, title \"{r.Title}\"");
             SourceTab = 1;
         }
-        catch (Exception e)
-            when (e is HttpRequestException or InvalidOperationException or TaskCanceledException)
+        catch (InvalidOperationException e)
+        {
+            FetchNote = "";
+            Log.Warn($"No links on {url}: {e.Message}");
+            await _ui.InfoAsync(
+                "No links found",
+                "That page has no download links. Use a game page, not the homepage or an 'upcoming' post."
+            );
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {
             FetchNote = "";
             Log.Error("Fetching FitGirl page failed", e);
             await _ui.ErrorReportAsync(
                 "fetching links from a FitGirl page",
-                $"{AppInfo.Name} couldn't get the download links from that page. {e.Message}\n\n"
-                    + "Make sure the address is a FitGirl game page (not the homepage or an 'upcoming' post) and that you are online.",
+                $"{AppInfo.Name} couldn't open that page. Check that you are online, then try again.",
                 e.ToString()
             );
         }
@@ -273,7 +280,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
             await _ui.InfoAsync(
                 "No links",
                 SourceTab == 0
-                    ? "Click Fetch links first, or switch to Paste links."
+                    ? "Click Fetch links first, or switch to Links."
                     : "Paste at least one fuckingfast.co link."
             );
             return;
@@ -316,7 +323,7 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (skipped > 0)
             _ui.Toast(
                 NoticeKind.Info,
-                $"Skipped {skipped} line(s) that weren't fuckingfast links."
+                $"Skipped {skipped} line(s) that weren't fuckingfast.co links."
             );
     }
 
@@ -542,9 +549,9 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         var folders = new List<(string, string)>
         {
-            ("Settings and Queue", AppInfo.ConfigDir),
+            ("Settings and queue", AppInfo.ConfigDir),
             ("Logs", AppInfo.LogDir),
-            ("App Data", AppInfo.DataDir),
+            ("App data", AppInfo.DataDir),
         };
         return folders;
     }
