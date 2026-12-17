@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 
@@ -17,9 +18,35 @@ public static partial class Extractor
     [GeneratedRegex(@"(\d{1,3})%")]
     private static partial Regex Percent();
 
+    private static readonly ConcurrentDictionary<string, bool> RarReaders = new(
+        StringComparer.Ordinal
+    );
+
     public static string? FindTool() =>
-        Tools.Which("unrar", "rar", "7z", "bsdtar")
+        Tools.Which("unrar", "rar")
+        ?? (Tools.Which("7z") is { } sevenZip && ReadsRar(sevenZip) ? sevenZip : null)
         ?? (OperatingSystem.IsWindows() ? WindowsInstalls().FirstOrDefault(File.Exists) : null);
+
+    // Some distro builds of 7z leave out the RAR codec (Fedora). "7z i" lists the formats a build reads.
+    private static bool ReadsRar(string sevenZip) => RarReaders.GetOrAdd(sevenZip, static exe =>
+        {
+            var psi = new ProcessStartInfo(exe, "i")
+            {
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            try
+            {
+                using var proc = Process.Start(psi);
+                return proc?.StandardOutput.ReadToEnd().Contains(" Rar ", StringComparison.Ordinal)
+                    == true;
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                return false;
+            }
+        });
 
     // WinRAR and 7-Zip don't add themselves to PATH, so look where their installers put them.
     private static IEnumerable<string> WindowsInstalls()
@@ -68,14 +95,19 @@ public static partial class Extractor
         };
         string[] args = Path.GetFileNameWithoutExtension(tool) switch
         {
-            "bsdtar" => ["-x", "-f", archive, "-C", dest],
-            "7z" => ["x", "-y", $"-o{dest}", archive],
+            // -bsp1: 7z prints no progress to a pipe without it.
+            "7z" => ["x", "-y", "-bsp1", $"-o{dest}", archive],
             _ => ["x", "-o+", "-y", archive, dest + Path.DirectorySeparatorChar],
         };
         foreach (var a in args)
             psi.ArgumentList.Add(a);
         using var proc = Process.Start(psi) ?? throw new IOException($"{tool} did not start");
-        proc.ErrorDataReceived += (_, _) => { };
+        List<string> errors = [];
+        proc.ErrorDataReceived += (_, e) =>
+        {
+            if (!string.IsNullOrWhiteSpace(e.Data))
+                errors.Add(e.Data.Trim());
+        };
         proc.BeginErrorReadLine();
 
         // unrar prints "\b\b\b\b 45%" without newlines, so read raw chunks.
@@ -110,7 +142,7 @@ public static partial class Extractor
         }
         if (proc.ExitCode != 0)
             throw new IOException(
-                $"{Path.GetFileName(tool)} exited with code {proc.ExitCode} on {Path.GetFileName(archive)}"
+                $"{Path.GetFileName(tool)} exited with code {proc.ExitCode} on {Path.GetFileName(archive)}: {string.Join(" | ", errors.TakeLast(3))}"
             );
     }
 
