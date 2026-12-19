@@ -17,7 +17,7 @@ GymLocker: C# / .NET 11 / Avalonia 12 desktop app (Linux + Windows) that downloa
 - Don't run builds; the user builds in Rider. Check with LSP: `lsp diagnostics --file 'src/GymLocker/**/*.cs'` (csharp-ls) or `'**/*.axaml'` (axsg-lsp).
 - Expected LSP noise: csharp-ls can't see AXAML-generated members (`InitializeComponent`, `x:Name` fields); axsg-lsp flags every `[RelayCommand]` binding with AXSG0111.
 - If a build is needed: `dotnet build GymLocker.slnx`. The app multi-targets `net11.0` and `net11.0-windows10.0.19041.0` (both build on Linux), so `dotnet run`/`publish` need `-f`.
-- CI (`.github/workflows/`): `ci.yml` runs `hk check --all` (CSharpier, jactionlint), the build and the tests. `release.yml` builds the release on a `v*` tag pushed by `mise run release` and opens a draft; a manual run only builds. Actions are pinned to commit SHAs: `jactionlint update --freeze --apply`.
+- CI (`.github/workflows/`): `ci.yml` runs `hk check --all` (CSharpier, arbitre), the build and the tests. `release.yml` builds the release on a `v*` tag pushed by `mise run release` and opens a draft; a manual run only builds. Actions are pinned to commit SHAs: `arbitre update --freeze --apply`.
 - Releases: four files. Linux and Windows each ship the self-extracting single file and a Native AOT build (`mise run publish:linux-aot`) whose archive holds a `GymLocker` folder with the binary and its Skia libraries. AOT can't be cross-compiled, so only CI builds the Windows one. `mise run release [patch|minor|major|1.2.3]` bumps `<Version>`, commits, tags and pushes. The release notes written on GitHub show in the app's update dialog (`UpdateCheck.CleanNotes`).
 
 ## Conventions

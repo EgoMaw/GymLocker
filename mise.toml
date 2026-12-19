@@ -14,7 +14,7 @@ dotnet = "11"
 "dotnet:csharpier" = { version = "latest", lazy = true, lazy_bins = [
   "csharpier",
 ] }
-jactionlint = "2.7.2"
+arbitre = "3.1.0"
 
 [bootstrap.packages]
 "libice" = { names = { apt = "libice6", dnf = "libICE" } }

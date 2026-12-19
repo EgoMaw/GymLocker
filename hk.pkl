@@ -3,5 +3,5 @@ import "hk:/Builtins.pkl"
 
 steps {
     ["csharpier"] = Builtins.csharpier
-    ["jactionlint"] = Builtins.jactionlint
+    ["arbitre"] = Builtins.arbitre
 }
