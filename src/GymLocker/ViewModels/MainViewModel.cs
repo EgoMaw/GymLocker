@@ -449,6 +449,13 @@ public partial class MainViewModel : ObservableObject, IAsyncDisposable
     private Task OpenFolderAsync(BatchViewModel game) => _ui.OpenAsync(game.Folder);
 
     [RelayCommand]
+    private Task DownloadFirstAsync(BatchViewModel game)
+    {
+        Log.Info($"User moved {game.Name} to the front");
+        return _scheduler.DownloadFirstAsync(game.Id);
+    }
+
+    [RelayCommand]
     private async Task RemoveGameAsync(BatchViewModel game)
     {
         var (ok, delete) = await _ui.ConfirmAsync(

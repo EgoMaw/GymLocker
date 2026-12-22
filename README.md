@@ -51,6 +51,8 @@ You can also start it with a page: `GymLocker https://fitgirl-repacks.site/some-
 **Run when done** runs a program once a game is downloaded, and extracted if **Extract when finished** is on.
 It gets `GYMLOCKER_FOLDER`, `GYMLOCKER_NAME` and `GYMLOCKER_UNZIP` (`ok`, `failed` or `off`). Only pick programs you trust.
 
+To move a game to the front of the queue, right-click the game and pick **Download first**.
+
 Hover over any setting for a short explanation.
 
 When the window isn't in front, finished, extracted and failed games also show a desktop notification, with **Retry**, **Open folder** or **Run program** where they help.

@@ -230,6 +230,13 @@ public sealed partial class Scheduler
 
     public Task ExtractNowAsync(int id) => OnGame(id, g => ExtractLater(g, runHook: false));
 
+    /// <summary>Queued files start in list order. Files already downloading keep going.</summary>
+    public Task DownloadFirstAsync(int id) => OnGame(id, g =>
+        {
+            _games.Remove(g);
+            _games.Insert(0, g);
+        });
+
     public Task RunHookNowAsync(int id) => OnGame(id, g => StartHook(g.Id, g.Batch, "off"));
 
     private Task OnGame(int id, Action<Game> act) =>

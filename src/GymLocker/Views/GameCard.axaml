@@ -145,6 +145,11 @@
           CommandParameter="{Binding}"
         />
         <MenuItem
+          Header="Download first"
+          Command="{Binding Owner.DownloadFirstCommand}"
+          CommandParameter="{Binding}"
+        />
+        <MenuItem
           Header="Resume / retry"
           IsVisible="{Binding HasFailed}"
           Command="{Binding Owner.RetryFailedCommand}"

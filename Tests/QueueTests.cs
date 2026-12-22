@@ -131,6 +131,22 @@ public class QueueTests
     }
 
     [Fact]
+    public async Task DownloadFirstPutsTheGameInFrontAndSurvivesARestart()
+    {
+        QueueStore.Save([
+            Game("Hades", ("a", true)),
+            Game("Elden", ("b", false)),
+            Game("Doom", ("c", false)),
+        ]);
+
+        var (scheduler, snap) = await StartAsync();
+        await scheduler.DownloadFirstAsync(snap.Games.Single(g => g.Batch.Name == "Doom").Id);
+        await scheduler.DisposeAsync();
+
+        Assert.Equal(["Doom", "Hades", "Elden"], QueueStore.Load().Select(b => b.Name));
+    }
+
+    [Fact]
     public void ADamagedQueueFileStartsEmptyInsteadOfCrashing()
     {
         Directory.CreateDirectory(AppInfo.ConfigDir);

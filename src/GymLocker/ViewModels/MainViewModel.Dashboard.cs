@@ -86,6 +86,12 @@ public partial class MainViewModel
             Games.Remove(_batches[gone]);
             _batches.Remove(gone);
         }
+        foreach (var (i, g) in s.Games.Index())
+        {
+            var at = Games.IndexOf(_batches[g.Id]);
+            if (at != i)
+                Games.Move(at, i);
+        }
         var ids = jobs.Select(j => j.Id).ToHashSet();
         foreach (var gone in _rows.Keys.Where(id => !ids.Contains(id)).ToList())
             _rows.Remove(gone);
