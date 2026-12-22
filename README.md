@@ -51,6 +51,7 @@ You can also start it with a page: `GymLocker https://fitgirl-repacks.site/some-
 **Run when done** runs a program once a game is downloaded, and extracted if **Extract when finished** is on.
 It gets `GYMLOCKER_FOLDER`, `GYMLOCKER_NAME` and `GYMLOCKER_UNZIP` (`ok`, `failed` or `off`). Only pick programs you trust.
 
+After extracting, GymLocker checks the files against the MD5 list in the repack. Damaged files are named on the game card.
 To move a game to the front of the queue, right-click the game and pick **Download first**.
 
 Hover over any setting for a short explanation.

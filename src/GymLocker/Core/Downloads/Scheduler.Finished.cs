@@ -53,8 +53,8 @@ public sealed partial class Scheduler
             if (Extractor.FindTool() is not { } tool)
                 return;
             SetExtracting(game);
-            if (await ExtractSetsAsync(game, tool) is { } result)
-                await ReportExtractedAsync(game, result.Ok, result.Fail, runHook);
+            if (await ExtractGameAsync(game, tool) is { } result)
+                await ReportExtractedAsync(game, result, runHook);
         }
         finally
         {
@@ -67,38 +67,54 @@ public sealed partial class Scheduler
         }
     }
 
-    /// <summary>Set counts, or null when the game was removed or the app quit.</summary>
-    private async Task<(int Ok, int Fail)?> ExtractSetsAsync(Game game, string tool)
+    /// <summary><paramref name="Text"/> goes on the game card, and in the toast when it failed.</summary>
+    private sealed record ExtractResult(bool Ok, string Text);
+
+    /// <summary>Null when the game was removed or the app quit.</summary>
+    private async Task<ExtractResult?> ExtractGameAsync(Game game, string tool)
     {
-        var sets = Extractor.FirstVolumes(game.Batch.Folder);
-        int ok = 0;
+        var folder = await Ask(() => game.Batch.Folder);
+        var sets = Extractor.FirstVolumes(folder);
+        try
+        {
+            var result = await ExtractSetsAsync(game, tool, folder, sets)
+                ?? await CheckFilesAsync(game, folder);
+            // Only now: a damaged file needs the archives again.
+            if (result.Ok && await Ask(() => game.Batch.DeleteAfter && !game.Removed))
+                foreach (var set in sets)
+                    Extractor.DeleteSet(set);
+            return result;
+        }
+        catch (OperationCanceledException)
+        {
+            SetExtractStatus(game, "Extraction stopped. Click Extract now to finish.");
+            return null;
+        }
+    }
+
+    /// <summary>The failure, or null when every set extracted.</summary>
+    private async Task<ExtractResult?> ExtractSetsAsync(
+        Game game,
+        string tool,
+        string folder,
+        IReadOnlyList<string> sets
+    )
+    {
         int fail = 0;
         foreach (var (i, set) in sets.Index())
         {
-            var (removed, batch) = await Ask(() => (game.Removed, game.Batch));
-            if (removed)
-                return null;
+            await StopIfGoneAsync(game);
             var prefix = $"Extracting [{i + 1}/{sets.Count}] {Path.GetFileName(set)}";
             SetExtractStatus(game, prefix);
             try
             {
-                // Also stops games queued behind the one that was extracting at shutdown.
-                _life.Token.ThrowIfCancellationRequested();
                 await Extractor.ExtractAsync(
                     tool,
                     set,
-                    batch.Folder,
+                    folder,
                     pct => SetExtractStatus(game, $"{prefix} · {pct}%"),
                     _life.Token
                 );
-                ok++;
-                if (batch.DeleteAfter)
-                    Extractor.DeleteSet(set);
-            }
-            catch (OperationCanceledException)
-            {
-                SetExtractStatus(game, "Extraction stopped. Click Extract now to finish.");
-                return null;
             }
             catch (IOException e)
             {
@@ -106,35 +122,63 @@ public sealed partial class Scheduler
                 Log.Error($"Extract failed for {Path.GetFileName(set)}", e);
             }
         }
-        return (ok, fail);
+        return fail == 0
+            ? null
+            : new(
+                false,
+                $"{fail} archive set(s) failed to extract. You can extract the .rar files by hand."
+            );
     }
 
-    private async Task ReportExtractedAsync(Game game, int ok, int fail, bool runHook)
+    private async Task<ExtractResult> CheckFilesAsync(Game game, string folder)
+    {
+        var listed = Md5Check.Listed(folder);
+        List<string> damaged = [];
+        foreach (var (i, entry) in listed.Index())
+        {
+            await StopIfGoneAsync(game);
+            var name = Path.GetFileName(entry.Path);
+            SetExtractStatus(game, $"Checking files [{i + 1}/{listed.Count}] {name}");
+            if (!await Md5Check.MatchesAsync(entry, _life.Token))
+                damaged.Add(name);
+        }
+        if (damaged.Count > 0)
+            return new(
+                false,
+                $"{damaged.Count} damaged file{(damaged.Count == 1 ? "" : "s")}: {string.Join(", ", damaged)}. Click Extract now to try again."
+            );
+        return new(true, "Extracted, ready to install");
+    }
+
+    /// <summary>Throws <see cref="OperationCanceledException"/> when the game was removed or the app is quitting.</summary>
+    private async Task StopIfGoneAsync(Game game)
+    {
+        _life.Token.ThrowIfCancellationRequested();
+        if (await Ask(() => game.Removed))
+            throw new OperationCanceledException();
+    }
+
+    private async Task ReportExtractedAsync(Game game, ExtractResult result, bool runHook)
     {
         var (gone, last) = await Ask(() => (game.Removed, game.Batch));
-        Log.Info($"Extraction of {last.Name}: {ok} ok, {fail} failed");
-        SetExtractStatus(
-            game,
-            fail == 0 ? "Extracted, ready to install" : $"Extracted {ok} set(s), {fail} failed"
-        );
+        Log.Info($"Extraction of {last.Name}: {result.Text}");
+        SetExtractStatus(game, result.Text);
         Notice?.Invoke(
             new Notice(
-                fail == 0 ? NoticeKind.Success : NoticeKind.Error,
-                fail == 0
-                    ? "Extracted and ready to install."
-                    : $"{fail} archive set(s) failed to extract. You can extract the .rar files by hand.",
+                result.Ok ? NoticeKind.Success : NoticeKind.Error,
+                result.Ok ? "Extracted and ready to install." : result.Text,
                 game.Id,
                 last.Name,
                 NoticeActions.OpenFolder
                     | (
-                        fail == 0 && !runHook && last.Hook is not null
+                        result.Ok && !runHook && last.Hook is not null
                             ? NoticeActions.Install
                             : NoticeActions.None
                     )
             )
         );
         if (runHook && !gone)
-            StartHook(game.Id, last, fail == 0 ? "ok" : "failed");
+            StartHook(game.Id, last, result.Ok ? "ok" : "failed");
     }
 
     private void SetExtractStatus(Game game, string status) =>
