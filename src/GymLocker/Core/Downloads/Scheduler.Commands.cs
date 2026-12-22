@@ -228,7 +228,7 @@ public sealed partial class Scheduler
     public Task UpdateGameAsync(int id, Func<Batch, Batch> change) =>
         OnGame(id, g => g.Batch = change(g.Batch));
 
-    public Task ExtractNowAsync(int id) => OnGame(id, g => ExtractLater(g, runHook: false));
+    public Task ExtractNowAsync(int id) => OnGame(id, g => ExtractLater(g, auto: false));
 
     /// <summary>Queued files start in list order. Files already downloading keep going.</summary>
     public Task DownloadFirstAsync(int id) => OnGame(id, g =>

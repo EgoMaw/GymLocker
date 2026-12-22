@@ -13,7 +13,7 @@ public class AfterDownloadTests
     private const string HelloMd5 = "5d41402abc4b2a76b9719d911017c592";
 
     /// <summary>A downloaded game with one archive. The list also names an extra that was left out.</summary>
-    private static string SaveGame(string binContent)
+    private static string SaveGame(string binContent, long rarBytes = 1)
     {
         var tools = TestEnv.NewDir();
         TestEnv.Script(
@@ -31,7 +31,8 @@ public class AfterDownloadTests
         );
 
         var folder = TestEnv.NewDir();
-        File.WriteAllText(Path.Combine(folder, "a.rar"), "x");
+        using (var rar = File.Create(Path.Combine(folder, "a.rar")))
+            rar.SetLength(rarBytes); // sparse: takes no real space
         QueueStore.Save([
             new(
                 "Hades",
@@ -91,5 +92,18 @@ public class AfterDownloadTests
             game.ExtractStatus
         );
         Assert.True(File.Exists(Path.Combine(folder, "a.rar")));
+    }
+
+    [LinuxFact]
+    public async Task AFullDiskStopsTheAutomaticExtractButNotExtractNow()
+    {
+        var folder = SaveGame("hello", rarBytes: 8L << 40);
+        await using var scheduler = new Scheduler(new Settings());
+
+        var game = await WaitForStatusAsync(scheduler, "Not enough disk space");
+        Assert.False(File.Exists(Path.Combine(folder, "fg-01.bin")));
+
+        await scheduler.ExtractNowAsync(game.Id);
+        await WaitForStatusAsync(scheduler, "Extracted, ready to install");
     }
 }

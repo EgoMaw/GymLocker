@@ -31,30 +31,31 @@ public sealed partial class Scheduler
                 )
             );
             if (extract)
-                ExtractLater(game, runHook: true);
+                ExtractLater(game, auto: true);
             else if (failed == 0)
                 StartHook(game.Id, game.Batch, "off");
         }
     }
 
-    private void ExtractLater(Game game, bool runHook)
+    /// <summary><paramref name="auto"/>: not from Extract now. Checks disk space first and runs the program after.</summary>
+    private void ExtractLater(Game game, bool auto)
     {
         game.ExtractPending = true;
         _extracting = _extracting
-            .ContinueWith(_ => ExtractAsync(game, runHook), TaskScheduler.Default)
+            .ContinueWith(_ => ExtractAsync(game, auto), TaskScheduler.Default)
             .Unwrap();
     }
 
     // Off the loop: extraction takes minutes. Game state goes through Ask/Post.
-    private async Task ExtractAsync(Game game, bool runHook)
+    private async Task ExtractAsync(Game game, bool auto)
     {
         try
         {
             if (Extractor.FindTool() is not { } tool)
                 return;
             SetExtracting(game);
-            if (await ExtractGameAsync(game, tool) is { } result)
-                await ReportExtractedAsync(game, result, runHook);
+            if (await ExtractGameAsync(game, tool, auto) is { } result)
+                await ReportExtractedAsync(game, result, runHook: auto);
         }
         finally
         {
@@ -71,10 +72,15 @@ public sealed partial class Scheduler
     private sealed record ExtractResult(bool Ok, string Text);
 
     /// <summary>Null when the game was removed or the app quit.</summary>
-    private async Task<ExtractResult?> ExtractGameAsync(Game game, string tool)
+    private async Task<ExtractResult?> ExtractGameAsync(Game game, string tool, bool auto)
     {
         var folder = await Ask(() => game.Batch.Folder);
         var sets = Extractor.FirstVolumes(folder);
+        if (auto && MissingSpace(folder, sets) is > 0 and var missing)
+            return new(
+                false,
+                $"Not enough disk space to extract. Free up {Format.Bytes(missing)}, then click Extract now."
+            );
         try
         {
             var result = await ExtractSetsAsync(game, tool, folder, sets)
@@ -91,6 +97,10 @@ public sealed partial class Scheduler
             return null;
         }
     }
+
+    // shortcut: ignores files already extracted, so adding an extra later can overestimate; Extract now skips this check.
+    private static long MissingSpace(string folder, IReadOnlyList<string> sets) =>
+        SysInfo.FreeBytes(folder) is { } free ? sets.Sum(Extractor.SetBytes) - free : 0;
 
     /// <summary>The failure, or null when every set extracted.</summary>
     private async Task<ExtractResult?> ExtractSetsAsync(

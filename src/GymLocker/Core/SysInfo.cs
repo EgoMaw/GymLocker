@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace GymLocker.Core;
 
 /// <summary>
-/// Caps the resolver count by free RAM: each resolver is a real Firefox.
+/// Free RAM and disk space. Caps the resolver count by free RAM: each resolver is a real Firefox.
 /// </summary>
 internal static class SysInfo
 {
@@ -37,6 +37,25 @@ internal static class SysInfo
         }
         catch (IOException) { }
         return null;
+    }
+
+    /// <summary>
+    /// Free space on the volume holding <paramref name="path"/> (or its nearest existing parent), or null when unknown.
+    /// </summary>
+    public static long? FreeBytes(string path)
+    {
+        try
+        {
+            var dir = Path.GetFullPath(path);
+            while (!Directory.Exists(dir) && Path.GetDirectoryName(dir) is { } parent)
+                dir = parent;
+            return new DriveInfo(dir).AvailableFreeSpace;
+        }
+        catch (Exception e)
+            when (e is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]

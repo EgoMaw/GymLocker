@@ -146,29 +146,36 @@ public static partial class Extractor
             );
     }
 
+    /// <summary>Size of every volume of a set. Repack files barely compress, so extracting needs about this much.</summary>
+    public static long SetBytes(string firstVolume) =>
+        Volumes(firstVolume).Sum(f => new FileInfo(f).Length);
+
+    private static string[] Volumes(string firstVolume)
+    {
+        var name = Path.GetFileName(firstVolume);
+        var stem = FirstVolume().Replace(name, "");
+        var dir = Path.GetDirectoryName(firstVolume)!;
+        return stem == name
+            ? [firstVolume]
+            : Directory
+                .GetFiles(dir)
+                .Where(f =>
+                    AnyPart().IsMatch(f)
+                    && string.Equals(
+                        AnyPart().Replace(Path.GetFileName(f), ""),
+                        stem,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                )
+                .ToArray();
+    }
+
     /// <summary>
     /// Deletes every volume of a set once it is extracted.
     /// </summary>
     public static void DeleteSet(string firstVolume)
     {
-        var name = Path.GetFileName(firstVolume);
-        var stem = FirstVolume().Replace(name, "");
-        var dir = Path.GetDirectoryName(firstVolume)!;
-        var files =
-            stem == name
-                ? [firstVolume]
-                : Directory
-                    .GetFiles(dir)
-                    .Where(f =>
-                        AnyPart().IsMatch(f)
-                        && string.Equals(
-                            AnyPart().Replace(Path.GetFileName(f), ""),
-                            stem,
-                            StringComparison.OrdinalIgnoreCase
-                        )
-                    )
-                    .ToArray();
-        foreach (var f in files)
+        foreach (var f in Volumes(firstVolume))
         {
             try
             {

@@ -148,7 +148,7 @@ public partial class MainViewModel
 
     private void CheckDisk()
     {
-        var free = FreeBytes(Destination);
+        var free = SysInfo.FreeBytes(ExpandHome(Destination.Trim()));
         if (free is not { } bytes)
         {
             DiskRow = RowState.Warn;
@@ -160,25 +160,6 @@ public partial class MainViewModel
             bytes < LowDiskBytes
                 ? $"Only {Format.Bytes(bytes)} free. Big games need 100 GB or more while extracting."
                 : $"{Format.Bytes(bytes)} free.";
-    }
-
-    /// <summary>
-    /// Free space on the volume holding <paramref name="path"/> (or its nearest existing parent).
-    /// </summary>
-    private static long? FreeBytes(string path)
-    {
-        try
-        {
-            var dir = Path.GetFullPath(ExpandHome(path.Trim()));
-            while (!Directory.Exists(dir) && Path.GetDirectoryName(dir) is { } parent)
-                dir = parent;
-            return new DriveInfo(dir).AvailableFreeSpace;
-        }
-        catch (Exception e)
-            when (e is IOException or ArgumentException or UnauthorizedAccessException)
-        {
-            return null;
-        }
     }
 
     private static string ExpandHome(string path) =>
