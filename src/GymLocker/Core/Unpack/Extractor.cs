@@ -65,17 +65,85 @@ public static partial class Extractor
     }
 
     /// <summary>
-    /// First volume of every RAR set in the folder (a .rar without .partNN is its own set).
+    /// First volume of every RAR set in the folder (a .rar without .partNN is its own set). Shortest name
+    /// first, which puts a game before its add-ons and changed setup files.
     /// </summary>
+    // shortcut: a second game with a shorter name than the main one trades places with it.
     public static IReadOnlyList<string> FirstVolumes(string folder) =>
         !Directory.Exists(folder)
             ? []
             : Directory
                 .GetFiles(folder)
                 .Where(f => f.EndsWith(".rar", StringComparison.OrdinalIgnoreCase))
-                .Order(StringComparer.Ordinal)
                 .Where(f => FirstVolume().IsMatch(f) || !AnyPart().IsMatch(f))
+                .OrderBy(f => SetName(f).Length)
+                .ThenBy(f => f, StringComparer.Ordinal)
                 .ToList();
+
+    /// <summary><c>ACE_COMBAT_ZERO_--_site_--_.part01.rar</c> → <c>ACE COMBAT ZERO</c>.</summary>
+    public static string SetName(string firstVolume) =>
+        Path.GetFileNameWithoutExtension(FirstVolume().Replace(firstVolume, ".rar"))
+            .Split("_--_")[0]
+            .Replace('_', ' ')
+            .Trim(' ', '.');
+
+    /// <summary>
+    /// Sets that are a repack of their own, like a second game: they hold a .bin that an earlier set also
+    /// has, so unpacking both into one folder would overwrite it.
+    /// </summary>
+    public static async Task<IReadOnlySet<string>> SecondRepacksAsync(
+        string tool,
+        IReadOnlyList<string> sets,
+        CancellationToken ct
+    )
+    {
+        var second = new HashSet<string>(StringComparer.Ordinal);
+        if (sets.Count < 2)
+            return second;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var set in sets)
+        {
+            // "Changed_Setup_Files_Only" sets are meant to overwrite the game's files.
+            if (set.Contains("setup_files", StringComparison.OrdinalIgnoreCase))
+                continue;
+            var bins = await BinsAsync(tool, set, ct);
+            if (seen.Overlaps(bins))
+                second.Add(set);
+            else
+                seen.UnionWith(bins);
+        }
+        return second;
+    }
+
+    /// <summary>The .bin files in a set. Empty when it can't be read: extracting it reports why.</summary>
+    private static async Task<List<string>> BinsAsync(
+        string tool,
+        string archive,
+        CancellationToken ct
+    )
+    {
+        var psi = new ProcessStartInfo(tool)
+        {
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        string[] args = Path.GetFileNameWithoutExtension(tool) switch
+        {
+            "7z" => ["l", "-ba", "-slt", archive],
+            _ => ["lb", "-v", archive],
+        };
+        foreach (var a in args)
+            psi.ArgumentList.Add(a);
+        using var proc = Process.Start(psi)!;
+        var output = await proc.StandardOutput.ReadToEndAsync(ct);
+        await proc.WaitForExitAsync(ct);
+        return output
+            .Split('\n')
+            .Select(l => l.Trim().Replace("Path = ", "", StringComparison.Ordinal))
+            .Where(l => l.EndsWith(".bin", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
 
     public static async Task ExtractAsync(
         string tool,

@@ -15,30 +15,48 @@ internal static partial class Md5Check
     private static partial Regex Line();
 
     /// <summary>
-    /// Listed files that are in the folder. Missing ones are extras the user left out. Empty when there is no list.
+    /// Listed files that are in the folder. Missing ones are extras the user left out. Empty when there is
+    /// no list. Subfolders count too: an add-on unpacked into its own folder can bring its own list.
     /// </summary>
-    public static IReadOnlyList<Entry> Listed(string folder)
+    public static IReadOnlyList<Entry> Listed(string folder) =>
+        !Directory.Exists(folder)
+            ? []
+            :
+            [
+                .. Directory
+                    .GetDirectories(folder)
+                    .Prepend(folder)
+                    .SelectMany(Read)
+                    .Where(e => File.Exists(e.Path)),
+            ];
+
+    /// <summary>
+    /// The subfolder the list expects a second game in, found by the start of its name. Null when it names none.
+    /// </summary>
+    public static string? Subfolder(string folder, string game) =>
+        Read(folder)
+            .Select(e => Path.GetDirectoryName(Path.GetRelativePath(folder, e.Path)) ?? "")
+            .Where(d => d.StartsWith(game, StringComparison.OrdinalIgnoreCase))
+            .MinBy(d => d.Length);
+
+    private static IEnumerable<Entry> Read(string folder)
     {
         var list = Path.Combine(folder, "MD5", "fitgirl-bins.md5");
         if (!File.Exists(list))
             return [];
-        return
-        [
-            .. File.ReadLines(list)
-                .Select(l => Line().Match(l.Trim()))
-                .Where(m => m.Success)
-                .Select(m => new Entry(
-                    Path.GetFullPath(
-                        Path.Combine(
-                            folder,
-                            "MD5",
-                            m.Groups["file"].Value.Replace('\\', Path.DirectorySeparatorChar)
-                        )
-                    ),
-                    m.Groups["hash"].Value
-                ))
-                .Where(e => File.Exists(e.Path)),
-        ];
+        return File.ReadLines(list)
+            .Select(l => Line().Match(l.Trim()))
+            .Where(m => m.Success)
+            .Select(m => new Entry(
+                Path.GetFullPath(
+                    Path.Combine(
+                        folder,
+                        "MD5",
+                        m.Groups["file"].Value.Replace('\\', Path.DirectorySeparatorChar)
+                    )
+                ),
+                m.Groups["hash"].Value
+            ));
     }
 
     /// <summary>False when the file differs or can't be read.</summary>

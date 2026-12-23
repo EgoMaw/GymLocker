@@ -111,17 +111,22 @@ public sealed partial class Scheduler
     )
     {
         int fail = 0;
+        var second = await Extractor.SecondRepacksAsync(tool, sets, _life.Token);
         foreach (var (i, set) in sets.Index())
         {
             await StopIfGoneAsync(game);
             var prefix = $"Extracting [{i + 1}/{sets.Count}] {Path.GetFileName(set)}";
             SetExtractStatus(game, prefix);
+            var name = Extractor.SetName(set);
+            var dest = second.Contains(set)
+                ? Path.Combine(folder, Md5Check.Subfolder(folder, name) ?? name)
+                : folder;
             try
             {
                 await Extractor.ExtractAsync(
                     tool,
                     set,
-                    folder,
+                    dest,
                     pct => SetExtractStatus(game, $"{prefix} · {pct}%"),
                     _life.Token
                 );

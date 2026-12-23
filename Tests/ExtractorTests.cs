@@ -40,6 +40,44 @@ public class ExtractorTests
         TestEnv.Script(Path.Combine(TestEnv.NewDir(), "unrar"), body);
 
     [LinuxFact]
+    public async Task OnlyASetThatRepeatsTheGamesFilesIsASecondRepack()
+    {
+        var dir = TestEnv.NewDir();
+        foreach (
+            var f in new[]
+            {
+                "Far_Cry_HD_Textures_--_site_--_.rar",
+                "Far_Cry_HV_--_site_--_.part1.rar",
+                "Far_Cry_HV_Changed_Setup_Files_Only_--_site_--_.rar",
+                "fg-selective-english-vo.bin.rar",
+            }
+        )
+            File.WriteAllText(Path.Combine(dir, f), "");
+
+        foreach (var (name, prefix) in new[] { ("unrar", ""), ("7z", "Path = ") })
+        {
+            var tool = TestEnv.Script(
+                Path.Combine(TestEnv.NewDir(), name),
+                $"""
+                echo '{prefix}setup.exe'
+                case "$*" in
+                *selective*) echo '{prefix}fg-selective-english-vo.bin' ;;
+                *) echo '{prefix}fg-01.bin' ;;
+                esac
+                """
+            );
+
+            var second = await Extractor.SecondRepacksAsync(
+                tool,
+                Extractor.FirstVolumes(dir),
+                default
+            );
+
+            Assert.Equal(["Far_Cry_HD_Textures_--_site_--_.rar"], second.Select(Path.GetFileName));
+        }
+    }
+
+    [LinuxFact]
     public async Task ProgressWithoutNewlinesStillReachesTheCallback()
     {
         var tool = FakeUnrar(@"printf ' 12%%\b\b\b\b 50%%\b\b\b\b100%%'");
