@@ -3,7 +3,7 @@ HK = "1"
 HK_LIBGIT2 = "0"
 
 [tools]
-hk = "latest"
+hk = "2.18.0"
 dotnet = "11"
 "dotnet:XamlToCSharpGenerator.LanguageServer.Tool" = { version = "latest", prerelease = "true", lazy = true, lazy_bins = [
   "axsg-lsp",
